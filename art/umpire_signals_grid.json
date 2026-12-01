@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "app": "Sixer Storm Grid Animation Generator",
+    "version": "1.0",
+    "image": "umpire_signals_grid.png",
+    "format": "RGBA8888",
+    "size": {"w": 2560, "h": 512},
+    "grid": {
+      "columns": 5,
+      "rows": 1,
+      "cellWidth": 512,
+      "cellHeight": 512,
+      "totalFrames": 5
+    }
+  },
+  "signals": {
+    "idle": {"frame": 0, "name": "umpire_idle", "desc": "Calm upright waiting stance with hands behind back"},
+    "four": {"frame": 1, "name": "umpire_four", "desc": "Sweeping arm across chest signaling four runs boundary"},
+    "six":  {"frame": 2, "name": "umpire_six",  "desc": "Both arms raised high signaling maximum six runs boundary"},
+    "out":  {"frame": 3, "name": "umpire_out",  "desc": "Index finger raised skyward signaling batsman dismissed"},
+    "wide": {"frame": 4, "name": "umpire_wide", "desc": "Both arms extended horizontally signaling illegal wide delivery"}
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "app": "Sixer Storm Master Texture Generator",
+    "version": "2.0",
+    "image": "female_player_master_spritesheet.png",
+    "format": "RGBA8888",
+    "size": {"w": 4096, "h": 2048},
+    "scale": "1"
+  },
+  "frames": {
+    "female_view_front": {
+      "frame": {"x": 0, "y": 0, "w": 344, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 344, "h": 768},
+      "sourceSize": {"w": 344, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "female_view_three_quarter": {
+      "frame": {"x": 344, "y": 0, "w": 344, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 344, "h": 768},
+      "sourceSize": {"w": 344, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "female_view_side": {
+      "frame": {"x": 688, "y": 0, "w": 344, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 344, "h": 768},
+      "sourceSize": {"w": 344, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "female_view_back": {
+      "frame": {"x": 1032, "y": 0, "w": 344, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 344, "h": 768},
+      "sourceSize": {"w": 344, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "hero_female_title": {
+      "frame": {"x": 1376, "y": 0, "w": 896, "h": 1200},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 896, "h": 1200},
+      "sourceSize": {"w": 896, "h": 1200},
+      "pivot": {"x": 0.5, "y": 0.85}
+    },
+    "hero_female_stance": {
+      "frame": {"x": 2300, "y": 0, "w": 1024, "h": 1024},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 1024, "h": 1024},
+      "sourceSize": {"w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    },
+    "hero_female_drive": {
+      "frame": {"x": 2300, "y": 1024, "w": 1024, "h": 1024},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 1024, "h": 1024},
+      "sourceSize": {"w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    }
+  }
+}

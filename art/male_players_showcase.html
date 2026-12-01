@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sixer Storm - Male Players Art & Sprite Showcase</title>
+<style>
+  :root {
+    --primary: #2F6BFF;
+    --accent: #FFD23F;
+    --magenta: #E6007A;
+    --dark: #0A0E1A;
+    --card: #141B2D;
+    --card-border: #232E4A;
+    --text: #F1F5F9;
+    --text-muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body {
+    background: radial-gradient(circle at 50% 15%, #182344 0%, #080B12 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 30px 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 5px 16px;
+    border-radius: 20px;
+    background: rgba(47, 107, 255, 0.2);
+    border: 1px solid var(--primary);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #FFF 40%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--text-muted);
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover {
+    border-color: var(--primary);
+    color: #FFF;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFF;
+    box-shadow: 0 0 20px rgba(47, 107, 255, 0.4);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .card h3 {
+    font-size: 18px;
+    margin-bottom: 14px;
+    color: #FFF;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Turntable / Stage Box */
+  .stage-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #0B101E;
+    border-radius: 14px;
+    border: 1px solid var(--card-border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stage-viewport {
+    width: 280px;
+    height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: radial-gradient(circle at 50% 65%, rgba(47,107,255,0.18) 0%, transparent 70%);
+  }
+  .stage-viewport img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 20px rgba(0,0,0,0.6));
+    transition: opacity 0.15s ease-in-out;
+  }
+  .stage-floor {
+    position: absolute;
+    bottom: 20px;
+    width: 200px;
+    height: 20px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, transparent 70%);
+    z-index: 1;
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 20px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .control-btn {
+    background: #232E4A;
+    color: #FFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.2s;
+  }
+  .control-btn:hover { background: var(--primary); }
+  .slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: #232E4A;
+    outline: none;
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .view-label {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  /* Expressions Gallery */
+  .face-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 15px;
+  }
+  .face-card {
+    background: #0B101E;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    transition: 0.2s;
+  }
+  .face-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .face-card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    object-position: center 20%;
+    border-radius: 6px;
+    background: #05070E;
+  }
+  .face-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 6px;
+  }
+
+  /* Atlas Inspector */
+  .atlas-view-box {
+    position: relative;
+    overflow: auto;
+    max-height: 550px;
+    background: #070A12;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    padding: 15px;
+    text-align: center;
+  }
+  .atlas-view-box img {
+    max-width: 100%;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* Download / Action links */
+  .links-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+  }
+  .file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #182344;
+    border: 1px solid #283a70;
+    padding: 10px 18px;
+    border-radius: 10px;
+    color: #FFF;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  .file-link:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">Sixer Storm - Male Athletes Production</div>
+    <h1>Male Cricket Players Suite</h1>
+    <p class="subtitle">Complete character models, 360° turnarounds, in-game sequential batting strokes, modular facial expressions (H14), and master sprite atlases.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('turntables')">🏏 360° Model Turntables</button>
+    <button class="tab-btn" onclick="switchTab('actions')">⚡ In-Game Batting Actions</button>
+    <button class="tab-btn" onclick="switchTab('expressions')">🎭 Facial Expressions (H14)</button>
+    <button class="tab-btn" onclick="switchTab('atlases')">🗺️ Master Texture Atlases</button>
+  </div>
+
+  <!-- TAB 1: TURNTABLES -->
+  <div id="tab-turntables" class="tab-content active">
+    <div class="card-grid">
+      <!-- Male Batter -->
+      <div class="card">
+        <h3>🏏 Storm Striker #7 (Hero Male Batter)</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Royal Blue (#2F6BFF) kit, yellow #7 on back, navy helmet with yellow stripe & steel grille, white pads with yellow straps.</p>
+        <div class="stage-box">
+          <div class="stage-floor"></div>
+          <div class="stage-viewport">
+            <img id="batter-img" src="male_batter_front.png" alt="Male Batter">
+          </div>
+          <div class="view-label" id="batter-label">Front View (0°)</div>
+          <div class="controls-row">
+            <button class="control-btn" id="batter-play" onclick="toggleBatterTurntable()">Auto Spin</button>
+            <input type="range" min="0" max="3" value="0" class="slider" id="batter-slider" oninput="setBatterAngle(this.value)">
+          </div>
+        </div>
+      </div>
+
+      <!-- Male Bowler -->
+      <div class="card">
+        <h3>⚡ Rival Fast Bowler (Tournament Rival)</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Bright Magenta (#E6007A) kit, white side stripes & collar, magenta peak cap, white sweatband, red leather ball.</p>
+        <div class="stage-box">
+          <div class="stage-floor"></div>
+          <div class="stage-viewport">
+            <img id="bowler-img" src="male_bowler_front.png" alt="Male Bowler">
+          </div>
+          <div class="view-label" id="bowler-label">Front View (0°)</div>
+          <div class="controls-row">
+            <button class="control-btn" id="bowler-play" onclick="toggleBowlerTurntable()">Auto Spin</button>
+            <input type="range" min="0" max="3" value="0" class="slider" id="bowler-slider" oninput="setBowlerAngle(this.value)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ACTIONS -->
+  <div id="tab-actions" class="tab-content">
+    <div class="card-grid">
+      <div class="card">
+        <h3>🏏 In-Play Batting Stance</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Rear 3/4 broadcast perspective with willow bat grounded in crease, alert posture ready for bowler delivery.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_stance.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Male Stance">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>⚡ Backlift Anticipation</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Bat raised high behind back shoulder anticipating pitch bounce, ready to drive or pull.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_backlift.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Male Backlift">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💥 Straight Drive Impact</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Vertical swing arc with bat face meeting ball at apex of high elbow extension and head over impact zone.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_drive_hit.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Male Drive">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🌟 Hero Title & Selection Pose</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">High-energy front 3/4 marketing pose for character selection, title screen, and victory celebration UI.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_title.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Male Hero Title">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: EXPRESSIONS -->
+  <div id="tab-expressions" class="tab-content">
+    <div class="card">
+      <h3>🎭 Hero Batter Facial Expression Sheet (H14)</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:15px;">Modular 6-head facial expression sheet designed for in-game celebration, dialogue cutscenes, and emotional gameplay feedback.</p>
+      
+      <div style="background:#070A12; padding:12px; border-radius:10px; border:1px solid var(--card-border); margin-bottom:20px; text-align:center;">
+        <img src="hero_faces_sheet.png" style="max-width:100%; border-radius:8px;" alt="Male Faces Sheet">
+      </div>
+
+      <div class="face-gallery">
+        <div class="face-card">
+          <img src="male_face_neutral.png" alt="Neutral">
+          <div class="face-name">1. Neutral Look</div>
+          <div style="font-size:11px; color:var(--text-muted);">Calm focus in crease</div>
+        </div>
+        <div class="face-card">
+          <img src="male_face_blink.png" alt="Blink">
+          <div class="face-name">2. Eyes Blink</div>
+          <div style="font-size:11px; color:var(--text-muted);">Natural idle cycle</div>
+        </div>
+        <div class="face-card">
+          <img src="male_face_smile.png" alt="Smile">
+          <div class="face-name">3. Confident Smile</div>
+          <div style="font-size:11px; color:var(--text-muted);">Facing bowler delivery</div>
+        </div>
+        <div class="face-card">
+          <img src="male_face_shout.png" alt="Shout">
+          <div class="face-name">4. Fierce Shout</div>
+          <div style="font-size:11px; color:var(--text-muted);">Heavy power stroke</div>
+        </div>
+        <div class="face-card">
+          <img src="male_face_laugh.png" alt="Laugh">
+          <div class="face-name">5. Victory Laugh</div>
+          <div style="font-size:11px; color:var(--text-muted);">Sixer & Century cheering</div>
+        </div>
+        <div class="face-card">
+          <img src="male_face_surprised.png" alt="Surprised">
+          <div class="face-name">6. Surprised O-Mouth</div>
+          <div style="font-size:11px; color:var(--text-muted);">Close miss or near bowled</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ATLASES -->
+  <div id="tab-atlases" class="tab-content">
+    <div class="card">
+      <h3>🗺️ Male Players Roster Master Atlas (4096 x 2048)</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:15px;">Unified power-of-two texture atlas containing Male Batter turnaround, Male Bowler turnaround, Expressions (H14), and Action Frames.</p>
+      <div class="atlas-view-box">
+        <img src="male_players_roster_spritesheet.png" alt="Male Players Roster Atlas">
+      </div>
+      <div style="margin-top:20px;">
+        <h4 style="font-size:14px; margin-bottom:8px; color:#FFF;">Uniform 4x2 Animation Grid (2048 x 1024 - 512px Frames)</h4>
+        <div class="atlas-view-box" style="max-height:400px;">
+          <img src="male_player_actions_grid.png" alt="Male Player Animation Grid">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="links-box">
+    <a href="Sixer_Storm_Male_Players_Art_Bible.pdf" class="file-link" target="_blank">📄 Download Male Players Art Bible (PDF)</a>
+    <a href="male_players_roster_spritesheet.png" class="file-link" target="_blank">🖼️ Male Roster Master Atlas PNG</a>
+    <a href="male_players_roster_spritesheet.json" class="file-link" target="_blank">⚙️ Master Atlas JSON</a>
+    <a href="male_player_actions_grid.png" class="file-link" target="_blank">🎞️ Uniform 4x2 Animation Grid PNG</a>
+  </div>
+</div>
+
+<script>
+  // BATTER TURNTABLE
+  const batterViews = [
+    { src: 'male_batter_front.png', label: 'Front View (0°)' },
+    { src: 'male_batter_three_quarter.png', label: 'Three-Quarter View (45°)' },
+    { src: 'male_batter_side.png', label: 'Profile Side View (90°)' },
+    { src: 'male_batter_back.png', label: 'Rear View with #7 (180°)' }
+  ];
+  let batterIdx = 0;
+  let batterTimer = null;
+
+  function setBatterAngle(idx) {
+    batterIdx = parseInt(idx);
+    document.getElementById('batter-img').src = batterViews[batterIdx].src;
+    document.getElementById('batter-label').innerText = batterViews[batterIdx].label;
+    document.getElementById('batter-slider').value = batterIdx;
+  }
+
+  function toggleBatterTurntable() {
+    const btn = document.getElementById('batter-play');
+    if (batterTimer) {
+      clearInterval(batterTimer);
+      batterTimer = null;
+      btn.innerText = 'Auto Spin';
+    } else {
+      btn.innerText = 'Pause';
+      batterTimer = setInterval(() => {
+        batterIdx = (batterIdx + 1) % 4;
+        setBatterAngle(batterIdx);
+      }, 700);
+    }
+  }
+
+  // BOWLER TURNTABLE
+  const bowlerViews = [
+    { src: 'male_bowler_front.png', label: 'Front View (0°)' },
+    { src: 'male_bowler_three_quarter.png', label: 'Three-Quarter View (45°)' },
+    { src: 'male_bowler_side.png', label: 'Profile Side View (90°)' },
+    { src: 'male_bowler_back.png', label: 'Rear View with Cap (180°)' }
+  ];
+  let bowlerIdx = 0;
+  let bowlerTimer = null;
+
+  function setBowlerAngle(idx) {
+    bowlerIdx = parseInt(idx);
+    document.getElementById('bowler-img').src = bowlerViews[bowlerIdx].src;
+    document.getElementById('bowler-label').innerText = bowlerViews[bowlerIdx].label;
+    document.getElementById('bowler-slider').value = bowlerIdx;
+  }
+
+  function toggleBowlerTurntable() {
+    const btn = document.getElementById('bowler-play');
+    if (bowlerTimer) {
+      clearInterval(bowlerTimer);
+      bowlerTimer = null;
+      btn.innerText = 'Auto Spin';
+    } else {
+      btn.innerText = 'Pause';
+      bowlerTimer = setInterval(() => {
+        bowlerIdx = (bowlerIdx + 1) % 4;
+        setBowlerAngle(bowlerIdx);
+      }, 700);
+    }
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

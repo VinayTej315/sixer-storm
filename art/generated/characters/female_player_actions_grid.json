@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "app": "Sixer Storm Grid Animation Generator",
+    "version": "1.0",
+    "image": "female_player_actions_grid.png",
+    "format": "RGBA8888",
+    "size": {"w": 2048, "h": 1024},
+    "grid": {
+      "columns": 4,
+      "rows": 2,
+      "cellWidth": 512,
+      "cellHeight": 512,
+      "totalFrames": 8
+    }
+  },
+  "animations": {
+    "turntable_360": {
+      "frames": [0, 1, 2, 3],
+      "fps": 4,
+      "loop": true,
+      "labels": ["Front View", "Three-Quarter View", "Profile Side View", "Rear View"]
+    },
+    "batting_action": {
+      "frames": [4, 5, 6, 7],
+      "fps": 6,
+      "loop": true,
+      "labels": ["Hero Title Pose", "Rear Stance", "Straight Drive Impact", "Straight Drive Finish"]
+    }
+  }
+}

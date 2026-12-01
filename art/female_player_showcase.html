@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sixer Storm - Female Batter Art & Sprite Showcase</title>
+<style>
+  :root {
+    --primary: #2F6BFF;
+    --accent: #FFD23F;
+    --dark: #0D1326;
+    --card: #151D36;
+    --card-border: #243058;
+    --text: #F0F4FC;
+    --text-muted: #8FA0C9;
+    --success: #10B981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body {
+    background: radial-gradient(circle at 50% 20%, #17224d 0%, #0a0d1a 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 30px 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 35px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    background: rgba(47, 107, 255, 0.2);
+    border: 1px solid var(--primary);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #FFF 40%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--text-muted);
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover {
+    border-color: var(--primary);
+    color: #FFF;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFF;
+    box-shadow: 0 0 20px rgba(47, 107, 255, 0.4);
+  }
+
+  .tab-content {
+    display: none;
+  }
+  .tab-content.active {
+    display: block;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .card h3 {
+    font-size: 17px;
+    margin-bottom: 12px;
+    color: #FFF;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Viewer Section */
+  .turntable-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #0f162c;
+    border-radius: 14px;
+    border: 1px solid var(--card-border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .turntable-stage {
+    width: 320px;
+    height: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: radial-gradient(circle at 50% 60%, rgba(47,107,255,0.15) 0%, transparent 70%);
+  }
+  .turntable-stage img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 25px rgba(0,0,0,0.6));
+    transition: opacity 0.15s ease-in-out;
+  }
+  .stage-floor {
+    position: absolute;
+    bottom: 25px;
+    width: 220px;
+    height: 25px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, transparent 70%);
+    z-index: 1;
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 20px;
+    width: 100%;
+    max-width: 450px;
+  }
+  .control-btn {
+    background: #243058;
+    color: #FFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.2s;
+  }
+  .control-btn:hover { background: var(--primary); }
+  .slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: #243058;
+    outline: none;
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .view-label {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Palette */
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 15px;
+  }
+  .palette-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #11172a;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+  .swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .palette-text {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .palette-text strong { display: block; font-size: 13px; color: #FFF; }
+
+  /* Atlas Inspector */
+  .atlas-view-box {
+    position: relative;
+    overflow: auto;
+    max-height: 650px;
+    background: #080b14;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    padding: 15px;
+    text-align: center;
+  }
+  .atlas-view-box img {
+    max-width: 100%;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* File links */
+  .links-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+  }
+  .file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #182344;
+    border: 1px solid #283a70;
+    padding: 10px 18px;
+    border-radius: 10px;
+    color: #FFF;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  .file-link:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">Sixer Storm - Character Series</div>
+    <h1>Female Batter Art & Sprite Production</h1>
+    <p class="subtitle">Production-grade 3D chibi female cricket batter kit, 360-degree turnaround, in-game straight drive action frames, and unified texture atlas.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('turntable')">360 Turnaround Turntable</button>
+    <button class="tab-btn" onclick="switchTab('actions')">In-Game Action Frames</button>
+    <button class="tab-btn" onclick="switchTab('atlas')">Master Sprite Sheet & Atlas</button>
+    <button class="tab-btn" onclick="switchTab('specs')">Production Specs & Palette</button>
+  </div>
+
+  <!-- TAB 1: TURNTABLE -->
+  <div id="tab-turntable" class="tab-content active">
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+      <h3>🔄 Character Turntable (4-View)</h3>
+      <div class="turntable-box">
+        <div class="stage-floor"></div>
+        <div class="turntable-stage">
+          <img id="turntable-img" src="female_view_front.png" alt="Female Player Turnaround">
+        </div>
+        <div class="view-label" id="view-label">Front View (0°)</div>
+        <div class="controls-row">
+          <button class="control-btn" id="play-btn" onclick="togglePlay()">Auto Rotate</button>
+          <input type="range" min="0" max="3" value="0" class="slider" id="angle-slider" oninput="setAngle(this.value)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ACTIONS -->
+  <div id="tab-actions" class="tab-content">
+    <div class="card-grid">
+      <div class="card">
+        <h3>🏏 In-Play Batting Stance</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Rear 3/4 broadcast perspective with willow bat grounded in crease, alert posture ready for delivery.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_female_stance.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Female Stance">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>⚡ Straight Drive Impact</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Vertical swing arc with bat face meeting ball at apex of high elbow extension and head over impact zone.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_female_drive.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Female Drive">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🌟 Hero Title & Poster Pose</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">High-energy front 3/4 marketing pose for character selection, title screen, and victory celebration UI.</p>
+        <div style="background:#090d1c; border-radius:10px; padding:10px; text-align:center;">
+          <img src="hero_female_title.png" style="max-width:100%; max-height:350px; border-radius:8px;" alt="Female Hero Title">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ATLAS -->
+  <div id="tab-atlas" class="tab-content">
+    <div class="card">
+      <h3>🗺️ Master Texture Atlas (4096 x 2048)</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:15px;">Combined power-of-two texture atlas containing all 4 turnaround angles, high-res title art, in-game stance, and straight drive shot sequence with JSON coordinates.</p>
+      <div class="atlas-view-box">
+        <img src="female_player_master_spritesheet.png" alt="Female Player Master Sprite Sheet">
+      </div>
+      <div style="margin-top:20px;">
+        <h4 style="font-size:14px; margin-bottom:8px; color:#FFF;">Uniform 4x2 Animation Grid (2048 x 1024 - 512px Frames)</h4>
+        <div class="atlas-view-box" style="max-height:400px;">
+          <img src="female_player_actions_grid.png" alt="Female Player Animation Grid">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SPECS -->
+  <div id="tab-specs" class="tab-content">
+    <div class="card-grid">
+      <div class="card">
+        <h3>🎨 Kit Color Palette</h3>
+        <div class="palette-grid">
+          <div class="palette-item">
+            <div class="swatch" style="background: #2F6BFF;"></div>
+            <div class="palette-text"><strong>#2F6BFF</strong>Royal Blue</div>
+          </div>
+          <div class="palette-item">
+            <div class="swatch" style="background: #FFD23F;"></div>
+            <div class="palette-text"><strong>#FFD23F</strong>Electric Yellow</div>
+          </div>
+          <div class="palette-item">
+            <div class="swatch" style="background: #17225E;"></div>
+            <div class="palette-text"><strong>#17225E</strong>Navy Helmet</div>
+          </div>
+          <div class="palette-item">
+            <div class="swatch" style="background: #24140E;"></div>
+            <div class="palette-text"><strong>#24140E</strong>Dark Ponytail</div>
+          </div>
+          <div class="palette-item">
+            <div class="swatch" style="background: #F5F8FC;"></div>
+            <div class="palette-text"><strong>#F5F8FC</strong>Crisp Pads</div>
+          </div>
+          <div class="palette-item">
+            <div class="swatch" style="background: #E3BA88;"></div>
+            <div class="palette-text"><strong>#E3BA88</strong>Willow Wood</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📐 Anatomy & Proportions</h3>
+        <ul style="color:var(--text-muted); font-size:13px; line-height:1.7; padding-left:18px;">
+          <li><strong style="color:#FFF;">Height Ratio:</strong> 2.5 to 2.8 heads tall (Chibi stylized vinyl toy).</li>
+          <li><strong style="color:#FFF;">Helmet:</strong> Slightly oversized navy helmet with silver-grey steel protective grille.</li>
+          <li><strong style="color:#FFF;">Hairstyle:</strong> Sporty dark brown ponytail emerging smoothly below rear helmet rim with blue band tie.</li>
+          <li><strong style="color:#FFF;">Jersey & Number:</strong> Number 7 in bold electric yellow on jersey back with yellow side trim stripes.</li>
+          <li><strong style="color:#FFF;">Pads & Gloves:</strong> Premium white batting pads with yellow straps and white leather gloves.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="links-box">
+    <a href="Sixer_Storm_Female_Player_Art_Bible.pdf" class="file-link" target="_blank">📄 Download Female Player Art Bible (PDF)</a>
+    <a href="female_player_master_spritesheet.png" class="file-link" target="_blank">🖼️ Master Sprite Sheet PNG</a>
+    <a href="female_player_master_spritesheet.json" class="file-link" target="_blank">⚙️ Master Atlas JSON</a>
+    <a href="female_player_actions_grid.png" class="file-link" target="_blank">🎞️ Uniform 4x2 Animation Grid PNG</a>
+  </div>
+</div>
+
+<script>
+  const views = [
+    { src: 'female_view_front.png', label: 'Front View (0°)' },
+    { src: 'female_view_three_quarter.png', label: 'Three-Quarter View (45°)' },
+    { src: 'female_view_side.png', label: 'Profile Side View (90°)' },
+    { src: 'female_view_back.png', label: 'Rear View with #7 (180°)' }
+  ];
+
+  let currentAngle = 0;
+  let isPlaying = false;
+  let playInterval = null;
+
+  function setAngle(idx) {
+    currentAngle = parseInt(idx);
+    document.getElementById('turntable-img').src = views[currentAngle].src;
+    document.getElementById('view-label').innerText = views[currentAngle].label;
+    document.getElementById('angle-slider').value = currentAngle;
+  }
+
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    const btn = document.getElementById('play-btn');
+    if (isPlaying) {
+      btn.innerText = 'Pause';
+      playInterval = setInterval(() => {
+        currentAngle = (currentAngle + 1) % views.length;
+        setAngle(currentAngle);
+      }, 700);
+    } else {
+      btn.innerText = 'Auto Rotate';
+      clearInterval(playInterval);
+    }
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

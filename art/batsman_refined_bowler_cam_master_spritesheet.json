@@ -1,0 +1,776 @@
+﻿{
+    "meta":  {
+                 "size":  {
+                              "h":  1568,
+                              "w":  2320
+                          },
+                 "version":  "2.0-industry-standard-bowler-cam",
+                 "camera":  {
+                                "el":  11,
+                                "name":  "behind_bowler",
+                                "az":  152
+                            },
+                 "format":  "RGBA8888",
+                 "app":  "Sixer Storm Refined Animation Engine",
+                 "pivot":  {
+                               "y":  206,
+                               "x":  148
+                           },
+                 "framerate":  24,
+                 "cell":  {
+                              "h":  224,
+                              "w":  290
+                          }
+             },
+    "animations":  {
+                       "square_cut":  {
+                                          "fps":  24,
+                                          "duration_sec":  0.33,
+                                          "row":  3,
+                                          "label":  "Square Cut",
+                                          "frames":  [
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  0
+                                                                      },
+                                                             "timestamp_sec":  0,
+                                                             "raw_frame":  0,
+                                                             "index":  0
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  290
+                                                                      },
+                                                             "timestamp_sec":  0.042,
+                                                             "raw_frame":  2,
+                                                             "index":  1
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  true,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  580
+                                                                      },
+                                                             "timestamp_sec":  0.083,
+                                                             "raw_frame":  4,
+                                                             "index":  2
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  870
+                                                                      },
+                                                             "timestamp_sec":  0.125,
+                                                             "raw_frame":  7,
+                                                             "index":  3
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  1160
+                                                                      },
+                                                             "timestamp_sec":  0.167,
+                                                             "raw_frame":  11,
+                                                             "index":  4
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  1450
+                                                                      },
+                                                             "timestamp_sec":  0.208,
+                                                             "raw_frame":  16,
+                                                             "index":  5
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  1740
+                                                                      },
+                                                             "timestamp_sec":  0.25,
+                                                             "raw_frame":  23,
+                                                             "index":  6
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  672,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  2030
+                                                                      },
+                                                             "timestamp_sec":  0.292,
+                                                             "raw_frame":  31,
+                                                             "index":  7
+                                                         }
+                                                     ],
+                                          "frame_count":  8,
+                                          "hit_frame":  2,
+                                          "hit_time_sec":  0.083
+                                      },
+                       "ready_stance":  {
+                                            "fps":  24,
+                                            "duration_sec":  0.33,
+                                            "row":  0,
+                                            "label":  "Ready Stance Cycle",
+                                            "frames":  [
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  0
+                                                                        },
+                                                               "timestamp_sec":  0,
+                                                               "raw_frame":  0,
+                                                               "index":  0
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  290
+                                                                        },
+                                                               "timestamp_sec":  0.042,
+                                                               "raw_frame":  6,
+                                                               "index":  1
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  true,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  580
+                                                                        },
+                                                               "timestamp_sec":  0.083,
+                                                               "raw_frame":  12,
+                                                               "index":  2
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  870
+                                                                        },
+                                                               "timestamp_sec":  0.125,
+                                                               "raw_frame":  18,
+                                                               "index":  3
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  1160
+                                                                        },
+                                                               "timestamp_sec":  0.167,
+                                                               "raw_frame":  24,
+                                                               "index":  4
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  1450
+                                                                        },
+                                                               "timestamp_sec":  0.208,
+                                                               "raw_frame":  30,
+                                                               "index":  5
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  1740
+                                                                        },
+                                                               "timestamp_sec":  0.25,
+                                                               "raw_frame":  36,
+                                                               "index":  6
+                                                           },
+                                                           {
+                                                               "is_hit_frame":  false,
+                                                               "rect":  {
+                                                                            "y":  0,
+                                                                            "w":  290,
+                                                                            "h":  224,
+                                                                            "x":  2030
+                                                                        },
+                                                               "timestamp_sec":  0.292,
+                                                               "raw_frame":  42,
+                                                               "index":  7
+                                                           }
+                                                       ],
+                                            "frame_count":  8,
+                                            "hit_frame":  2,
+                                            "hit_time_sec":  0.083
+                                        },
+                       "cover_drive":  {
+                                           "fps":  24,
+                                           "duration_sec":  0.33,
+                                           "row":  2,
+                                           "label":  "Cover Drive",
+                                           "frames":  [
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  0
+                                                                       },
+                                                              "timestamp_sec":  0,
+                                                              "raw_frame":  0,
+                                                              "index":  0
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  290
+                                                                       },
+                                                              "timestamp_sec":  0.042,
+                                                              "raw_frame":  2,
+                                                              "index":  1
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  true,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  580
+                                                                       },
+                                                              "timestamp_sec":  0.083,
+                                                              "raw_frame":  4,
+                                                              "index":  2
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  870
+                                                                       },
+                                                              "timestamp_sec":  0.125,
+                                                              "raw_frame":  7,
+                                                              "index":  3
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  1160
+                                                                       },
+                                                              "timestamp_sec":  0.167,
+                                                              "raw_frame":  11,
+                                                              "index":  4
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  1450
+                                                                       },
+                                                              "timestamp_sec":  0.208,
+                                                              "raw_frame":  16,
+                                                              "index":  5
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  1740
+                                                                       },
+                                                              "timestamp_sec":  0.25,
+                                                              "raw_frame":  23,
+                                                              "index":  6
+                                                          },
+                                                          {
+                                                              "is_hit_frame":  false,
+                                                              "rect":  {
+                                                                           "y":  448,
+                                                                           "w":  290,
+                                                                           "h":  224,
+                                                                           "x":  2030
+                                                                       },
+                                                              "timestamp_sec":  0.292,
+                                                              "raw_frame":  31,
+                                                              "index":  7
+                                                          }
+                                                      ],
+                                           "frame_count":  8,
+                                           "hit_frame":  2,
+                                           "hit_time_sec":  0.083
+                                       },
+                       "lofted_six":  {
+                                          "fps":  24,
+                                          "duration_sec":  0.33,
+                                          "row":  5,
+                                          "label":  "Lofted Six",
+                                          "frames":  [
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  0
+                                                                      },
+                                                             "timestamp_sec":  0,
+                                                             "raw_frame":  0,
+                                                             "index":  0
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  290
+                                                                      },
+                                                             "timestamp_sec":  0.042,
+                                                             "raw_frame":  2,
+                                                             "index":  1
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  true,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  580
+                                                                      },
+                                                             "timestamp_sec":  0.083,
+                                                             "raw_frame":  4,
+                                                             "index":  2
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  870
+                                                                      },
+                                                             "timestamp_sec":  0.125,
+                                                             "raw_frame":  7,
+                                                             "index":  3
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  1160
+                                                                      },
+                                                             "timestamp_sec":  0.167,
+                                                             "raw_frame":  11,
+                                                             "index":  4
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  1450
+                                                                      },
+                                                             "timestamp_sec":  0.208,
+                                                             "raw_frame":  16,
+                                                             "index":  5
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  1740
+                                                                      },
+                                                             "timestamp_sec":  0.25,
+                                                             "raw_frame":  23,
+                                                             "index":  6
+                                                         },
+                                                         {
+                                                             "is_hit_frame":  false,
+                                                             "rect":  {
+                                                                          "y":  1120,
+                                                                          "w":  290,
+                                                                          "h":  224,
+                                                                          "x":  2030
+                                                                      },
+                                                             "timestamp_sec":  0.292,
+                                                             "raw_frame":  31,
+                                                             "index":  7
+                                                         }
+                                                     ],
+                                          "frame_count":  8,
+                                          "hit_frame":  2,
+                                          "hit_time_sec":  0.083
+                                      },
+                       "straight_drive":  {
+                                              "fps":  24,
+                                              "duration_sec":  0.33,
+                                              "row":  1,
+                                              "label":  "Straight Drive",
+                                              "frames":  [
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  0
+                                                                          },
+                                                                 "timestamp_sec":  0,
+                                                                 "raw_frame":  0,
+                                                                 "index":  0
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  290
+                                                                          },
+                                                                 "timestamp_sec":  0.042,
+                                                                 "raw_frame":  2,
+                                                                 "index":  1
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  true,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  580
+                                                                          },
+                                                                 "timestamp_sec":  0.083,
+                                                                 "raw_frame":  4,
+                                                                 "index":  2
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  870
+                                                                          },
+                                                                 "timestamp_sec":  0.125,
+                                                                 "raw_frame":  7,
+                                                                 "index":  3
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  1160
+                                                                          },
+                                                                 "timestamp_sec":  0.167,
+                                                                 "raw_frame":  11,
+                                                                 "index":  4
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  1450
+                                                                          },
+                                                                 "timestamp_sec":  0.208,
+                                                                 "raw_frame":  16,
+                                                                 "index":  5
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  1740
+                                                                          },
+                                                                 "timestamp_sec":  0.25,
+                                                                 "raw_frame":  23,
+                                                                 "index":  6
+                                                             },
+                                                             {
+                                                                 "is_hit_frame":  false,
+                                                                 "rect":  {
+                                                                              "y":  224,
+                                                                              "w":  290,
+                                                                              "h":  224,
+                                                                              "x":  2030
+                                                                          },
+                                                                 "timestamp_sec":  0.292,
+                                                                 "raw_frame":  31,
+                                                                 "index":  7
+                                                             }
+                                                         ],
+                                              "frame_count":  8,
+                                              "hit_frame":  2,
+                                              "hit_time_sec":  0.083
+                                          },
+                       "bowled_dismissal":  {
+                                                "fps":  24,
+                                                "duration_sec":  0.33,
+                                                "row":  6,
+                                                "label":  "Bowled Dismissal",
+                                                "frames":  [
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  0
+                                                                            },
+                                                                   "timestamp_sec":  0,
+                                                                   "raw_frame":  0,
+                                                                   "index":  0
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  290
+                                                                            },
+                                                                   "timestamp_sec":  0.042,
+                                                                   "raw_frame":  3,
+                                                                   "index":  1
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  true,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  580
+                                                                            },
+                                                                   "timestamp_sec":  0.083,
+                                                                   "raw_frame":  6,
+                                                                   "index":  2
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  870
+                                                                            },
+                                                                   "timestamp_sec":  0.125,
+                                                                   "raw_frame":  9,
+                                                                   "index":  3
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  1160
+                                                                            },
+                                                                   "timestamp_sec":  0.167,
+                                                                   "raw_frame":  12,
+                                                                   "index":  4
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  1450
+                                                                            },
+                                                                   "timestamp_sec":  0.208,
+                                                                   "raw_frame":  15,
+                                                                   "index":  5
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  1740
+                                                                            },
+                                                                   "timestamp_sec":  0.25,
+                                                                   "raw_frame":  18,
+                                                                   "index":  6
+                                                               },
+                                                               {
+                                                                   "is_hit_frame":  false,
+                                                                   "rect":  {
+                                                                                "y":  1344,
+                                                                                "w":  290,
+                                                                                "h":  224,
+                                                                                "x":  2030
+                                                                            },
+                                                                   "timestamp_sec":  0.292,
+                                                                   "raw_frame":  21,
+                                                                   "index":  7
+                                                               }
+                                                           ],
+                                                "frame_count":  8,
+                                                "hit_frame":  2,
+                                                "hit_time_sec":  0.083
+                                            },
+                       "pull_shot":  {
+                                         "fps":  24,
+                                         "duration_sec":  0.33,
+                                         "row":  4,
+                                         "label":  "Pull Shot",
+                                         "frames":  [
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  0
+                                                                     },
+                                                            "timestamp_sec":  0,
+                                                            "raw_frame":  0,
+                                                            "index":  0
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  290
+                                                                     },
+                                                            "timestamp_sec":  0.042,
+                                                            "raw_frame":  2,
+                                                            "index":  1
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  true,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  580
+                                                                     },
+                                                            "timestamp_sec":  0.083,
+                                                            "raw_frame":  4,
+                                                            "index":  2
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  870
+                                                                     },
+                                                            "timestamp_sec":  0.125,
+                                                            "raw_frame":  7,
+                                                            "index":  3
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  1160
+                                                                     },
+                                                            "timestamp_sec":  0.167,
+                                                            "raw_frame":  11,
+                                                            "index":  4
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  1450
+                                                                     },
+                                                            "timestamp_sec":  0.208,
+                                                            "raw_frame":  16,
+                                                            "index":  5
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  1740
+                                                                     },
+                                                            "timestamp_sec":  0.25,
+                                                            "raw_frame":  23,
+                                                            "index":  6
+                                                        },
+                                                        {
+                                                            "is_hit_frame":  false,
+                                                            "rect":  {
+                                                                         "y":  896,
+                                                                         "w":  290,
+                                                                         "h":  224,
+                                                                         "x":  2030
+                                                                     },
+                                                            "timestamp_sec":  0.292,
+                                                            "raw_frame":  31,
+                                                            "index":  7
+                                                        }
+                                                    ],
+                                         "frame_count":  8,
+                                         "hit_frame":  2,
+                                         "hit_time_sec":  0.083
+                                     }
+                   }
+}

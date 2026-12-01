@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "app": "Sixer Storm Texture Generator",
+    "version": "1.0",
+    "image": "male_players_roster_spritesheet.png",
+    "format": "RGBA8888",
+    "size": {"w": 4096, "h": 2048},
+    "scale": "1"
+  },
+  "roster": {
+    "male_batter_turnaround": {
+      "frame": {"x": 0, "y": 0, "w": 1376, "h": 768},
+      "subframes": {
+        "front": {"x": 0, "y": 0, "w": 344, "h": 768},
+        "three_quarter": {"x": 344, "y": 0, "w": 344, "h": 768},
+        "side": {"x": 688, "y": 0, "w": 344, "h": 768},
+        "back": {"x": 1032, "y": 0, "w": 344, "h": 768}
+      }
+    },
+    "male_bowler_turnaround": {
+      "frame": {"x": 1376, "y": 0, "w": 1376, "h": 768},
+      "subframes": {
+        "front": {"x": 1376, "y": 0, "w": 344, "h": 768},
+        "three_quarter": {"x": 1720, "y": 0, "w": 344, "h": 768},
+        "side": {"x": 2064, "y": 0, "w": 344, "h": 768},
+        "back": {"x": 2408, "y": 0, "w": 344, "h": 768}
+      }
+    },
+    "hero_faces_sheet": {
+      "frame": {"x": 2752, "y": 0, "w": 1344, "h": 768},
+      "expressions": ["neutral", "blink", "smile", "shout", "laugh", "surprised"]
+    },
+    "hero_male_title": {
+      "frame": {"x": 0, "y": 768, "w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    },
+    "hero_male_stance": {
+      "frame": {"x": 1024, "y": 768, "w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    },
+    "hero_male_backlift": {
+      "frame": {"x": 2048, "y": 768, "w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    },
+    "hero_male_drive": {
+      "frame": {"x": 3072, "y": 768, "w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    }
+  }
+}

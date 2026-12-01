@@ -1,0 +1,111 @@
+﻿{
+    "meta":  {
+                 "size":  {
+                              "h":  512,
+                              "w":  2048
+                          },
+                 "version":  "1.0",
+                 "app":  "Sixer Storm Sprite Sheet Generator",
+                 "image":  "hero_batting_spritesheet.png",
+                 "scale":  "1",
+                 "format":  "RGBA8888"
+             },
+    "frames":  {
+                   "hero_title":  {
+                                      "frame":  {
+                                                    "y":  0,
+                                                    "w":  512,
+                                                    "h":  512,
+                                                    "x":  1536
+                                                },
+                                      "rotated":  false,
+                                      "spriteSourceSize":  {
+                                                               "y":  0,
+                                                               "w":  512,
+                                                               "h":  512,
+                                                               "x":  0
+                                                           },
+                                      "trimmed":  false,
+                                      "sourceSize":  {
+                                                         "h":  512,
+                                                         "w":  512
+                                                     },
+                                      "pivot":  {
+                                                    "y":  0.9,
+                                                    "x":  0.5
+                                                }
+                                  },
+                   "hero_drive_hit":  {
+                                          "frame":  {
+                                                        "y":  0,
+                                                        "w":  512,
+                                                        "h":  512,
+                                                        "x":  1024
+                                                    },
+                                          "rotated":  false,
+                                          "spriteSourceSize":  {
+                                                                   "y":  0,
+                                                                   "w":  512,
+                                                                   "h":  512,
+                                                                   "x":  0
+                                                               },
+                                          "trimmed":  false,
+                                          "sourceSize":  {
+                                                             "h":  512,
+                                                             "w":  512
+                                                         },
+                                          "pivot":  {
+                                                        "y":  0.9,
+                                                        "x":  0.5
+                                                    }
+                                      },
+                   "hero_stance":  {
+                                       "frame":  {
+                                                     "y":  0,
+                                                     "w":  512,
+                                                     "h":  512,
+                                                     "x":  0
+                                                 },
+                                       "rotated":  false,
+                                       "spriteSourceSize":  {
+                                                                "y":  0,
+                                                                "w":  512,
+                                                                "h":  512,
+                                                                "x":  0
+                                                            },
+                                       "trimmed":  false,
+                                       "sourceSize":  {
+                                                          "h":  512,
+                                                          "w":  512
+                                                      },
+                                       "pivot":  {
+                                                     "y":  0.9,
+                                                     "x":  0.5
+                                                 }
+                                   },
+                   "hero_backlift":  {
+                                         "frame":  {
+                                                       "y":  0,
+                                                       "w":  512,
+                                                       "h":  512,
+                                                       "x":  512
+                                                   },
+                                         "rotated":  false,
+                                         "spriteSourceSize":  {
+                                                                  "y":  0,
+                                                                  "w":  512,
+                                                                  "h":  512,
+                                                                  "x":  0
+                                                              },
+                                         "trimmed":  false,
+                                         "sourceSize":  {
+                                                            "h":  512,
+                                                            "w":  512
+                                                        },
+                                         "pivot":  {
+                                                       "y":  0.9,
+                                                       "x":  0.5
+                                                   }
+                                     }
+               }
+}

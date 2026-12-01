@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "app": "Sixer Storm Texture Generator",
+    "version": "1.0",
+    "image": "umpire_master_spritesheet.png",
+    "format": "RGBA8888",
+    "size": {"w": 2048, "h": 2048},
+    "scale": "1"
+  },
+  "frames": {
+    "umpire_idle": {
+      "frame": {"x": 0, "y": 0, "w": 275, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 275, "h": 768},
+      "sourceSize": {"w": 275, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "umpire_four": {
+      "frame": {"x": 275, "y": 0, "w": 275, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 275, "h": 768},
+      "sourceSize": {"w": 275, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "umpire_six": {
+      "frame": {"x": 550, "y": 0, "w": 276, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 276, "h": 768},
+      "sourceSize": {"w": 276, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "umpire_out": {
+      "frame": {"x": 826, "y": 0, "w": 275, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 275, "h": 768},
+      "sourceSize": {"w": 275, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "umpire_wide": {
+      "frame": {"x": 1101, "y": 0, "w": 275, "h": 768},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 275, "h": 768},
+      "sourceSize": {"w": 275, "h": 768},
+      "pivot": {"x": 0.5, "y": 0.9}
+    },
+    "umpire_six_hero": {
+      "frame": {"x": 0, "y": 768, "w": 1024, "h": 1024},
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {"x": 0, "y": 0, "w": 1024, "h": 1024},
+      "sourceSize": {"w": 1024, "h": 1024},
+      "pivot": {"x": 0.5, "y": 0.88}
+    }
+  }
+}

@@ -1,0 +1,402 @@
+'use strict';
+function wrap(s, x, y, maxW, size, col, lh) {
+  ctx.font = `800 ${size}px ${FONT}`; const words = s.split(' '); let line = '', n = 0;
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { T(line, x, y + n * lh, size, col, 'left', { it: false, w: 800 }); n++; line = w; } else line = t; }
+  if (line) T(line, x, y + n * lh, size, col, 'left', { it: false, w: 800 });
+}
+function coinPill(x, y) {
+  ctx.fillStyle = 'rgba(8,10,40,.7)'; rr(x, y - 26, 190, 52, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
+  coin(x + 28, y, 21); T('' + Save.d.coins, x + 112, y + 1, 26, '#fff', 'center', { it: false, max: 110 });
+}
+function backBtn() { return Btn(70, 60, 96, 72, '‹', { c: '#8a6bff', tc: '#fff', fs: 56 }); }
+function menuBG(s) {
+  layout(); G.onResize = () => { layout(); s.bg = buildPerspBG('night', TEAMS[7]); }; G.onResize(); Sfx.crowd(.025); Sfx.music('menu');
+}
+function drawMenuBG(s) {
+  blit(s.bg); const g = ctx.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, 'rgba(10,12,48,.6)'); g.addColorStop(1, 'rgba(8,8,34,.93)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 720, G.H);
+}
+function header(title) { T(title, 380, 62, 46, '#fff', 'center', { sh: 1, max: 380 }); coinPill(516, 150); }
+
+/* how-to-play panel shared by tutorial + help. t = seconds since it opened. returns true on GOT IT */
+function helpPanel(y, t) {
+  if (t === undefined) t = 9;
+  const up = clamp(t / .3, 0, 1);
+  const rows = [
+    ['SWIPE TO HIT', 'Swipe in the direction you want the ball to go.'],
+    ['TIME IT', 'Swipe just as the ball reaches the bat. Perfect timing means full power.'],
+    ['CHARGE THE STORM', 'Clean hits fill the Storm Bar. Storm Over: a perfect hit is a six, a good hit races for four.'],
+    ['RUNNING', 'Your batters run by themselves: every run that is safe.'],
+    ['FIND THE GAPS', 'The map shows the fielders. Hit the ball where they are not.']
+  ];
+  popAt(360, y + 400, .84 + .16 * E.back(up), up * 2, () => {
+    panel(36, y, 648, 800, 34); popText('HOW TO PLAY', 360, y + 54, 46, '#ffd23f', t - .1, { sh: 1, gap: .025 });
+    if (G.kb) T('KEYBOARD:  ARROWS / WASD = HIT     ESC = PAUSE', 360, y + 100, 15, '#9fd0ff', 'center', { it: false, w: 800 });
+    rows.forEach((r, i) => {
+      const u = E.out(stag(t - .22, i, .1, .34)); if (u <= 0) return;
+      const ry = y + 114 + i * 112, ix = 112, iy = ry + 50;
+      ctx.save(); ctx.globalAlpha = u; ctx.translate((1 - u) * 110, 0);
+      ctx.fillStyle = 'rgba(255,255,255,.07)'; rr(60, ry, 600, 100, 22); ctx.fill();
+      circ(ix, iy, 38 * E.back(u), '#2f6bff');
+      ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      if (i === 0) { const o = (G.t * 1.5 % 1) * 30; ctx.beginPath(); ctx.moveTo(ix - 18, iy + 20); ctx.lineTo(ix + 16, iy - 16); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ix + 20, iy - 20); ctx.lineTo(ix + 2, iy - 18); ctx.lineTo(ix + 18, iy - 2); ctx.fill(); circ(ix - 20 + o, iy + 22 - o, 9, '#ffd23f'); }
+      if (i === 1) { const q = G.t * 1.2 % 1; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(ix, iy, 14, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(ix, iy, 14 + (1 - q) * 24, 0, TAU); ctx.stroke(); }
+      if (i === 2) stormIcon(ix, iy, .42 * (1 + Math.sin(G.t * 6) * .06), '#ffd23f');
+      if (i === 3) { const o = Math.sin(G.t * 4) * 6; ctx.lineWidth = 5; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(ix - 18 * sg, iy + sg * 9 + o * sg); ctx.lineTo(ix + 18 * sg, iy + sg * 9 + o * sg); ctx.lineTo(ix + 10 * sg, iy + sg * 2 + o * sg); ctx.stroke(); } }   // running both ways
+      if (i === 4) { ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(ix, iy, 24, 30, 0, 0, TAU); ctx.stroke(); for (const d of [[-12, -14], [12, -4], [-8, 14], [10, 18]]) circ(ix + d[0], iy + d[1], 5, '#ff4d5e'); }
+      T(r[0], 176, ry + 28, 26, '#fff', 'left'); wrap(r[1], 176, ry + 58, 470, 18, '#c3ccff', 23);
+      ctx.restore();
+    });
+  });
+  return Btn(360, y + 734, 360, 92, 'GOT IT!', { in: stag(t - .65, 0, 0, .3), pulse: 1 });
+}
+
+function tourCfg(i) { const s = STAGES[i]; return { mode: 'tour', stage: i, opp: TEAMS[i], overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: s.tod, title: `${CUPS[i / 3 | 0]}  ·  MATCH ${i % 3 + 1}` }; }
+function quickCfg(ov, dl) { return { mode: 'quick', dl, opp: pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 9.5, 12][dl] + rand(-2, 3)), d: [.2, 1, 1.8][dl], tod: pick(['day', 'dusk', 'night']), title: 'BATTING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }   // targets: lofts are earned, so fewer sixes
+function smashCfg() { return { mode: 'smash', opp: pick(TEAMS), overs: 0, wk: 7, target: 0, d: 0, tod: 'night', title: 'SUPER SMASH' }; }   // beat your best: 7 wickets
+/* bowling: the rivals chase a total you defend */
+function bowlCfg(ov, dl) { return { mode: 'bowl', bowl: true, dl, view: Save.d.bview || 'bowler', opp: pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 10.5, 9.5][dl] + rand(-1, 2)), d: [.4, 1, 1.8][dl], tod: pick(['day', 'dusk', 'night']), title: 'BOWLING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }
+/* LAST OVER: six balls, one target, and straight back in. Each win in a row makes the next chase a little bigger and
+   the bowling a little better; a loss ends the streak. The storm meter starts half full. */
+function lastCfg() {
+  const st = Save.d.lastSt || 0, k = Math.min(st, 8);
+  return { mode: 'last', opp: pick(TEAMS), overs: 1, wk: 2, target: Math.round(11 + k * 1.4 + rand(-1, 2)), d: Math.min(1.8, .5 + k * .16), tod: pick(['dusk', 'night']), sm0: .5,
+    title: 'LAST OVER  ·  ' + (st ? 'STREAK ' + st : 'CHASE IT DOWN') };
+}
+function mkMatch(cfg) { return cfg.bowl ? new BowlMatch(cfg) : new Match(cfg); }
+
+/* the logo: SIXER in heavy metallic gold with a bolt of lightning through the X (it flashes with the storm), and STORM
+   on an electric-blue ribbon underneath. t: seconds since the screen opened; s: the scene (for the storm's flashes). */
+function drawLogo(cx, ly, t, s) {
+  const u1 = E.bounce(clamp(t / .62, 0, 1)), u2 = E.back(clamp((t - .25) / .45, 0, 1)), size = 108, y = ly - (1 - u1) * (ly + 160);
+  const glow = ctx.createRadialGradient(cx, ly + 40, 20, cx, ly + 40, 320); glow.addColorStop(0, 'rgba(80,140,255,.3)'); glow.addColorStop(1, 'rgba(80,140,255,0)'); ctx.fillStyle = glow; ctx.fillRect(0, ly - 250, 720, 560);
+  ctx.font = `italic 900 ${size}px ${FONT}`; const W = ctx.measureText('SIXER').width, x0 = cx - W / 2, xX = x0 + ctx.measureText('SI').width + ctx.measureText('X').width / 2;
+  T('SIXER', cx + 4, y + 9, size, '#0b0826', 'center', { st: '#0b0826', sw: 24 });                    // a deep drop shadow
+  const g = ctx.createLinearGradient(0, y - size * .48, 0, y + size * .42);
+  g.addColorStop(0, '#fffbe0'); g.addColorStop(.38, '#ffd84a'); g.addColorStop(.52, '#f59a12'); g.addColorStop(.7, '#ffc93a'); g.addColorStop(1, '#ffe98a');
+  T('SIXER', cx, y, size, g, 'center', { st: '#3a1a00', sw: 9 });
+  ctx.save(); ctx.globalAlpha = .45; ctx.beginPath(); ctx.rect(0, y - size * .5, 720, size * .22); ctx.clip(); T('SIXER', cx, y, size, '#ffffff', 'center'); ctx.restore();   // a bright band across the top
+  const fl = s.bolt ? Math.max(0, 1 - (G.t - s.bolt.at) / .5) : 0, k = .8 + fl * .6;                     // the bolt through the X
+  ctx.save(); ctx.translate(xX + 4, y - 4); ctx.rotate(.12); ctx.shadowColor = '#7fd0ff'; ctx.shadowBlur = 16 + fl * 30;
+  ctx.fillStyle = `rgba(235,248,255,${.95})`; ctx.beginPath(); const P = [[10, -64], [-20, 2], [-2, 2], [-14, 60], [24, -10], [4, -10], [18, -64]];
+  P.forEach(([a, b], i) => i ? ctx.lineTo(a * k * .9, b * k * .9) : ctx.moveTo(a * k * .9, b * k * .9)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#2f6bff'; ctx.lineWidth = 3; ctx.shadowBlur = 0; ctx.stroke(); ctx.restore();
+  if (u2 > 0) {                                                                                           // STORM on its ribbon
+    const ry = ly + 86, rx = cx + (1 - u2) * 520, rw = 400, rh = 70;
+    ctx.save(); ctx.globalAlpha = clamp((t - .25) / .15, 0, 1); ctx.translate(rx, ry); ctx.transform(1, 0, -.22, 1, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(-rw / 2 + 6, -rh / 2 + 8, rw, rh, 12); ctx.fill();
+    const rg = ctx.createLinearGradient(0, -rh / 2, 0, rh / 2); rg.addColorStop(0, '#4f9bff'); rg.addColorStop(1, '#1d3fc8');
+    ctx.fillStyle = rg; rr(-rw / 2, -rh / 2, rw, rh, 12); ctx.fill(); ctx.strokeStyle = '#a8d8ff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(-rw / 2 + 6, -rh / 2 + 5, rw - 12, rh * .36, 8); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = clamp((t - .25) / .15, 0, 1);
+    const letters = 'STORM', sp = 70; letters.split('').forEach((ch, i) => T(ch, rx - sp * 2 + i * sp, ry + 2, 58, '#ffffff', 'center', { st: '#10237a', sw: 8 }));
+    ctx.restore();
+  }
+}
+
+class Menu {
+  /* A team-mate behind the hero, with a ball of her own (a girl beside the male hero; a boy beside the female one).
+     In step with the hero's loop (u: his clip time): she tosses the ball up and catches it, twice; watches the lightning
+     strike; then throws the ball high into the storm, claps, and picks up another. */
+  drawMate(u, x, y, hk) {
+    const rig = heroFem() ? 'player' : 'playerf', C = RIG[rig] && RIG[rig].clips; if (!C || hk < 30) return;
+    const T0 = 3.45, rel = Math.max(1, C.throw.f.findIndex(f => !f[72])) / 30;           // rel: when the ball leaves her hand in the throw
+    let clip = 'standb', ct = G.t, toss = -1;
+    if (u >= T0 && u < T0 + C.throw.dur) { clip = 'throw'; ct = u - T0; }
+    else if (u >= T0 + C.throw.dur && u < 4.7) { clip = 'cheer_clap'; ct = u - T0 - C.throw.dur; }
+    else if (u >= 4.7) { clip = 'pickup'; ct = (u - 4.7) / .5 * C.pickup.dur; }
+    else for (const t0 of [.25, 1.3]) if (u > t0 && u < t0 + .8) toss = (u - t0) / .8;
+    groundShadow(x, y, hk * .2, .3);
+    Puppet.ballAt = null;
+    Puppet.draw(rig, clip, ct, x, y, hk, { az: 112, el: 8, team: ME.c1, asIs: 1, st: this.mateSt || (this.mateSt = {}), noBall: toss >= 0 });
+    const r = Math.max(2, .033 * hk), bp = Puppet.ballAt;
+    if (toss >= 0 && bp) drawBall(bp[0], bp[1] - hk * 1.7 * toss * (1 - toss), r, true);            // up, and back into her hand
+    if (bp && clip !== 'pickup') this.mateBall = bp.slice();
+    const fl = u - T0 - rel;                                                                        // thrown: up and away into the storm
+    if (fl > 0 && fl < .8 && this.mateBall) { const k = fl / .8, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - k * k); drawBall(this.mateBall[0] - 330 * fl, this.mateBall[1] - 900 * fl + 420 * fl * fl, r * (1 - .45 * k), true); ctx.globalAlpha = a0; }
+  }
+  constructor() { menuBG(this); stormInit(this); this.help = false; this.defFocus = 2; this.at = G.t; }   // focus: missions, sound, then PLAY
+  back() { if (this.dp) { this.dp = 0; return; } if (!this.help) return false; this.help = false; }
+  frame(dt) {
+    const H = G.H, t = G.t - this.at - .12; drawMenuBG(this); drawStorm(this, H, dt);
+    /* layout from the bottom up: the bar of extras, two rows of modes, the career card, then the hero under the logo */
+    const navY = H - 54, rowY = navY - 136, playY = rowY - 132, ly = Math.max(118, H * .1);   /* bottom up: extras bar, the row of modes, PLAY, the hero, the logo */
+    drawLogo(360, ly, t, this);
+    /* The hero plays the game's signature moment on a loop: bat on his shoulder, tosses the ball, then thrusts the bat to the
+       sky and the storm strikes it. */
+    const hy = playY - 76, hh = clamp(hy - (ly + 150), 170, 390), uh = E.back(clamp((t - .4) / .5, 0, 1));
+    if (uh > 0) {
+      const C = RIG.hero.clips.home, u = Math.max(0, t - .9) % C.dur, since = u - C.marks.strike, hx = 372, hp = hh * .9;
+      const tip = this.tip || [hx - hp * .2, hy - hp * 1.25], tipX = tip[0], tipY = tip[1];   // where the bat's toe was last frame
+      const flash = since > 0 && since < .5 ? 1 - since / .5 : 0;
+      const ga = clamp((t - .4) / .4, 0, 1) * (.86 + Math.sin(G.t * 2.2) * .14 + flash * .8);
+      const gl = ctx.createRadialGradient(360, hy - hh * .5, 10, 360, hy - hh * .5, hh * .95); gl.addColorStop(0, `rgba(255,210,63,${.34 * ga})`); gl.addColorStop(.5, `rgba(47,107,255,${.18 * ga})`); gl.addColorStop(1, 'rgba(47,107,255,0)');
+      ctx.fillStyle = gl; ctx.fillRect(0, hy - hh * 1.5, 720, hh * 2);
+      if (since > 0 && since < .6) {                            // the storm answers: a big fork of lightning strikes the raised bat
+        const f = 1 - since / .6, fl = Math.floor(since * 26) % 3 === 1 ? .45 : 1;
+        ctx.fillStyle = `rgba(200,228,255,${.42 * f * fl})`; ctx.fillRect(0, 0, 720, H);                 // the whole sky lights up
+        const g = ctx.createRadialGradient(tipX, tipY, 4, tipX, tipY, 220 * (1.2 - f * .2)); g.addColorStop(0, `rgba(255,255,255,${.9 * f})`); g.addColorStop(.25, `rgba(150,210,255,${.55 * f})`); g.addColorStop(1, 'rgba(80,140,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(tipX - 260, tipY - 260, 520, 520);                                // a burst of light at the bat
+        ctx.save(); ctx.globalAlpha = f * fl; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        const bolt = (x0, y0, x1, y1, w, sd, n) => { const P = [[x0, y0]]; for (let i = 1; i < n; i++) { const k = i / n; P.push([lerp(x0, x1, k) + Math.sin(i * sd + this.at * 3) * 30, lerp(y0, y1, k)]); } P.push([x1, y1]);
+          for (const [lw, col, blur] of [[w * 3.2, 'rgba(120,190,255,.35)', 40], [w * 1.6, 'rgba(190,230,255,.8)', 24], [w * .7, '#ffffff', 0]]) { ctx.shadowColor = '#7fd0ff'; ctx.shadowBlur = blur; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); } };
+        bolt(tipX + 140, -20, tipX, tipY, 6, 2.3, 9); bolt(tipX + 80, tipY * .38, tipX + 250, tipY * .8, 3, 4.1, 5); bolt(tipX - 20, tipY * .5, tipX - 180, tipY * .9, 3, 5.7, 5); bolt(tipX + 30, tipY * .2, tipX - 90, tipY * .35, 2.4, 3.3, 4);
+        ctx.restore();
+      }
+      if (t > .9) for (let i = 0; i < 5; i++) {                // slow sparkles drifting around him
+        const q = (G.t * .35 + i * .2) % 1, an = i * 1.9 + 1; sparkle(360 + Math.cos(an) * hh * (.42 + q * .22), hy - hh * .5 + Math.sin(an) * hh * .42 - q * 30, 9 * Math.sin(q * Math.PI), i % 2 ? '#ffffff' : '#ffe36b', G.t + i);
+      }
+      groundShadow(hx + 6, hy - 2, hh * .3 * uh, .35);
+      ctx.save(); ctx.globalAlpha = clamp((t - .4) / .14, 0, 1);
+      const sw = this.swapAt ? clamp((G.t - this.swapAt) / .42, 0, 1) : 1, pop = sw < 1 ? 1 - .22 * Math.sin(sw * Math.PI) * (1 - sw) : 1;   // switching player: a squash and a pop
+      const hk = hp * (.45 + .55 * uh) * pop, toss = u > C.marks.toss && u < C.marks.catch;      // the ball goes up from the free hand and drops back into it
+      Puppet.tip = null; const M = C.marks, ex = u < M.toss ? undefined : u < M.catch ? 0 : u < M.strike - .35 ? 2 : u < M.strike + .9 ? 3 : u < M.strike + 2 ? 4 : u < C.dur - .5 ? 2 : undefined;   // his face follows the moment: focus on the toss, a grin, a roar into the strike, a laugh, then a smile
+      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: Save.d.bat ? BATS[Save.d.bat].c : null, st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), sx: 2 - pop, expr: ex });
+      if (sw < 1) { const g = ctx.createRadialGradient(hx, hy - hh * .5, 8, hx, hy - hh * .5, hh * .8); g.addColorStop(0, `rgba(255,255,255,${.75 * (1 - sw)})`); g.addColorStop(1, 'rgba(160,210,255,0)'); ctx.fillStyle = g; ctx.fillRect(hx - hh, hy - hh * 1.4, hh * 2, hh * 1.6); }
+      if (toss && Puppet.ballAt) { const k = (u - C.marks.toss) / (C.marks.catch - C.marks.toss); drawBall(Puppet.ballAt[0], Puppet.ballAt[1] - hk * .42 * 4 * k * (1 - k), Math.max(2, .031 * hk), true); }
+      if (Puppet.tip && since > -.05 && since < 1.1) this.tip = Puppet.tip;   // the strike and its sparks follow the bat
+      ctx.restore();
+      if (since > 0 && since < 1.1) {                           // the charged bat throws off sparks
+        const k = since / 1.1;
+        for (let i = 0; i < 9; i++) { const an = i / 9 * TAU + this.at, d = 20 + E.out(k) * (90 + (i % 3) * 30); sparkle(tipX + Math.cos(an) * d, tipY + Math.sin(an) * d * .8 + k * k * 60, 13 * (1 - k) + 1, i % 2 ? '#ffffff' : '#ffe36b', since * 6 + i); }
+      }
+    }
+    // top bar: coins, missions, sound
+    ctx.globalAlpha = clamp(t / .3, 0, 1); coinPill(24, 52); ctx.globalAlpha = 1;
+    const done = STAGES.findIndex((q, i) => !Save.d.stars[i]), nxt = done < 0 ? 12 : done + 1;
+    const ts = Object.values(Save.d.stars).reduce((a, b) => a + b, 0), bin = i => stag(t - .62, i, .06, .32);
+    if (!this.dpAuto && t > 1.4 && !this.help && !this.dp && !Daily.check().got) { this.dpAuto = 1; this.dp = 'gift'; this.dpAt = G.t; G.focus = 0; }   // today's reward pops up once
+    if (this.dp) { drawDaily(this, H); return; }
+    if (this.help) {
+      const th = G.t - this.helpAt; ctx.fillStyle = `rgba(6,8,30,${.82 * clamp(th / .25, 0, 1)})`; ctx.fillRect(0, 0, 720, H);
+      const hy = Math.max(150, H * .16);                         // batting page, then the bowling page
+      if (this.helpPg ? bowlHelpPanel(hy, th) : helpPanel(hy, th)) { if (this.helpPg) this.help = false; else { this.helpPg = 1; this.helpAt = G.t; G.focus = 1; } }
+      ctx.globalAlpha = clamp((th - .5) / .3, 0, 1); T((this.helpPg ? 2 : 1) + ' / 2', 360, hy - 28, 18, '#9fb0ff', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1;
+      return;
+    }
+    const cl = Daily.claimable();
+    if (Tile(584, 52, 64, 64, '', (x, y) => missionIcon(x, y), { in: stag(t, 0, 0, .3), r: 32 })) { this.dp = Daily.check().got ? 'ms' : 'gift'; this.dpAt = G.t; G.focus = 0; }
+    if (cl && t > .4) { const sc = 1 + Math.sin(G.t * 6) * .08; circ(610, 28, 13 * sc, '#ff4d5e'); T('' + cl, 610, 29, 15, '#fff', 'center', { it: false }); }
+    if (Tile(660, 52, 64, 64, '', (x, y, c) => icoSound(x, y, '#ffffff', .9, !!Save.d.sound), { in: stag(t, 1, 0, .3), r: 32 })) { Save.d.sound ^= 1; Save.save(); Sfx.mute(!Save.d.sound); }
+    if (Tile(508, 52, 64, 64, '', (x, y, c) => icoMusic(x, y - 1, '#ffffff', .9, Save.d.music !== 0), { in: stag(t, 2, 0, .3), r: 32 })) { Save.d.music = Save.d.music === 0 ? 1 : 0; Save.save(); Sfx.music(); }
+    // PLAY: the career, one big gold button
+    const C = careerData(), cu = bin(0);
+    const sub = C.done ? 'SEASON ' + C.s + ' COMPLETE  ·  START THE NEXT' : C.r >= 5 ? 'CAREER  ·  SEASON ' + C.s + '  ·  THE FINAL' : 'CAREER  ·  SEASON ' + C.s + '  ·  ROUND ' + (C.r + 1) + ' OF 5';
+    if (Btn(360, playY, 600, 112, 'PLAY', { sub, fs: 52, sfs: 16, in: cu, pulse: 1, r: 34 })) G.go(() => new Career());
+    if (!Save.d.careerSeen && cu > .7) newDot(632, playY - 54);
+    // the other modes: a row of round buttons
+    const modes = [
+      ['WORLD TOUR', icoGlobe, '#5dd6ff', '★ ' + ts + '/36', () => new Tour()],
+      ['QUICK MATCH', icoBolt, '#ffd23f', 'BAT & BOWL', () => new Quick('full')],
+      ['CHALLENGES', icoTarget, '#ff8fb0', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3, () => new Challenges(), !Save.d.chalSeen],
+      ['LAST OVER', icoStumps, '#5dff9b', Save.d.lastBest ? 'BEST STREAK ' + Save.d.lastBest : '6 BALLS', () => new Match(lastCfg()), !Save.d.lastBest],
+      ['SUPER SMASH', icoFlame, '#ff6b5a', 'BEST ' + Save.d.best, () => new Match(smashCfg())],
+      ['MULTIPLAYER', icoPlayers, '#b48cff', '2 PLAYERS', () => new Multi(), !Save.d.mpSeen]];
+    modes.forEach((m, i) => {
+      const x = 62 + i * 119.2, u = bin(1 + i);
+      if (u > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8); ctx.translate(0, (1 - E.out(u)) * 24);
+        const g = ctx.createRadialGradient(x, rowY - 12, 6, x, rowY, 50); g.addColorStop(0, 'rgba(46,58,132,.95)'); g.addColorStop(1, 'rgba(14,18,52,.95)');
+        circ(x, rowY + 5, 48, 'rgba(0,0,0,.3)'); circ(x, rowY, 48, g); ctx.strokeStyle = m[2]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, rowY, 47, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, rowY, 41, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        m[1](x, rowY, m[2], 1.05);
+        T(m[0], x, rowY + 66, 14, '#fff', 'center', { it: false, w: 900, max: 114 }); T(m[3], x, rowY + 86, 11.5, '#9fb0ff', 'center', { it: false, w: 800, max: 114 });
+        ctx.restore();
+        if (m[5] && u > .7) newDot(x + 34, rowY - 42);
+      }
+      if (u > .7 ? Hot(x, rowY + 18, 116, 140, 40) : (G.bi++, false)) G.go(m[4]);
+    });
+    // the extras: a slim bar of four
+    const nu = bin(6);
+    if (nu > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, nu * 1.8); ctx.fillStyle = 'rgba(6,9,30,.82)'; rr(18, navY - 38, 684, 76, 38); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
+    [['SQUAD', icoHelmet, () => new Squad()], ['BATS', icoBat, () => new Shop()], ['RECORDS', icoChart, () => new RecordsScene()], ['HOW TO PLAY', icoHelp, null]].forEach((m, i) => {
+      if (Tile(105 + i * 170, navY, 164, 70, m[0], m[1], { flat: 1, accent: '#cfd6ff', in: nu, iy: -10, ly: 20, fs: 13, is: .72 })) {
+        if (m[2]) G.go(m[2]); else { this.help = true; this.helpAt = G.t; this.helpPg = 0; G.focus = 1; }
+      }
+    });
+    // switch player: the male hero or Storm Striker #7 (your whole XI bats as the one you pick)
+    const hy2 = playY - 76, hh2 = clamp(hy2 - (ly + 150), 170, 390), sy = hy2 - hh2 * .46;
+    if (Tile(84, sy, 92, 92, '', (x, y, c) => icoSwap(x, 0, c, 1), { in: stag(t - .9, 0, 0, .3), r: 46, accent: '#ffd23f' })) { Save.d.hero = heroFem() ? 'm' : 'f'; Save.save(); Sfx.click(); buzz(20); this.swapAt = G.t; }
+    if (t > 1.1) { ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1); T('SWITCH', 84, sy + 64, 15, '#fff', 'center', { it: false, w: 900 }); T('PLAYER', 84, sy + 83, 12, '#9fb0ff', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1; }
+    if (!Save.d.heroSeen && t > 1.2) { newDot(118, sy - 42); if (this.swapAt) { Save.d.heroSeen = 1; Save.save(); } }
+    // the DAILY STORM: today's challenge, the same for everyone (storm.js), opposite the switch
+    const ds = dsPeek(Daily.key(new Date())), du = stag(t - .95, 0, 0, .3);
+    if (Tile(636, sy, 92, 92, '', (x, y) => { if (!ds.tries) { const q = (G.t * 1.2) % 1; ctx.strokeStyle = `rgba(127,208,255,${.7 * (1 - q)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, 0, 40 + q * 14, 0, TAU); ctx.stroke(); } stormIcon(x, 0, .4, '#ffd23f'); }, { in: du, r: 46, accent: '#7fd0ff' })) G.go(() => new DailyMatch(dailyCfg(dailyDef())));
+    if (t > 1.1) { ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1); T('DAILY', 636, sy + 64, 15, '#fff', 'center', { it: false, w: 900 }); for (let i = 0; i < 3; i++) star(618 + i * 18, sy + 84, 7.5, i < ds.got ? '#ffd23f' : 'rgba(255,255,255,.25)'); ctx.globalAlpha = 1; }
+    if (!ds.tries && t > 1.2) newDot(670, sy - 42);
+    if (G.kb && t > 1) T('ARROW KEYS = MOVE     ENTER = SELECT     ESC = BACK', 360, H - 8, 13, '#9fd0ff', 'center', { it: false, w: 800 });
+  }
+}
+
+class Tour {
+  constructor() { menuBG(this); let n = 0; while (n < 11 && Save.d.stars[n] > 0) n++; this.defFocus = 1 + n; this.at = G.t; }
+  back() { G.go(() => new Menu()); }
+  frame() {
+    const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('WORLD TOUR');
+    const top = 196, rh = Math.min(300, (H - top - 30) / 4);
+    for (let i = 0; i < 12; i++) {
+      const r = i / 3 | 0, col = i % 3, x = 130 + col * 230, y = top + r * rh + rh / 2 + 14, s = STAGES[i], st = Save.d.stars[i] || 0, open = i === 0 || Save.d.stars[i - 1] > 0, w = 212, h = rh - 44;
+      const u = stag(t, i, .04, .32);                         // cards deal out one after another
+      if (col === 0) { ctx.globalAlpha = u; T(CUPS[r], 28, top + r * rh + 12, 20, '#ffd23f', 'left'); ctx.globalAlpha = 1; }
+      if (u <= 0) { if (open) G.bi++; continue; }
+      popAt(x, y, .6 + .4 * E.back(u), u * 2, () => {
+        panel(x - w / 2, y - h / 2, w, h, 22, open ? '#2a3580' : '#1c2040', open ? '#161d55' : '#131632', st ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.14)');
+        if (open && !st) { ctx.strokeStyle = `rgba(255,210,63,${.55 + Math.sin(G.t * 5) * .35})`; ctx.lineWidth = 5; rr(x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 25); ctx.stroke(); }   // the next match to play glows
+        const a0 = ctx.globalAlpha; if (!open) ctx.globalAlpha = a0 * .4;
+        badge(x - 58, y - h / 2 + 46, 30, TEAMS[i]);
+        T(s.overs + ' OV', x + 30, y - h / 2 + 40, 40, '#fff'); T(s.wk + ' WICKETS', x + 30, y - h / 2 + 76, 16, '#9fb0ff', 'center', { it: false, w: 800 });
+        T(TEAMS[i].n, x, y - h / 2 + 108, 16, '#fff', 'center', { max: w - 20 });
+        for (let k = 0; k < 3; k++) { const su = k < st ? E.back(stag(t - .35 - i * .04, k, .08, .3)) : 1; star(x - 44 + k * 44, y + h / 2 - 34, 19 * su, k < st ? '#ffd23f' : 'rgba(255,255,255,.14)', k < st ? '#a06a00' : null); }
+        ctx.globalAlpha = a0;
+        if (!open) { const ly = y + h / 2 - 34; ctx.fillStyle = '#1c2040'; rr(x - 70, ly - 26, 140, 52, 10); ctx.fill(); ctx.fillStyle = '#cfd6ff'; rr(x - 15, ly - 6, 30, 24, 6); ctx.fill(); ctx.strokeStyle = '#cfd6ff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, ly - 8, 9, Math.PI, 0); ctx.stroke(); }
+        else if (u < .7) G.bi++;
+        else if (Hot(x, y, w, h - 10, 22)) G.go(() => new Toss(newTourFull(i)));      // a full match: toss, then bat and bowl
+      });
+    }
+  }
+}
+
+/* Match setup. kind 'full': QUICK MATCH, both innings (toss next). 'bat' / 'bowl': practice, one innings. */
+class Quick {
+  constructor(kind) { menuBG(this); this.kind = kind === true ? 'bowl' : kind || 'full'; this.ov = 0; this.dl = 0; this.defFocus = 9; this.at = G.t; }
+  back() { G.go(() => new Menu()); }
+  frame() {
+    const H = G.H, k = this.kind, b = k === 'bowl', y = H * .22, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 470];   // row positions
+    drawMenuBG(this); if (backBtn()) this.back(); header(k === 'full' ? 'QUICK MATCH' : b ? 'BOWLING PRACTICE' : 'BATTING PRACTICE');
+    const sub = k === 'full' ? 'YOU BAT AND BOWL  ·  SKIP AN INNINGS IF YOU LIKE' : b ? 'THEY CHASE YOUR TOTAL  ·  YOU BOWL EVERY BALL' : 'YOU BAT  ·  CHASE THE TARGET';
+    ctx.globalAlpha = up; T(sub, 360, y - 44, 19, b ? '#5dff9b' : '#9fd0ff', 'center', { it: false, w: 800, max: 640 }); ctx.globalAlpha = 1;
+    popAt(360, y + 300, .84 + .16 * E.back(up), up * 2, () => {
+      panel(50, y, 620, 380, 34);
+      T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff');
+    });
+    [2, 3, 5].forEach((o, i) => { if (Btn(180 + i * 180, y + r[1], 160, 92, '' + o, { c: this.ov === i ? '#ffc21a' : '#4a5296', tc: this.ov === i ? '#1b1440' : '#fff', fs: 50, in: stag(t - .15, i, .06, .28), pulse: this.ov === i })) this.ov = i; });
+    ['EASY', 'MEDIUM', 'HARD'].forEach((o, i) => { if (Btn(180 + i * 180, y + r[3], 166, 92, o, { c: this.dl === i ? ['#2fd67b', '#ffc21a', '#ff5d6e'][i] : '#4a5296', tc: this.dl === i ? '#1b1440' : '#fff', fs: 28, in: stag(t - .33, i, .06, .28), pulse: this.dl === i })) this.dl = i; });
+    if (Btn(360, y + r[4], 460, 120, k === 'full' ? 'TOSS' : b ? 'BOWL' : 'PLAY', { fs: 58, in: stag(t - .55, 0, 0, .32), pulse: 1 })) {
+      const ov = [2, 3, 5][this.ov], dl = this.dl;
+      G.go(() => k === 'full' ? new Toss(newFull(ov, dl)) : mkMatch(b ? bowlCfg(ov, dl) : quickCfg(ov, dl)));
+    }
+  }
+}
+
+class Shop {
+  constructor() { menuBG(this); this.at = G.t; this.fl = { i: -1, at: -9 }; }
+  back() { G.go(() => new Menu()); }
+  frame() {
+    const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('BATS');
+    if (Btn(196, 150, 300, 54, Save.d.lefty ? 'LEFT-HANDED' : 'RIGHT-HANDED', { c: Save.d.lefty ? '#19c37d' : '#3d8bff', tc: '#fff', fs: 22, sub: 'TAP TO SWITCH', sfs: 11 })) { Save.d.lefty = Save.d.lefty ? 0 : 1; Save.save(); Sfx.click(); }   // which way you bat
+    const top = 200, rh = Math.min(200, (H - top - 20) / 5);
+    BATS.forEach((b, i) => {
+      const y = top + i * rh, h = rh - 18, own = Save.d.bats.includes(i), eq = Save.d.bat === i, u = E.out(stag(t, i, .07, .36));
+      if (u <= 0) { if (!eq) G.bi++; return; }
+      ctx.save(); ctx.translate((1 - u) * 420, 0); ctx.globalAlpha = u;                     // cards slide in from the right
+      panel(30, y, 660, h, 24, eq ? '#33419a' : '#232c63', eq ? '#1b2466' : '#141a40', eq ? '#ffd23f' : 'rgba(255,255,255,.14)');
+      const fu = clamp((G.t - this.fl.at) / .5, 0, 1), fl = this.fl.i === i && fu < 1;
+      if (fl) { ctx.fillStyle = `rgba(255,255,255,${.5 * (1 - fu)})`; rr(30, y, 660, h, 24); ctx.fill(); }   // flash on equip / purchase
+      const bf = ART.cast.frames.bat, bb = bf.box, bk = h * .96 / bb[3] * (fl ? 1 + Math.sin(fu * Math.PI) * .18 : 1);
+      ctx.save(); ctx.translate(92, y + h / 2); ctx.rotate(.42 + (eq ? Math.sin(G.t * 3) * .09 : 0) + (fl ? (1 - E.out(fu)) * TAU : 0));
+      ctx.drawImage(Art.bat(i ? b.c : null), 0, 0, bf.w, bf.h, -(bb[0] + bb[2] / 2) * bk, -(bb[1] + bb[3] / 2) * bk, bf.w * bk, bf.h * bk); ctx.restore();
+      T(b.n, 160, y + h * .24, 28, '#fff', 'left', { max: 300 });
+      [['POWER', b.pow / .16], ['TIMING', b.tim / .18]].forEach((st, k) => {
+        const by = y + h * .5 + k * h * .24, bu = E.out(stag(t - .25 - i * .07, k, .1, .45)); T(st[0], 160, by, 15, '#9fb0ff', 'left', { it: false, w: 800 });
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(236, by - 8, 200, 16, 8); ctx.fill(); ctx.fillStyle = k ? '#5dff9b' : '#ff8a2a'; rr(236, by - 8, Math.max(16, 200 * (.25 + .75 * st[1]) * bu), 16, 8); ctx.fill();   // stat bars fill up
+      });
+      if (eq) T('EQUIPPED', 572, y + h / 2, 24 * (1 + Math.sin(G.t * 4) * .03), '#ffd23f');
+      else if (own) { if (Btn(572, y + h / 2 - 4, 190, 76, 'EQUIP', { c: '#3d8bff', tc: '#fff', fs: 28 })) { Save.d.bat = i; Save.save(); this.fl = { i, at: G.t }; } }
+      else if (Btn(572, y + h / 2 - 4, 190, 76, '' + b.cost, { dx: 18, fs: 30, dis: Save.d.coins < b.cost, icon: (x, yy) => coin(x - 62, yy, 19) })) { Save.d.coins -= b.cost; Save.d.bats.push(i); Save.d.bat = i; Save.save(); Sfx.coin(); this.fl = { i, at: G.t }; }
+      ctx.restore();
+    });
+  }
+}
+
+class ResultScene {
+  constructor(m) {
+    const c = m.cfg; this.m = m; this.c = c; this.t = 0; this.won = m.won; this.stars = 0; this.sn = 0;
+    let coins = m.runs + m.st.f * 2 + m.st.s * 4 + m.st.p;
+    if (c.mode === 'bowl') { coins = m.wk * 8 + m.st.dot * 2 + m.st.maid * 10 + (m.won ? 30 + c.dl * 25 : 0); Save.d.wkts += m.wk; }
+    else if (c.mode === 'tour' && m.won) {
+      const left = m.total - m.balls; this.stars = 1 + (m.wk <= 1 ? 1 : 0) + (left >= Math.ceil(m.total * .15) ? 1 : 0);
+      coins += 40 + c.stage * 12; if (this.stars > (Save.d.stars[c.stage] || 0)) Save.d.stars[c.stage] = this.stars;
+    } else if (c.mode === 'quick' && m.won) coins += 30 + c.dl * 25;
+    else if (c.mode === 'last') { Save.d.lastSt = m.won ? (Save.d.lastSt || 0) + 1 : 0; if (m.won) coins += 15 + Math.min(Save.d.lastSt, 10) * 5; if (Save.d.lastSt > (Save.d.lastBest || 0)) Save.d.lastBest = Save.d.lastSt; }
+    else if (c.mode === 'smash') { this.newBest = m.runs > Save.d.best; if (this.newBest) Save.d.best = m.runs; coins += Math.floor(m.runs / 2); }
+    if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', quick: 'PRACTICE' }[c.mode] || 'MATCH');
+    if (m.won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); } if (!m.bowling) { Save.d.sixes += m.st.s; Save.d.tut2 = 1; }
+    this.coins = coins; Save.d.coins += coins; Save.save(); G.onResize = null; Sfx.crowd(.03);
+  }
+  back() { G.go(() => new Menu()); }
+  frame(dt) {
+    this.t += dt; const m = this.m, c = this.c, H = G.H, y = H * .13, t = this.t, good = this.won || this.newBest;
+    blit(m.bgP); ctx.fillStyle = 'rgba(8,8,34,.84)'; ctx.fillRect(0, 0, 720, H);
+    const smash = c.mode === 'smash', title = smash ? (this.newBest ? 'NEW BEST!' : 'GAME OVER') : this.won ? 'VICTORY!' : 'DEFEAT';
+    // title slams down, then the panel rises under it
+    const ut = clamp(t / .28, 0, 1), jx = t > .28 && t < .52 ? Math.sin(t * 90) * 7 * (1 - (t - .28) / .24) : 0;
+    if (good && t > .28) sunburst(360, y + 40, 460, '#ffd23f', .1 * clamp((t - .28) / .4, 0, 1), G.t * .35, 14);
+    ctx.globalAlpha = ut; T(title, 360 + jx, y + 40, 96 * lerp(3.2, 1, E.out(ut)), good ? '#ffd23f' : '#ff5d6e', 'center', { st: '#fff', sw: 5 }); ctx.globalAlpha = 1;
+    const up = E.out(clamp((t - .2) / .38, 0, 1));
+    ctx.save(); ctx.translate(0, (1 - up) * 80); ctx.globalAlpha = up;
+    panel(50, y + 120, 620, 640, 34);
+    badge(150, y + 200, 46, ME); badge(570, y + 200, 46, c.opp);
+    T(Math.round(m.runs * E.out(clamp((t - .35) / .55, 0, 1))) + '/' + m.wk, 360, y + 190, 74, '#fff', 'center', { sh: 1 });
+    T((m.bowling ? c.opp.n + ' MADE   ·   ' : '') + 'OVERS ' + Math.floor(m.balls / 6) + '.' + m.balls % 6 + (c.target ? '   ·   TARGET ' + c.target : ''), 360, y + 248, 20, '#9fb0ff', 'center', { it: false, w: 800, max: 560 });
+    if (c.mode === 'tour') for (let k = 0; k < 3; k++) {
+      const on = k < this.stars, at = .6 + k * .35, u = clamp((t - at) / .3, 0, 1), sx = 240 + k * 120, sy = y + 340 - (k === 1 ? 14 : 0);
+      if (on && t >= at && this.sn <= k) { this.sn = k + 1; Sfx.star(); }
+      star(sx, sy, 46, 'rgba(255,255,255,.12)');
+      if (on && u > 0) {
+        if (u < 1) for (let q = 0; q < 8; q++) { const an = q / 8 * TAU; sparkle(sx + Math.cos(an) * (30 + u * 62), sy + Math.sin(an) * (30 + u * 62), 12 * (1 - u), q % 2 ? '#fff' : '#ffe36b', t * 6); }   // burst as each star lands
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate((1 - E.out(u)) * -1.2); star(0, 0, 46 * E.elastic(u), '#ffd23f', '#a06a00'); ctx.restore();
+      }
+    } else T(smash ? 'BEST  ' + Save.d.best : c.title, 360, y + 335, 30, '#ffd23f', 'center', { max: 560 });
+    const rows = m.bowling ? [['WICKETS', m.wk], ['DOT BALLS', m.st.dot], ['BOUNDARIES CONCEDED', m.st.f + m.st.s]] : [['FOURS', m.st.f], ['SIXES', m.st.s], ['PERFECT HITS', m.st.p]];
+    rows.forEach((r, i) => {                                  // stat rows slide in and count up
+      const ry = y + 430 + i * 56, ur = E.out(stag(t - .75, i, .11, .32)); if (ur <= 0) return;
+      ctx.save(); ctx.globalAlpha = up * ur; ctx.translate((1 - ur) * -90, 0);
+      ctx.fillStyle = 'rgba(255,255,255,.06)'; rr(100, ry - 24, 520, 48, 14); ctx.fill(); T(r[0], 124, ry, 22, '#c3ccff', 'left', { it: false, w: 800 });
+      T('' + Math.round(r[1] * E.out(stag(t - .85, i, .11, .5))), 596, ry, 28, '#fff', 'right'); ctx.restore();
+    });
+    const cu = Math.round(this.coins * E.out(clamp((t - .6) / 1, 0, 1))), uc = E.back(clamp((t - .55) / .3, 0, 1)), spin = t < 1.6 ? Math.abs(Math.cos(t * 9)) : 1;
+    if (t > .6 && t < 1.6 && Math.floor(t * 14) !== Math.floor((t - dt) * 14)) Sfx.tick();
+    if (uc > 0) popAt(360, y + 660, uc, 1, () => {
+      ctx.fillStyle = 'rgba(255,210,63,.14)'; rr(190, y + 618, 340, 84, 26); ctx.fill();
+      ctx.save(); ctx.translate(250, y + 660); ctx.scale(Math.max(.12, spin), 1); coin(0, 0, 30); ctx.restore();   // coin spins while the total counts up
+      T('+' + cu, 390, y + 662, 48 * (t > 1.6 && t < 1.85 ? 1 + Math.sin((t - 1.6) / .25 * Math.PI) * .16 : 1), '#ffd23f', 'center', { sh: 1 });
+    });
+    ctx.restore();
+    {                                                         // your player bounds in: the victory after a win, his own dejection after a defeat
+      const u = E.back(clamp((t - .3) / .38, 0, 1));
+      if (u > 0) {
+        const bw = m.bowling, p = bw ? m.bowlF || {} : m.bt[m.si] || {}, rig = bw ? 'player' : 'hero', L = EMOTES[bw ? 'player' : 'hero'].sad;
+        groundShadow(604, y + 772, 52 * u, .3);
+        Puppet.draw(rig, good ? 'victory' : L[(p.e || 0) % L.length], Math.max(0, t - .7), 600, y + 774, 172 * u,
+          { az: 80, el: 6, team: bw ? ME.c1 : m.bc, look: p.look, fem: !bw && !!p.fem, mirror: !bw && !!p.lh, bat: !bw && Save.d.bat ? BATS[Save.d.bat].c : null });
+      }
+    }
+    const by = Math.min(H - 150, y + 850), bin = i => stag(t - 1.15, i, .09, .32);
+    if (c.mode === 'tour' && this.won && c.stage < 11) {
+      if (Btn(360, by, 520, 110, 'NEXT MATCH', { in: bin(0), pulse: 1 })) G.go(() => new Match(tourCfg(c.stage + 1)));
+      if (Btn(222, by + 112, 244, 80, 'REPLAY', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) G.go(() => new Match(tourCfg(c.stage)));
+      if (Btn(498, by + 112, 244, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(2) })) this.back();
+    } else {
+      if (Btn(360, by, 520, 110, c.mode === 'last' && this.won ? 'NEXT CHASE' : this.won ? 'PLAY AGAIN' : 'TRY AGAIN', { in: bin(0), pulse: 1 })) G.go(() => mkMatch(c.mode === 'last' ? lastCfg() : c.mode === 'tour' ? tourCfg(c.stage) : c.mode === 'quick' ? quickCfg(c.overs, c.dl) : c.mode === 'bowl' ? bowlCfg(c.overs, c.dl) : smashCfg()));
+      if (Btn(360, by + 112, 300, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(1) })) this.back();
+    }
+  }
+}
+
+/* boot: show a loading screen while the art atlases load */
+(function boot() {
+  if (!innerWidth || !innerHeight) return setTimeout(boot, 50);
+  resize(); layout();
+  G.scene = {
+    frame() {
+      const H = G.H; ctx.fillStyle = '#0b1030'; ctx.fillRect(0, 0, 720, H);
+      T('SIXER', 350, H * .4, 110, '#ffd23f', 'center', { st: '#1a1040', sw: 18 }); T('STORM', 372, H * .4 + 90, 92, '#ffffff', 'center', { st: '#2f6bff', sw: 16 });
+      ctx.fillStyle = 'rgba(255,255,255,.14)'; rr(210, H * .58, 300, 14, 7); ctx.fill();
+      ctx.fillStyle = '#ffd23f'; rr(210, H * .58, 300 * Math.max(.04, Art.n / Math.max(1, Art.total)), 14, 7); ctx.fill();
+      T(Art.failed ? 'COULD NOT LOAD ' + Art.failed : 'LOADING', 360, H * .58 + 44, 22, Art.failed ? '#ff8f8f' : '#9fd0ff', 'center', { it: false, w: 800 });
+    }
+  };
+  Art.load(() => G.go(() => new Menu()));
+  requestAnimationFrame(loop);
+})();

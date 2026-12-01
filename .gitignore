@@ -1,0 +1,14 @@
+# build outputs (APK, web zip, bakes, logs)
+build/
+# python env and caches
+tools/.venv/
+__pycache__/
+*.pyc
+# signing keys
+*.keystore
+*.jks
+# local Claude settings
+.claude/settings.local.json
+# blender autosaves
+*.blend1
+*.blend2

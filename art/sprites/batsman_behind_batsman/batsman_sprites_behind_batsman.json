@@ -1,0 +1,218 @@
+{
+ "fps": 30,
+ "cell": {
+  "w": 290,
+  "h": 224
+ },
+ "pivot": {
+  "x": 148,
+  "y": 206
+ },
+ "character_height_px": 200,
+ "columns": 8,
+ "camera": {
+  "name": "behind_batsman",
+  "az": -12,
+  "el": 21
+ },
+ "clips": {
+  "wait": {
+   "frames": 96,
+   "duration": 3.2,
+   "loop": true,
+   "marks": {},
+   "sheet": {
+    "file": "batsman_wait_behind_batsman.png",
+    "w": 2320,
+    "h": 2688,
+    "cols": 8,
+    "rows": 12
+   }
+  },
+  "ready": {
+   "frames": 48,
+   "duration": 1.6,
+   "loop": true,
+   "marks": {},
+   "sheet": {
+    "file": "batsman_ready_behind_batsman.png",
+    "w": 2320,
+    "h": 1344,
+    "cols": 8,
+    "rows": 6
+   }
+  },
+  "backlift": {
+   "frames": 10,
+   "duration": 0.3,
+   "loop": false,
+   "marks": {},
+   "sheet": {
+    "file": "batsman_backlift_behind_batsman.png",
+    "w": 2320,
+    "h": 448,
+    "cols": 8,
+    "rows": 2
+   }
+  },
+  "drive": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_drive_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "cover": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_cover_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "cut": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_cut_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "late": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_late_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "pull": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_pull_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "flick": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_flick_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "glance": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_glance_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "loft": {
+   "frames": 34,
+   "duration": 1.1,
+   "loop": false,
+   "marks": {
+    "hit": 0.13
+   },
+   "sheet": {
+    "file": "batsman_loft_behind_batsman.png",
+    "w": 2320,
+    "h": 1120,
+    "cols": 8,
+    "rows": 5
+   }
+  },
+  "leave": {
+   "frames": 11,
+   "duration": 0.35,
+   "loop": false,
+   "marks": {},
+   "sheet": {
+    "file": "batsman_leave_behind_batsman.png",
+    "w": 2320,
+    "h": 448,
+    "cols": 8,
+    "rows": 2
+   }
+  },
+  "duck": {
+   "frames": 11,
+   "duration": 0.35,
+   "loop": false,
+   "marks": {},
+   "sheet": {
+    "file": "batsman_duck_behind_batsman.png",
+    "w": 2320,
+    "h": 448,
+    "cols": 8,
+    "rows": 2
+   }
+  },
+  "bowled": {
+   "frames": 22,
+   "duration": 0.7,
+   "loop": false,
+   "marks": {},
+   "sheet": {
+    "file": "batsman_bowled_behind_batsman.png",
+    "w": 2320,
+    "h": 672,
+    "cols": 8,
+    "rows": 3
+   }
+  }
+ }
+}

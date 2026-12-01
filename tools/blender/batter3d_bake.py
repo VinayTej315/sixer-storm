@@ -1,0 +1,84 @@
+"""Bakes the 3D batter's clips to frames for the game (from art/3d/Sixer_Storm_Batter_v2.blend).
+
+  powershell -File tools/blender/run.ps1 -Script tools/blender/batter3d_bake.py <out dir> [clip,clip,...]
+
+For each frame it writes <out>/<clip>_<i>.png (Cycles, transparent) and <out>/<clip>_<i>_id.png (flat material ids:
+kit red, skin green, hair blue, bat wood yellow, everything else black), rendered from the game's batting camera
+(render.js P, cam 0, a 720x1280 screen) over the region the batter can reach, at SCALE times the game's logical pixels.
+<out>/frames.json lists each clip's frame times and, per frame, where the bat's toe and bottom hand are on screen.
+tools/batter3d_pack.py turns these into the game's atlas.
+"""
+import sys, os, json, math, bpy
+from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+
+out = sys.argv[1]; only = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] not in ('', 'all') else None
+FEM = len(sys.argv) > 3 and sys.argv[3] == 'fem'                    # the women's batter: the same model with her ponytail
+SCALE = 1.2
+REGION = (60, 500, 540, 1140)                       # x0, y0, x1, y1 on the 720x1280 game screen
+# frame rates per clip: the shots fast through the swing, the idle loops slow
+PLAN = {'stance': [0], 'wait': [i * .2 for i in range(16)], 'ready': [i * .2 for i in range(8)], 'backlift': [0, .05, .1, .15, .2, .25, .3],
+        'leave': [i / 15 for i in range(20)], 'duck': [0, .07, .14, .21, .28, .35], 'bowled': [i / 15 for i in range(11)]}
+SHOT_T = [i / 24 for i in range(13)] + [.6, .72, .85, .97, 1.1]          # 24 fps to the finish, then the settle
+for s in ('drive', 'loft', 'cover', 'flick', 'glance', 'cut', 'late', 'pull'): PLAN[s] = SHOT_T
+
+bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v2.blend')
+sc = bpy.context.scene; T = json.loads(sc['clips']); cam = sc.camera; O = bpy.data.objects
+prefs = bpy.context.preferences.addons['cycles'].preferences
+for t in ('OPTIX', 'CUDA'):
+    try:
+        prefs.compute_device_type = t; prefs.get_devices(); [setattr(d, 'use', True) for d in prefs.devices]; sc.cycles.device = 'GPU'; break
+    except Exception: pass
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 720, 1280, round(SCALE * 100)
+sc.render.use_border = True; sc.render.use_crop_to_border = True
+sc.render.border_min_x, sc.render.border_max_x = REGION[0] / 720, REGION[2] / 720
+sc.render.border_min_y, sc.render.border_max_y = 1 - REGION[3] / 1280, 1 - REGION[1] / 1280
+sc.render.film_transparent = True
+
+ID = {'kit': (1, 0, 0), 'skin': (0, 1, 0), 'hair': (0, 0, 1), 'bat_wood': (1, 1, 0), 'plate': (1, 0, 1)}
+mats = [m for m in bpy.data.materials if m.users]
+
+
+def mode(beauty):
+    O['seven'].hide_render = True                  # the game writes each batter's own number (on the plate, see below)
+    O['num_plate'].hide_render = beauty
+    for n in ('ponytail', 'pony_tie'):
+        if n in O: O[n].hide_render = not FEM
+    if beauty:
+        sc.render.engine = 'CYCLES'; sc.cycles.samples = 40; sc.cycles.use_denoising = True
+        sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'      # bright, saturated, like the art
+        bg = next(n for n in sc.world.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs['Strength'].default_value = .8
+        O['key'].data.energy = 2.6; O['rim'].data.energy = 1.8
+    else:
+        sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading
+        sh.light = 'FLAT'; sh.color_type = 'MATERIAL'; sh.show_shadows = False; sh.show_cavity = False; sh.show_object_outline = False
+        sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+        sc.display.render_aa = 'OFF'
+        for m in mats: m.diffuse_color = (*ID.get(m.name, (0, 0, 0)), 1)
+
+
+def screen(p):
+    v = world_to_camera_view(sc, cam, p); return [round(v.x * 720, 1), round((1 - v.y) * 1280, 1)]
+
+
+os.makedirs(out, exist_ok=True)
+meta = {'scale': SCALE, 'region': REGION, 'clips': {}}
+jobs = []
+for c, ts in PLAN.items():
+    if only and c not in only: continue
+    cl = T[c]; fr = []
+    for i, t in enumerate(ts):
+        f = cl['f0'] + t * cl['fps']; fi = int(math.floor(f)); sub = f - fi
+        sc.frame_set(fi, subframe=sub); bpy.context.view_layer.update()
+        bat = O['bat'].matrix_world; toe = bat @ Vector((0, 0, -.425)); grip = bat @ Vector((0, 0, -.09))
+        pl = O['num_plate'].evaluated_get(bpy.context.evaluated_depsgraph_get()); pm = pl.matrix_world; vs = pl.data.vertices; nv = len(vs)
+        plate = [screen(pm @ vs[k].co) for k in (0, 10, nv - 11, nv - 1)]       # bottom-left, bottom-right, top-left, top-right
+        fr.append({'t': round(t, 4), 'tip': screen(toe), 'grip': screen(grip), 'plate': plate}); jobs.append((c, i, fi, sub))
+    meta['clips'][c] = {'dur': cl['dur'], 'frames': fr}
+for beauty in (True, False):
+    mode(beauty)
+    for c, i, fi, sub in jobs:
+        sc.frame_set(fi, subframe=sub)
+        sc.render.filepath = os.path.join(out, '%s_%d%s.png' % (c, i, '' if beauty else '_id')); bpy.ops.render.render(write_still=True)
+json.dump(meta, open(os.path.join(out, 'frames.json'), 'w'), indent=1)
+print('baked', len(jobs), 'frames')

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sixer Storm - Female Players & Umpire Production Showcase</title>
+<style>
+  :root {
+    --primary: #2F6BFF;
+    --accent: #FFD23F;
+    --magenta: #E6007A;
+    --dark: #0A0E1A;
+    --card: #141B2D;
+    --card-border: #232E4A;
+    --text: #F1F5F9;
+    --text-muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body {
+    background: radial-gradient(circle at 50% 15%, #182344 0%, #080B12 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 30px 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 5px 16px;
+    border-radius: 20px;
+    background: rgba(47, 107, 255, 0.2);
+    border: 1px solid var(--primary);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #FFF 40%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--text-muted);
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover {
+    border-color: var(--primary);
+    color: #FFF;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFF;
+    box-shadow: 0 0 20px rgba(47, 107, 255, 0.4);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .card h3 {
+    font-size: 18px;
+    margin-bottom: 14px;
+    color: #FFF;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Turntable / Stage Box */
+  .stage-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #0B101E;
+    border-radius: 14px;
+    border: 1px solid var(--card-border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stage-viewport {
+    width: 280px;
+    height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: radial-gradient(circle at 50% 65%, rgba(47,107,255,0.18) 0%, transparent 70%);
+  }
+  .stage-viewport img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 20px rgba(0,0,0,0.6));
+    transition: opacity 0.15s ease-in-out;
+  }
+  .stage-floor {
+    position: absolute;
+    bottom: 20px;
+    width: 200px;
+    height: 20px;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, transparent 70%);
+    z-index: 1;
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 20px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .control-btn {
+    background: #232E4A;
+    color: #FFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.2s;
+  }
+  .control-btn:hover { background: var(--primary); }
+  .control-btn.active { background: var(--accent); color: #000; }
+  .slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: #232E4A;
+    outline: none;
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .view-label {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  /* Umpire Signal Buttons */
+  .signal-btns-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 15px;
+    width: 100%;
+  }
+  .signal-btn {
+    background: #18233C;
+    border: 1px solid #2B3A60;
+    color: #FFF;
+    border-radius: 8px;
+    padding: 10px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+    text-align: center;
+  }
+  .signal-btn:hover { border-color: var(--primary); }
+  .signal-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    box-shadow: 0 0 15px rgba(47, 107, 255, 0.5);
+  }
+
+  /* Expression Grid */
+  .face-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 15px;
+  }
+  .face-card {
+    background: #0B101E;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    transition: 0.2s;
+  }
+  .face-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .face-card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    object-position: center 20%;
+    border-radius: 6px;
+    background: #05070E;
+  }
+  .face-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 6px;
+  }
+
+  /* Atlas Viewer */
+  .atlas-view-box {
+    position: relative;
+    overflow: auto;
+    max-height: 550px;
+    background: #070A12;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    padding: 15px;
+    text-align: center;
+  }
+  .atlas-view-box img {
+    max-width: 100%;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* Download / Action links */
+  .links-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+  }
+  .file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #182344;
+    border: 1px solid #283a70;
+    padding: 10px 18px;
+    border-radius: 10px;
+    color: #FFF;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  .file-link:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">Sixer Storm - Roster & Officials Production</div>
+    <h1>Female Players & Umpire Suite</h1>
+    <p class="subtitle">Complete character turnaround models, 5-pose umpire signals system, female facial expressions, and master sprite sheets for Godot 4 & Unity.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('umpire')">⚖️ Umpire Signals Player</button>
+    <button class="tab-btn" onclick="switchTab('female-roster')">🏏 Female Batter & Bowler Turntables</button>
+    <button class="tab-btn" onclick="switchTab('female-faces')">🎭 Female Expressions (W1)</button>
+    <button class="tab-btn" onclick="switchTab('atlases')">🗺️ Master Sprite Atlases</button>
+  </div>
+
+  <!-- TAB 1: UMPIRE SIGNALS -->
+  <div id="tab-umpire" class="tab-content active">
+    <div class="card-grid">
+      <div class="card">
+        <h3>⚖️ Official Match Signals</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:15px;">Front-facing elderly umpire with cheerful round face, grey moustache, white sun hat, and white coat shirt.</p>
+        
+        <div class="stage-box">
+          <div class="stage-floor"></div>
+          <div class="stage-viewport">
+            <img id="umpire-display-img" src="umpire_six_hero.png" alt="Umpire Signal">
+          </div>
+          <div class="view-label" id="umpire-label">Six (Maximum 6 Runs)</div>
+
+          <div class="signal-btns-grid">
+            <button class="signal-btn" onclick="setUmpireSignal(0)">Idle</button>
+            <button class="signal-btn" onclick="setUmpireSignal(1)">Four (4)</button>
+            <button class="signal-btn active" onclick="setUmpireSignal(2)">Six (6)</button>
+            <button class="signal-btn" onclick="setUmpireSignal(3)">Out</button>
+            <button class="signal-btn" onclick="setUmpireSignal(4)">Wide</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📋 Cricket Signal Rules & Specifications</h3>
+        <div style="background:#0B101E; border-radius:10px; padding:15px; border:1px solid var(--card-border); margin-bottom:15px;">
+          <h4 id="signal-title" style="color:var(--accent); font-size:15px; margin-bottom:6px;">U3 — Six Runs Boundary</h4>
+          <p id="signal-desc" style="color:var(--text-muted); font-size:13px; line-height:1.6;">Both arms raised vertically high into the air with beaming joyful smile. Triggered when the batsman hits the ball over the boundary ropes on the full.</p>
+        </div>
+
+        <h4 style="font-size:14px; margin-bottom:8px; color:#FFF;">Uniform 5x1 Grid Strip</h4>
+        <div style="background:#070A12; padding:10px; border-radius:8px; border:1px solid var(--card-border); text-align:center;">
+          <img src="umpire_signals_grid.png" style="max-width:100%; border-radius:6px;" alt="Umpire Grid">
+        </div>
+        <p style="color:var(--text-muted); font-size:12px; margin-top:8px;">Frame sequence 0 to 4 (512x512 uniform cells) for animated Godot `AnimatedSprite2D` transitions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: FEMALE BATTER & BOWLER TURNTABLES -->
+  <div id="tab-female-roster" class="tab-content">
+    <div class="card-grid">
+      <!-- Female Batter -->
+      <div class="card">
+        <h3>🏏 Storm Striker #7 (Batter Turnaround)</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Royal Blue (#2F6BFF) kit, yellow #7, navy helmet, white pads, and dark brown ponytail.</p>
+        <div class="stage-box">
+          <div class="stage-floor"></div>
+          <div class="stage-viewport">
+            <img id="batter-img" src="female_view_front.png" alt="Female Batter">
+          </div>
+          <div class="view-label" id="batter-label">Front View (0°)</div>
+          <div class="controls-row">
+            <button class="control-btn" id="batter-play" onclick="toggleBatterTurntable()">Auto Spin</button>
+            <input type="range" min="0" max="3" value="0" class="slider" id="batter-slider" oninput="setBatterAngle(this.value)">
+          </div>
+        </div>
+      </div>
+
+      <!-- Female Bowler -->
+      <div class="card">
+        <h3>⚡ Rival Fast Bowler (Bowler Turnaround)</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Bright Magenta kit, white side stripes, magenta visor cap, white wristband, red leather ball.</p>
+        <div class="stage-box">
+          <div class="stage-floor"></div>
+          <div class="stage-viewport">
+            <img id="bowler-img" src="female_bowler_front.png" alt="Female Bowler">
+          </div>
+          <div class="view-label" id="bowler-label">Front View (0°)</div>
+          <div class="controls-row">
+            <button class="control-btn" id="bowler-play" onclick="toggleBowlerTurntable()">Auto Spin</button>
+            <input type="range" min="0" max="3" value="0" class="slider" id="bowler-slider" oninput="setBowlerAngle(this.value)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: EXPRESSIONS -->
+  <div id="tab-female-faces" class="tab-content">
+    <div class="card">
+      <h3>🎭 Female Hero Batter Expression Sheet (W1)</h3>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:15px;">Modular 6-head facial expression sheet designed for in-game celebration, dialogue cutscenes, and emotional gameplay feedback.</p>
+      
+      <div style="background:#070A12; padding:12px; border-radius:10px; border:1px solid var(--card-border); margin-bottom:20px; text-align:center;">
+        <img src="female_faces_sheet.png" style="max-width:100%; border-radius:8px;" alt="Female Faces Sheet">
+      </div>
+
+      <div class="face-gallery">
+        <div class="face-card">
+          <img src="female_face_neutral.png" alt="Neutral">
+          <div class="face-name">1. Neutral Look</div>
+          <div style="font-size:11px; color:var(--text-muted);">Calm focus in crease</div>
+        </div>
+        <div class="face-card">
+          <img src="female_face_blink.png" alt="Blink">
+          <div class="face-name">2. Eyes Blink</div>
+          <div style="font-size:11px; color:var(--text-muted);">Natural idle cycle</div>
+        </div>
+        <div class="face-card">
+          <img src="female_face_smile.png" alt="Smile">
+          <div class="face-name">3. Confident Smile</div>
+          <div style="font-size:11px; color:var(--text-muted);">Facing bowler delivery</div>
+        </div>
+        <div class="face-card">
+          <img src="female_face_shout.png" alt="Shout">
+          <div class="face-name">4. Fierce Shout</div>
+          <div style="font-size:11px; color:var(--text-muted);">Heavy power stroke</div>
+        </div>
+        <div class="face-card">
+          <img src="female_face_laugh.png" alt="Laugh">
+          <div class="face-name">5. Victory Laugh</div>
+          <div style="font-size:11px; color:var(--text-muted);">Sixer & Century cheering</div>
+        </div>
+        <div class="face-card">
+          <img src="female_face_surprised.png" alt="Surprised">
+          <div class="face-name">6. Surprised O-Mouth</div>
+          <div style="font-size:11px; color:var(--text-muted);">Close miss or near bowled</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ATLASES -->
+  <div id="tab-atlases" class="tab-content">
+    <div class="card-grid">
+      <div class="card">
+        <h3>🗺️ Umpire Master Atlas (2048 x 2048)</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Contains 5 signal poses and high-res Hero Six celebratory render.</p>
+        <div class="atlas-view-box">
+          <img src="umpire_master_spritesheet.png" alt="Umpire Atlas">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🗺️ Female Roster Master Atlas (4096 x 2048)</h3>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Unifies Female Batter turnaround, Female Bowler turnaround, Expressions, and Action Frames.</p>
+        <div class="atlas-view-box">
+          <img src="female_players_roster_spritesheet.png" alt="Female Roster Atlas">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="links-box">
+    <a href="Sixer_Storm_Female_Players_and_Umpire_Art_Bible.pdf" class="file-link" target="_blank">📄 Download Art Bible (PDF)</a>
+    <a href="umpire_master_spritesheet.png" class="file-link" target="_blank">🖼️ Umpire Atlas PNG</a>
+    <a href="umpire_master_spritesheet.json" class="file-link" target="_blank">⚙️ Umpire Atlas JSON</a>
+    <a href="female_players_roster_spritesheet.png" class="file-link" target="_blank">🖼️ Female Roster Atlas PNG</a>
+    <a href="female_players_roster_spritesheet.json" class="file-link" target="_blank">⚙️ Female Roster Atlas JSON</a>
+  </div>
+</div>
+
+<script>
+  // UMPIRE SIGNALS
+  const umpireSignals = [
+    { src: 'umpire_idle.png', label: 'Idle / Stance', title: 'U1 — Calm Upright Stance', desc: 'Hands clasped behind back, watching bowler run-up with friendly calm expression.' },
+    { src: 'umpire_four.png', label: 'Four Runs', title: 'U2 — Four Runs Boundary', desc: 'Right arm sweeping across at chest level indicating the ball reached the boundary rope along the ground.' },
+    { src: 'umpire_six_hero.png', label: 'Six Runs (Hero)', title: 'U3 — Six Runs Boundary', desc: 'Both arms raised straight up above head with joyous smiling face celebrating a towering maximum six!' },
+    { src: 'umpire_out.png', label: 'Out Signal', title: 'U4 — Out / Dismissal', desc: 'Single index finger pointed firmly towards the sky with serious decisive umpire expression.' },
+    { src: 'umpire_wide.png', label: 'Wide Delivery', title: 'U5 — Wide Ball', desc: 'Both arms stretched horizontally outward to sides penalizing bowler for an unreachable delivery.' }
+  ];
+
+  function setUmpireSignal(idx) {
+    const s = umpireSignals[idx];
+    document.getElementById('umpire-display-img').src = s.src;
+    document.getElementById('umpire-label').innerText = s.label;
+    document.getElementById('signal-title').innerText = s.title;
+    document.getElementById('signal-desc').innerText = s.desc;
+    
+    const btns = document.querySelectorAll('.signal-btn');
+    btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+  }
+
+  // BATTER TURNTABLE
+  const batterViews = [
+    { src: 'female_view_front.png', label: 'Front View (0°)' },
+    { src: 'female_view_three_quarter.png', label: 'Three-Quarter View (45°)' },
+    { src: 'female_view_side.png', label: 'Profile Side View (90°)' },
+    { src: 'female_view_back.png', label: 'Rear View with #7 (180°)' }
+  ];
+  let batterIdx = 0;
+  let batterTimer = null;
+
+  function setBatterAngle(idx) {
+    batterIdx = parseInt(idx);
+    document.getElementById('batter-img').src = batterViews[batterIdx].src;
+    document.getElementById('batter-label').innerText = batterViews[batterIdx].label;
+    document.getElementById('batter-slider').value = batterIdx;
+  }
+
+  function toggleBatterTurntable() {
+    const btn = document.getElementById('batter-play');
+    if (batterTimer) {
+      clearInterval(batterTimer);
+      batterTimer = null;
+      btn.innerText = 'Auto Spin';
+    } else {
+      btn.innerText = 'Pause';
+      batterTimer = setInterval(() => {
+        batterIdx = (batterIdx + 1) % 4;
+        setBatterAngle(batterIdx);
+      }, 700);
+    }
+  }
+
+  // BOWLER TURNTABLE
+  const bowlerViews = [
+    { src: 'female_bowler_front.png', label: 'Front View (0°)' },
+    { src: 'female_bowler_three_quarter.png', label: 'Three-Quarter View (45°)' },
+    { src: 'female_bowler_side.png', label: 'Profile Side View (90°)' },
+    { src: 'female_bowler_back.png', label: 'Rear View with Cap (180°)' }
+  ];
+  let bowlerIdx = 0;
+  let bowlerTimer = null;
+
+  function setBowlerAngle(idx) {
+    bowlerIdx = parseInt(idx);
+    document.getElementById('bowler-img').src = bowlerViews[bowlerIdx].src;
+    document.getElementById('bowler-label').innerText = bowlerViews[bowlerIdx].label;
+    document.getElementById('bowler-slider').value = bowlerIdx;
+  }
+
+  function toggleBowlerTurntable() {
+    const btn = document.getElementById('bowler-play');
+    if (bowlerTimer) {
+      clearInterval(bowlerTimer);
+      bowlerTimer = null;
+      btn.innerText = 'Auto Spin';
+    } else {
+      btn.innerText = 'Pause';
+      bowlerTimer = setInterval(() => {
+        bowlerIdx = (bowlerIdx + 1) % 4;
+        setBowlerAngle(bowlerIdx);
+      }, 700);
+    }
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

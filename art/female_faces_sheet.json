@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "app": "Sixer Storm Expression Generator",
+    "version": "1.0",
+    "image": "female_faces_sheet.png",
+    "format": "RGBA8888",
+    "size": {"w": 1376, "h": 768},
+    "grid": {
+      "columns": 6,
+      "rows": 1,
+      "cellWidth": 229,
+      "cellHeight": 768
+    }
+  },
+  "expressions": [
+    {"index": 0, "name": "female_face_neutral", "desc": "Relaxed neutral look with soft smile"},
+    {"index": 1, "name": "female_face_blink", "desc": "Eyes closed in a calm blink"},
+    {"index": 2, "name": "female_face_smile", "desc": "Confident closed-mouth smile"},
+    {"index": 3, "name": "female_face_shout", "desc": "Fierce open-mouth shout with determined eyebrows"},
+    {"index": 4, "name": "female_face_laugh", "desc": "Joyful laughing celebration with eyes squeezed shut"},
+    {"index": 5, "name": "female_face_surprised", "desc": "Surprised look with raised eyebrows and O-mouth"}
+  ]
+}
