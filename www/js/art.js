@@ -212,13 +212,14 @@ function batSquash(clip, t) {
 }
 /* walking off and on: a brisk walk (the walk cycle at 1.9x) straight off the side of the screen and in again, no fading */
 const BAT_WALK = 620, BAT_OFF = 110, BAT_OUT_WAIT = .3;     // pixels a second; how far off screen he starts / ends; head-down time before he leaves
-function batSpot(m) { return P.x((P.cam ? -.82 : -.98) * (m.hand || 1), P.cam ? .9 : 1); }
+const BAT_STAND = -1.08;                                    // where he takes guard from behind: a little wide of the stumps on the leg side, so they never hide his bat
+function batSpot(m) { return P.x((P.cam ? -.82 : BAT_STAND) * (m.hand || 1), P.cam ? .9 : 1); }
 function batEntry(m) { return (batSpot(m) + BAT_OFF) / BAT_WALK + .15; }   // seconds for the new batter to reach his crease
 function batExit(m) { const x = batSpot(m); return BAT_OUT_WAIT + ((m.hand || 1) > 0 ? 720 + BAT_OFF - x : x + BAT_OFF) / BAT_WALK + .3; }   // by his own side
 function drawBatterRig(m) {
   const cam = P.cam, ph = m.ph, z = cam ? .9 : 1, s = P.s(z), hpx = (cam ? FIG_H : 2.62) * s;
   const hd = m.hand || 1;                                    // a left-hander stands on the other side of the stumps: the mirror image
-  let X = P.x((cam ? -.82 : -.98) * hd, z), Y = P.y(0, z), alpha = 1, az = cam ? 152 : -38, k = 1, cl = batterClip(m);   // from behind, a little to the leg side: his back to us, legs apart, bat beside his back leg
+  let X = P.x((cam ? -.82 : BAT_STAND) * hd, z), Y = P.y(0, z), alpha = 1, az = cam ? 152 : -38, k = 1, cl = batterClip(m);   // from behind, a little to the leg side: his back to us, legs apart, bat beside his back leg
   const away = cam ? 1 : -1, b = m.bt && m.bt[m.si];        // which way is off the field on screen; who is batting
   let walkLock, walkM;
   const leaving = m.outB && ph === 'result' && m.pt > BAT_OUT_WAIT && (m.outIdx === undefined || m.outIdx === m.si), arriving = m.entT !== undefined && m.entT < batEntry(m);

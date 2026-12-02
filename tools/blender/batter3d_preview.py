@@ -4,7 +4,7 @@
 import sys, os, json, bpy
 out = sys.argv[1]; clips = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else None
 ts = [float(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [0, .07, .13, .22, .34, .5, .9]
-bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v2.blend')
+bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')
 sc = bpy.context.scene; T = json.loads(sc['clips'])
 sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_shadows = False; sh.show_cavity = True
 for m in bpy.data.materials:

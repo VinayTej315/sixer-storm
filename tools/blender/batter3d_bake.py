@@ -1,4 +1,4 @@
-"""Bakes the 3D batter's clips to frames for the game (from art/3d/Sixer_Storm_Batter_v2.blend).
+"""Bakes the 3D batter's clips to frames for the game (from art/3d/Sixer_Storm_Batter_v3.blend).
 
   powershell -File tools/blender/run.ps1 -Script tools/blender/batter3d_bake.py <out dir> [clip,clip,...]
 
@@ -22,8 +22,9 @@ PLAN = {'stance': [0], 'wait': [i * .2 for i in range(16)], 'ready': [i * .2 for
 SHOT_T = [i / 24 for i in range(13)] + [.6, .72, .85, .97, 1.1]          # 24 fps to the finish, then the settle
 for s in ('drive', 'loft', 'cover', 'flick', 'glance', 'cut', 'late', 'pull'): PLAN[s] = SHOT_T
 
-bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v2.blend')
+bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')
 sc = bpy.context.scene; T = json.loads(sc['clips']); cam = sc.camera; O = bpy.data.objects
+BATL = float(sc.get('bat_len', .425)); GRIP = float(sc.get('grip', [0, .09])[1])      # v3: the blueprint bat (tools/blender/batter3d_v3_build.py)
 prefs = bpy.context.preferences.addons['cycles'].preferences
 for t in ('OPTIX', 'CUDA'):
     try:
@@ -70,7 +71,7 @@ for c, ts in PLAN.items():
     for i, t in enumerate(ts):
         f = cl['f0'] + t * cl['fps']; fi = int(math.floor(f)); sub = f - fi
         sc.frame_set(fi, subframe=sub); bpy.context.view_layer.update()
-        bat = O['bat'].matrix_world; toe = bat @ Vector((0, 0, -.425)); grip = bat @ Vector((0, 0, -.09))
+        bat = O['bat'].matrix_world; toe = bat @ Vector((0, 0, -BATL)); grip = bat @ Vector((0, 0, -GRIP))
         pl = O['num_plate'].evaluated_get(bpy.context.evaluated_depsgraph_get()); pm = pl.matrix_world; vs = pl.data.vertices; nv = len(vs)
         plate = [screen(pm @ vs[k].co) for k in (0, 10, nv - 11, nv - 1)]       # bottom-left, bottom-right, top-left, top-right
         fr.append({'t': round(t, 4), 'tip': screen(toe), 'grip': screen(grip), 'plate': plate}); jobs.append((c, i, fi, sub))
