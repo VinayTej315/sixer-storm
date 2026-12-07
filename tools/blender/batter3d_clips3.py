@@ -418,27 +418,25 @@ def low_finish(DOWN, HIT, F1, FIN, back=None):
     return [(0, HIGH), (.07, DOWN), (.13, HIT), (.19, F1), (.3, FIN), (.45, mk(FIN, bat_top=tuple(Vector(FIN['bat_top']) + Vector((0, 0, .01))))), (.6, BACK_LOW), (.75, READY)]
 
 
+def off_finish(DOWN, HIT, F1, hips, chest, top, d, hand=None, cut=False):
+    """a high finish on its own line (straight, off side, or a cut following round toward third man), then the unwind
+    down the off side in front of him: the bat lowered with the chest turning back (OD), the hands together again, and the
+    stance. hand: where the bottom hand goes if it lets go at the top (None: both hands stay on)"""
+    kw = dict(free_r=(1, 0), hand_r=hand) if hand else {}
+    FIN = _pose(HIT, hips, chest, -6 if not cut else -10, 0 if not cut else 10, ik_foot_r_rot=(25, 0, -15) if not cut else (0, 0, -6),
+                bat_top=top, bat_dir=d, bat_back=(1, 0, 0) if not cut else (0, 0, 1), **kw, **(EL_FIN if not cut else {}))
+    FIN2 = mk(FIN, bat_top=tuple(Vector(top) - Vector((0, 0, .01))), bat_dir=tuple((Vector(d) + Vector((0, .03, -.03))).normalized()))
+    if hand: FIN2['hand_r'] = tuple(Vector(hand) + Vector((.02, .0, -.02)))
+    OD = _pose(FIN, hips * .4, chest * .35, -8, 6, bat_top=(-.06 if not cut else .02, .26, .48), bat_dir=(-.1 if not cut else .25, .55, -.83),
+               bat_back=(1, 0, 0), free_r=(.4, 0) if hand else (0, 0), hand_r=(-.08, .22, .42),
+               ik_foot_l=tuple(Vector(FIN['ik_foot_l']).lerp(Vector(READY['ik_foot_l']), .5)), ik_foot_r=tuple(Vector(FIN['ik_foot_r']).lerp(Vector(READY['ik_foot_r']), .5)),
+               ik_foot_r_rot=(6, 0, -6), pole_elbow_l=(-.5, .35, .3), pole_elbow_r=(.45, .3, .2))
+    return [(0, HIGH), (.07, DOWN), (.13, HIT), (.19, F1), (.29, FIN), (.42, FIN2), (.6, OD), (.84, READY)]
+
+
 def stick_shots():
     S = {}
-    # straight drive: front foot down the pitch, bat down the line past the front pad, through and over the shoulder
-    FF = (-.34, .04, .053)
-    # contact (2026-12-08): the hands lead, out over the front knee with the blade trailing them (they were back by his
-    # hip, the toe leading, and from behind the hands looked pulled back), the weight further onto the front foot
-    HIT = _pose(READY, 26, 40, -16, 18, loc={'hips': (-.07, -.04, -.02)}, ik_foot_l=FF, ik_foot_l_rot=(0, 0, 20),
-                bat_top=(-.32, .17, .40), bat_dir=(.18, .08, -1), bat_back=(1, 0, 0), **EL_HIT)
-    F1 = _pose(HIT, 30, 46, -12, 10, bat_top=(-.24, .17, .5), bat_dir=(-.85, .0, .52), bat_back=(0, 1, 0), free_r=(.45, 0), hand_r=(-.24, .14, .44), **EL_F1)
-    S['drive'] = over_shoulder(DOWN_LINE(FF), lean(HIT), F1, 48, 82, (-.05, -.13, .72), (.07, -.57, .8), (-.2, -.02, .36))
-    # lofted drive: under it a little, the bat swung higher and the finish up over the head
-    HIT = _pose(READY, 26, 40, -14, 16, loc={'hips': (-.07, -.04, -.02)}, ik_foot_l=FF, ik_foot_l_rot=(0, 0, 20),
-                bat_top=(-.32, .17, .43), bat_dir=(.02, .08, -1), bat_back=(1, 0, 0), **EL_HIT)
-    F1 = _pose(HIT, 32, 50, -10, 6, bat_top=(-.22, .15, .55), bat_dir=(-.7, .0, .72), bat_back=(0, 1, 0), free_r=(.45, 0), hand_r=(-.24, .14, .46), **EL_F1)
-    S['loft'] = over_shoulder(DOWN_LINE(FF), lean(HIT), F1, 50, 86, (-.05, -.12, .76), (.0, -.45, .9), (-.2, -.02, .4))
-    # cover drive: front foot toward cover, through the off side and up over the shoulder
-    FFc = (-.29, .12, .053)
-    HIT = _pose(READY, 20, 32, -16, 18, loc={'hips': (-.07, -.03, -.02)}, ik_foot_l=FFc, ik_foot_l_rot=(0, 0, 30),
-                bat_top=(-.27, .2, .40), bat_dir=(.15, .14, -1), bat_back=(.7, -.7, 0), **EL_HIT)
-    F1 = _pose(HIT, 26, 42, -12, 10, bat_top=(-.2, .24, .5), bat_dir=(-.55, .6, .55), bat_back=(0, 1, 0), free_r=(.45, 0), hand_r=(-.2, .22, .44), **EL_F1)
-    S['cover'] = over_shoulder(DOWN_LINE(FFc), lean(HIT), F1, 44, 76, (-.05, -.12, .72), (.07, -.55, .82), (-.2, .0, .36))
+    FF = (-.34, .04, .053); FFc = (-.29, .12, .053)          # the front foot down the pitch / toward cover (the off-side shots are below)
     # flick: wrists rolled through to the leg side, the body turning on round
     FFf = (-.3, -.03, .053)
     HIT = _pose(READY, 28, 44, -14, 14, loc={'hips': (-.07, -.04, -.02)}, ik_foot_l=FFf, ik_foot_l_rot=(0, 0, 10),
@@ -463,23 +461,57 @@ def stick_shots():
     F1 = _pose(HIT, 20, 30, -12, 14, bat_top=(-.17, .12, .42), bat_dir=(.1, -.5, -.86), bat_back=(.3, .9, 0), **EL_HIT)
     FIN = _pose(HIT, 24, 34, -10, 12, bat_top=(-.16, .08, .44), bat_dir=(.08, -.4, -.91), bat_back=(.3, .9, 0), **EL_HIT)
     S['glance'] = low_finish(DOWN_LINE(FFg), lean(HIT, 4, 10), lean(F1, 2, 5), FIN, back=mk(READY, bat_top=(-.1, .16, .42), bat_dir=(-.3, .05, -.95), bat_back=(1, 0, 0)))   # back round in front of his pads (behind them it was pushed up over his head)
-    # cut: back foot across, the bat slashed down from high and square to point, finishing down the off side
-    BFc = (.18, .12, .053)
+    # ---- the straight and off-side shots (2026-12-08). They used to borrow the leg-side finish (the bat wrapped over the
+    # front shoulder to the leg side), which looked wrong for a ball hit straight or through the off side. Now each
+    # follows its own line: the straight drive ends with the bat up straight toward the bowler, the off and cover
+    # drives reach up toward the off side, the cuts slice through to point and third man, and every one of them
+    # unwinds back down the off side in front of him (off_finish).
     EL_C = dict(pole_elbow_l=(-.45, .5, .4), pole_elbow_r=(.3, .5, .3))
-    HIT = _pose(READY, -14, -20, -10, 10, loc={'hips': (.02, -.04, -.01)}, ik_foot_r=BFc, bat_top=(.02, .2, .56), bat_dir=(.25, .97, 0), bat_back=(0, 0, 1), **EL_C)
-    F1 = _pose(HIT, -18, -26, -12, 12, bat_top=(.04, .24, .5), bat_dir=(.4, .7, -.6), bat_back=(0, 0, 1), **EL_C)
-    FIN = _pose(HIT, -16, -24, -14, 14, bat_top=(.05, .24, .45), bat_dir=(.45, .55, -.7), bat_back=(0, 0, 1), **EL_C)
-    S['cut'] = low_finish(DOWN_CUT, HIT, F1, FIN)
-    # late cut: back foot, the bat opened late down to third man
-    BFl = (.19, .1, .053)
-    HIT = _pose(READY, -4, -10, -12, 14, loc={'hips': (.03, -.045, -.01)}, ik_foot_r=BFl, bat_top=(.05, .2, .4), bat_dir=(.55, .5, -.66), bat_back=(-.7, -.7, 0), **EL_C)
-    F1 = _pose(HIT, -6, -14, -14, 16, bat_top=(.07, .2, .4), bat_dir=(.7, .4, -.6), bat_back=(-.7, -.7, 0), **EL_C)
-    FIN = _pose(HIT, -6, -14, -14, 16, bat_top=(.08, .2, .41), bat_dir=(.72, .38, -.58), bat_back=(-.7, -.7, 0), **EL_C)
-    S['late'] = low_finish(DOWN_CUT, HIT, F1, FIN)
+
+    def drive_hit(ff, top, d, back=(1, 0, 0), hips=26, chest=40, rot=20):
+        return lean(_pose(READY, hips, chest, -16, 18, loc={'hips': (-.07, -.04, -.02)}, ik_foot_l=ff, ik_foot_l_rot=(0, 0, rot),
+                          bat_top=top, bat_dir=d, bat_back=back, **EL_HIT))
+    # straight drive: down the pitch, the bat through the line and up, straight, toward the bowler
+    HIT = drive_hit(FF, (-.32, .17, .40), (.18, .08, -1))
+    F1 = _pose(HIT, 30, 46, -12, 10, bat_top=(-.3, .18, .5), bat_dir=(-.92, .08, .38), bat_back=(0, 1, 0), **EL_F1)
+    S['drive'] = off_finish(DOWN_LINE(FF), HIT, F1, 36, 56, (-.2, .14, .68), (-.1, -.05, 1), hand=(-.24, .12, .5))
+    # off drive: between straight and cover, the finish up and a little toward the off side
+    FFo = (-.32, .08, .053)
+    HIT = drive_hit(FFo, (-.3, .19, .40), (.16, .12, -1), back=(.85, -.5, 0), hips=24, chest=36, rot=25)
+    F1 = _pose(HIT, 28, 42, -12, 10, bat_top=(-.27, .22, .5), bat_dir=(-.78, .4, .48), bat_back=(0, 1, 0), **EL_F1)
+    S['offdrive'] = off_finish(DOWN_LINE(FFo), HIT, F1, 32, 50, (-.22, .24, .74), (-.42, .3, .86), hand=(-.24, .2, .52))   # high, out past his helmet (in front of him the body hid it)
+    # cover drive: the front foot toward cover, through the off side, the bat reaching up toward cover
+    HIT = drive_hit(FFc, (-.27, .2, .40), (.15, .14, -1), back=(.7, -.7, 0), hips=20, chest=32, rot=30)
+    F1 = _pose(HIT, 22, 34, -12, 10, bat_top=(-.2, .26, .5), bat_dir=(-.5, .72, .48), bat_back=(0, 1, 0), **EL_F1)
+    S['cover'] = off_finish(DOWN_LINE(FFc), HIT, F1, 30, 46, (-.22, .21, .76), (-.42, .36, .83), hand=(-.23, .18, .53))   # the blade up and out toward cover, clear of his body (straight up in front of him it was hidden)
+    # lofted straight: under it, the arms extended right up, the bat to the sky over his head
+    HIT = drive_hit(FF, (-.32, .17, .43), (.02, .08, -1))
+    F1 = _pose(HIT, 32, 50, -10, 6, bat_top=(-.26, .15, .56), bat_dir=(-.75, .02, .66), bat_back=(0, 1, 0), **EL_F1)
+    S['loft'] = off_finish(DOWN_LINE(FF), HIT, F1, 42, 62, (-.15, .1, .76), (.12, -.2, .97), hand=(-.2, .1, .56))
+    # lofted cover drive: inside out over cover, the bat swung high toward the off side
+    HIT = drive_hit(FFc, (-.27, .2, .43), (.0, .16, -1), back=(.7, -.7, 0), hips=20, chest=32, rot=30)
+    F1 = _pose(HIT, 24, 36, -10, 6, bat_top=(-.18, .26, .56), bat_dir=(-.45, .7, .55), bat_back=(0, 1, 0), **EL_F1)
+    S['loftcover'] = off_finish(DOWN_LINE(FFc), HIT, F1, 30, 46, (-.19, .22, .78), (-.3, .36, .88), hand=(-.21, .19, .55))
+    # square cut: back and across, the bat slashed flat at chest height through to point, following round and up
+    # toward third man
+    BFc = (.18, .12, .053)
+    HIT = _pose(READY, -14, -20, -10, 10, loc={'hips': (.02, -.04, -.01)}, ik_foot_r=BFc, bat_top=(.02, .22, .56), bat_dir=(.25, .97, 0), bat_back=(0, 0, 1), **EL_C)
+    F1 = _pose(HIT, -20, -30, -10, 10, bat_top=(.06, .27, .54), bat_dir=(.6, .78, -.15), bat_back=(0, 0, 1), **EL_C)
+    S['cut'] = off_finish(DOWN_CUT, HIT, F1, -22, -34, (.1, .23, .6), (.7, .45, .55), cut=True)
+    # late cut: deep in the crease, the blade opened late and run down to third man, out wide where it shows
+    BFl = (.2, .1, .053)
+    HIT = _pose(READY, -6, -12, -14, 16, loc={'hips': (.04, -.045, -.012)}, ik_foot_r=BFl, bat_top=(.06, .27, .44), bat_dir=(.6, .45, -.66), bat_back=(-.7, -.7, 0), **EL_C)
+    F1 = _pose(HIT, -8, -16, -14, 16, bat_top=(.1, .27, .43), bat_dir=(.8, .3, -.52), bat_back=(-.7, -.7, 0), **EL_C)
+    FIN = _pose(HIT, -8, -18, -14, 16, bat_top=(.12, .26, .44), bat_dir=(.85, .25, -.47), bat_back=(-.7, -.7, 0), **EL_C)
+    S['late'] = low_finish(DOWN_CUT, HIT, F1, FIN, back=mk(READY, bat_top=(.0, .25, .46), bat_dir=(.3, .45, -.84), bat_back=(1, 0, 0)))
+    # upper cut: back foot, the bat lifted under a short ball and slashed up over the slips
+    HIT = _pose(READY, -12, -18, -6, 0, loc={'hips': (.03, -.04, -.005)}, ik_foot_r=BFc, bat_top=(.04, .24, .6), bat_dir=(.3, .93, .2), bat_back=(0, 0, 1), **EL_C)
+    F1 = _pose(HIT, -18, -26, -6, 0, bat_top=(.07, .26, .63), bat_dir=(.5, .75, .43), bat_back=(0, 0, 1), **EL_C)
+    S['upper'] = off_finish(DOWN_CUT, HIT, F1, -20, -30, (.08, .26, .66), (.55, .6, .58), cut=True)   # up over the slips, out where the camera sees it
     return tune(S)
 
 
-LOW = ('glance', 'cut', 'late')
+LOW = ('glance', 'cut', 'late', 'upper')   # no extra lift at the top for these
 def tune(S):
     """2026-12-04 pass: snappier after contact (contact stays at 0.13 s), the hands and elbows further out from his chest
     (the forearms were pressed into it), the high finishes higher with more turn, the weight into the longer stride"""
@@ -499,7 +531,7 @@ def tune(S):
                     P['hand_r'] = tuple(h)
                 for sd in 'lr':
                     k = 'pole_elbow_' + sd; pe = P[k]; P[k] = (pe[0] * 1.25, pe[1] * 1.25, pe[2])
-                hl = list(P.get('loc', {}).get('hips', (0, 0, 0))); hl[0] += .025 if name in ('pull', 'cut', 'late') else -.025
+                hl = list(P.get('loc', {}).get('hips', (0, 0, 0))); hl[0] += .025 if name in ('pull', 'cut', 'late', 'upper') else -.025
                 P['loc'] = dict(P.get('loc', {}), hips=tuple(hl))
                 if j >= 4 and name not in LOW:
                     c = P['rot']['chest']; P['rot'] = dict(P['rot'], chest=(c[0], c[1] + 6, c[2]))
