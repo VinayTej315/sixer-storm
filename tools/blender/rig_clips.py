@@ -1,4 +1,4 @@
-﻿"""Animation clips for the Sixer Storm characters (see rig_solve for the pose controls).
+"""Animation clips for the Sixer Storm characters (see rig_solve for the pose controls).
 
 A clip is dict(fps, dur, loop, keys | fn, base, box, marks):
   keys   [(time, {control: value}), ...]: controls carry forward from key to key, motion is smoothed between them
@@ -244,16 +244,16 @@ def _bowl():
         (0, dict(hip=(0, 0, -.01), pel=(12, 0, 0), che=(6, 0, 0), fr=(.07, -.12, .05), fl=(-.07, .12, 0), AR=(.15, .45, -.35), AL=(-.2, -.45, -.5), ball=1)),
         (.12, dict(hip=(0, 0, .02), pel=(8, 0, -20), fl=(-.07, -.04, 0), fpl=30, fr=(.07, .1, .1), AL=(-.2, .5, .5), AR=(-.1, .45, .1))),
         # the bound: airborne, turned side-on, front arm reaching up, ball held by the chin
-        (.28, dict(hip=(0, 0, .1), pel=(0, 0, -65), che=(-8, 0, -15), fr=(.06, .02, .07), fl=(-.06, .14, .12), fpl=0, AL=(-.1, .45, .88), AR=(.1, .3, .2), hed=(0, 0, 65))),
+        (.28, dict(hip=(0, 0, .1), pel=(0, 0, -65), che=(-8, 0, -15), fr=(.06, .02, .07), fl=(-.06, .14, .12), fpl=0, AL=(-.72, .3, .62), AR=(.35, .25, .15), hed=(0, 0, 65))),
         # back foot lands along the crease, leaning back, bowling arm drops behind
-        (.42, dict(hip=(0, 0, -.02), pel=(-5, 0, -80), che=(-12, 0, -10), fr=(.03, -.03, 0), fyr=-80, fl=(-.05, .2, .08), AL=(-.05, .55, .83), AR=(.05, -.6, -.8), hed=(8, 0, 75))),
-        (.47, dict(AR=(.03, -1, 0), AL=(-.1, .8, .55))),
+        (.42, dict(hip=(0, 0, -.02), pel=(-5, 0, -80), che=(-12, 0, -10), fr=(.03, -.03, 0), fyr=-80, fl=(-.05, .2, .08), AL=(-.7, .35, .62), AR=(.45, -.5, -.75), hed=(8, 0, 75))),
+        (.47, dict(AR=(.5, -.85, 0), AL=(-.68, .5, .5))),
         # front foot braced, hips come through, arm coming over
-        (.52, dict(hip=(0, .04, -.03), pel=(8, 0, -35), che=(5, 0, 5), fl=(-.06, .19, 0), fr=(.05, -.1, .02), fpr=40, fyr=-40, AR=(.03, -.65, .76), AL=(-.3, .7, .1), hed=(0, 0, 30))),
+        (.52, dict(hip=(0, .04, -.03), pel=(8, 0, -35), che=(5, 0, 5), fl=(-.06, .19, 0), fr=(.05, -.1, .02), fpr=40, fyr=-40, AR=(.45, -.55, .7), AL=(-.65, .5, .1), hed=(0, 0, 30))),
         # release: arm vertical
-        (.58, dict(hip=(0, .07, -.02), pel=(18, 0, -5), che=(18, 0, 10), AR=(0, .15, 1), AL=(-.2, .1, -.7), fr=(.06, -.16, .03), fpr=60, fyr=-10, hed=(-20, 0, 0), ball=1)),
+        (.58, dict(hip=(0, .07, -.02), pel=(18, 0, -5), che=(18, 0, 10), AR=(.4, .15, .9), AL=(-.35, .1, -.65), fr=(.06, -.16, .03), fpr=60, fyr=-10, hed=(-20, 0, 0), ball=1)),
         (.6, dict(ball=0)),
-        (.68, dict(hip=(0, .1, -.05), pel=(30, 0, 25), che=(28, 0, 25), AR=(-.3, .8, -.4), AL=(-.25, -.3, -.6), fr=(.07, 0, .08), fpr=30, hed=(-30, 0, -15))),
+        (.68, dict(hip=(0, .1, -.05), pel=(30, 0, 25), che=(28, 0, 25), AR=(.05, .8, -.55), AL=(-.35, -.3, -.55), fr=(.07, 0, .08), fpr=30, hed=(-30, 0, -15))),
         (.82, dict(hip=(0, .14, -.07), pel=(34, 0, 40), che=(30, 0, 35), AR=(-.65, .3, -.7), fr=(.08, .2, 0), fpr=0, fyr=-8, fl=(-.06, .1, .03), hed=(-38, 0, -30))),
         (1.0, dict(hip=(0, .12, -.02), pel=(12, 0, 10), che=(8, 0, 5), AR=(-.15, .2, -.96), AL=(-.2, .1, -.96), fl=(-.07, .1, 0), fr=(.07, .16, 0), hed=(-10, 0, -5))),
     ]
@@ -264,10 +264,10 @@ def _spin():
     ks = [
         (0, dict(hip=(0, 0, -.01), pel=(6, 0, 0), fr=(.07, -.08, .02), fl=(-.07, .08, 0), AR=(-.25, .5, .1), AL=(.15, .5, .05), ball=1)),
         # gather: a little hop side-on, both hands up by the face
-        (.2, dict(hip=(0, 0, .03), pel=(0, 0, -65), che=(-4, 0, -10), fr=(.05, 0, 0), fyr=-70, fl=(-.06, .1, .1), AR=(.05, .3, .45), AL=(-.1, .4, .6), hed=(0, 0, 65))),
-        (.33, dict(hip=(0, .03, -.02), pel=(2, 0, -40), che=(0, 0, 0), fl=(-.05, .16, 0), AR=(.1, -.8, .3), AL=(-.2, .35, .9), hed=(0, 0, 35))),
+        (.2, dict(hip=(0, 0, .03), pel=(0, 0, -65), che=(-4, 0, -10), fr=(.05, 0, 0), fyr=-70, fl=(-.06, .1, .1), AR=(.3, .25, .4), AL=(-.65, .3, .5), hed=(0, 0, 65))),
+        (.33, dict(hip=(0, .03, -.02), pel=(2, 0, -40), che=(0, 0, 0), fl=(-.05, .16, 0), AR=(.4, -.75, .3), AL=(-.68, .3, .65), hed=(0, 0, 35))),
         # release with a flick, pivoting on the front foot
-        (.45, dict(hip=(0, .05, -.01), pel=(10, 0, 10), che=(10, 0, 15), AR=(.18, .2, .96), AL=(-.3, .2, -.5), fr=(.1, -.05, .03), fyr=-20, fpr=40, hed=(-10, 0, -15), ball=1)),
+        (.45, dict(hip=(0, .05, -.01), pel=(10, 0, 10), che=(10, 0, 15), AR=(.4, .2, .9), AL=(-.35, .2, -.5), fr=(.1, -.05, .03), fyr=-20, fpr=40, hed=(-10, 0, -15), ball=1)),
         (.47, dict(ball=0)),
         (.6, dict(pel=(16, 0, 50), che=(14, 0, 20), AR=(-.5, .65, -.3), fr=(.12, .12, .02), fpr=10, hed=(-16, 0, -50))),
         (.85, dict(hip=(0, .05, -.01), pel=(6, 0, 25), che=(4, 0, 5), AR=(-.15, .2, -.95), AL=(-.2, .1, -.95), fr=(.12, .12, 0), fpr=0, hed=(-5, 0, -25))),

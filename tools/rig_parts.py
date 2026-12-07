@@ -360,9 +360,16 @@ def expr_items(name, rig, cut_front):
                 best = (iou, s, ox, top - mt)
     _, s, ox, oy = best; print('  %s faces: fit %.3f, scale %.2f' % (name, best[0], s))
     yy = np.mgrid[0:H, 0:W][0]; items = []
+
+    def dome_cx(F):                                      # middle of the helmet's top, in the face render's own pixels
+        m = F[..., 3] > 128; t = np.nonzero(m.any(1))[0][0]; return np.nonzero(m[t:t + int(40 / s)])[1].mean()
+    cx0 = dome_cx(faces[0])
     for i, F in enumerate(faces):
         im = Image.fromarray(F.astype(np.uint8), 'RGBA').resize((int(round(F.shape[1] * s)), int(round(F.shape[0] * s))), Image.LANCZOS)
-        can = Image.new('RGBA', (W, H), (0, 0, 0, 0)); can.paste(im, (ox, oy), im)
+        # the renders drift sideways from one expression to the next: line each helmet up on the neutral one, or the
+        # face jumps across the body whenever the expression changes
+        fx = ox + int(round((cx0 - dome_cx(F)) * s))
+        can = Image.new('RGBA', (W, H), (0, 0, 0, 0)); can.paste(im, (fx, oy), im)
         Af = np.asarray(can).astype(np.float32); K = np.asarray(B.kit_layer(can, rig['kit'])).astype(np.float32)
         mask = (Af[..., 3] > 40) & (yy < neck[1] + 20)
         items.append(('front', 'expr%d' % i) + _part(Af, K, mask, neck, (neck[0] + J['up'][0] * 100, neck[1] + J['up'][1] * 100)))

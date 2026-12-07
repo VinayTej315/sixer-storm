@@ -7,10 +7,11 @@
    batter everywhere else: walking in and out, emotes, and from the bowler's end. */
 const Bat3D = {
   _cache: new Map(), _cv: null,
-  SETS: ['bat3d', 'bat3df'],
-  data(fem) { const n = fem ? 'bat3df' : 'bat3d'; return { D: window[n.toUpperCase()], n }; },
-  ok(fem) { const { D, n } = this.data(fem); if (!D) return false; for (let p = 0; p < D.pages; p++) { const a = Art.img[n + '_' + p], b = Art.img[n + '_' + p + '_m']; if (!a || !a.complete || !a.naturalWidth || !b || !b.complete) return false; } return true; },
-  has(clip, fem) { const { D } = this.data(fem); return !!(D && D.clips[clip]); },
+  SETS: ['bat3d', 'bat3df', 'bat3dv', 'bat3dvf'],
+  /* fem: her set; v: from the bowler's end (bat3dv, bat3dvf: the stick-style shots) rather than from behind */
+  data(fem, v) { const n = 'bat3d' + (v ? 'v' : '') + (fem ? 'f' : ''); return { D: window[n.toUpperCase()], n }; },
+  ok(fem, v) { const { D, n } = this.data(fem, v); if (!D) return false; for (let p = 0; p < D.pages; p++) { const a = Art.img[n + '_' + p], b = Art.img[n + '_' + p + '_m']; if (!a || !a.complete || !a.naturalWidth || !b || !b.complete) return false; } return true; },
+  has(clip, fem, v) { const { D } = this.data(fem, v); return !!(D && D.clips[clip]); },
   LOOPS: { stance: 1, wait: 1, ready: 1 },
   /* the frame of a clip at time t: loops wrap, the rest hold their last frame */
   pick(D, clip, t) {
@@ -73,7 +74,7 @@ const Bat3D = {
   /* draw the batter at the game position (X, Y) of his feet. o: fem (her set), team, look, bat (blade colour), num, mirror (left-hander),
      alpha. Sets Puppet.tip / Puppet.grip (the bat's toe and bottom hand) as the puppet does. */
   draw(clip, t, X, Y, o) {
-    const S = this.data(o.fem), D = S.D, f = this.pick(D, clip, t), k = 1 / D.scale, dx = X - D.x0, dy = Y - D.y0;
+    const S = this.data(o.fem, o.v), D = S.D, f = this.pick(D, clip, t), k = 1 / D.scale, dx = X - D.x0, dy = Y - D.y0;
     const img = this.tinted(S, f, o), w = f[4] * k, h = f[5] * k;
     const at = (px, py) => o.mirror ? [720 - px + (X - (720 - D.x0)), py + dy] : [px + dx, py + dy];
     ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;

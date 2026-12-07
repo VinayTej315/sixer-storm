@@ -21,9 +21,22 @@ PLAN = {'stance': [0], 'wait': [i * .2 for i in range(16)], 'ready': [i * .2 for
         'leave': [i / 15 for i in range(20)], 'duck': [0, .07, .14, .21, .28, .35], 'bowled': [i / 15 for i in range(11)]}
 SHOT_T = [i / 24 for i in range(13)] + [.6, .72, .85, .97, 1.1]          # 24 fps to the finish, then the settle
 for s in ('drive', 'loft', 'cover', 'flick', 'glance', 'cut', 'late', 'pull'): PLAN[s] = SHOT_T
+for s in ('flick', 'glance', 'pull', 'drive', 'loft', 'cover'): PLAN[s] = [i / 24 for i in range(13)] + [.6, .68, .76, .84, .92, 1.0, 1.08, 1.16, 1.24, 1.31, 1.38]   # the leg-side shots' longer settle, the bat lowered down the leg side
+PLAN['cut'] = [i / 24 for i in range(13)] + [.6, .68, .76, .84, .92, 1.0, 1.08, 1.16]   # the cut's settle down the off side
+for s in ('cele_six', 'cele_four'): PLAN[s] = [i / 12 for i in range(25)]    # celebrations between balls: 12 fps is plenty
+CAM1 = bool(os.environ.get('CAM1'))                 # CAM1=1: from the bowler's end (render.js P cam 1), the stick-style set
+FEET = (262, 932)                                   # where his feet are on the game screen (the pack's anchor)
+if CAM1:
+    SCALE = 2.0; REGION = (260, 420, 580, 780); FEET = (415.6, 709.9)
+    for s in ('drive', 'loft', 'cover', 'flick', 'pull'): PLAN[s] = [i / 30 for i in range(20)]      # one steady 30 fps swing to the stance
+    for s in ('glance', 'cut', 'late'): PLAN[s] = [i / 30 for i in range(19)]
+    PLAN['backlift'] = [i / 30 for i in range(10)]; PLAN['leave'] = [i / 20 for i in range(20)]
 
-bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')
-sc = bpy.context.scene; T = json.loads(sc['clips']); cam = sc.camera; O = bpy.data.objects
+bpy.ops.wm.open_mainfile(filepath=os.environ.get('BLEND') or r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')   # BLEND=<file> bakes a trial
+sc = bpy.context.scene; T = json.loads(sc['clips']); O = bpy.data.objects
+if CAM1:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'build', 'stick')); import cam1; cam1.setup(sc)
+cam = sc.camera
 BATL = float(sc.get('bat_len', .425)); GRIP = float(sc.get('grip', [0, .09])[1])      # v3: the blueprint bat (tools/blender/batter3d_v3_build.py)
 prefs = bpy.context.preferences.addons['cycles'].preferences
 for t in ('OPTIX', 'CUDA'):
@@ -63,7 +76,7 @@ def screen(p):
 
 
 os.makedirs(out, exist_ok=True)
-meta = {'scale': SCALE, 'region': REGION, 'clips': {}}
+meta = {'scale': SCALE, 'region': REGION, 'feet': FEET, 'clips': {}}
 jobs = []
 for c, ts in PLAN.items():
     if only and c not in only: continue

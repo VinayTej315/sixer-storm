@@ -1,5 +1,6 @@
 'use strict';
 const RUN_T = 2;                                 // hit-clock seconds per run
+const VIEW_T = .5;                               // seconds the move between the field camera and the overhead view takes
 /* ---------- the storm ----------
    The storm bar is the batter's one power mechanic (there is no separate loft). Batting: perfect and good timing, and
    boundaries, charge it. When it is full a STORM OVER starts with the next ball: lightning strikes the bat and for six
@@ -115,8 +116,8 @@ class Match {
   get d() { return this.cfg.mode === 'smash' ? Math.min(2, Math.floor(this.balls / 6) * .22) : this.cfg.d; }
   /* who is batting and who is fielding. A batting match: you bat, the rivals field. BowlMatch flips these. */
   get bowling() { return false; }
-  get cam() { return 0; }                       // field camera (see P in render.js): always behind the batsman
-  get canView() { return false; }
+  get cam() { return (this.cfg.view || Save.d.cview) === 'batter' ? 0 : 1; }   // field camera (see P in render.js): from the bowler's end, unless you switch to behind the batsman
+  get canView() { return true; }
   get humanBat() { return !this.bowling; }      // is a player batting? (loft bar and the RUN button are theirs)
   get stormOn() { return true; }                 // the storm bar
   stormLine() { return 'NEXT 6 BALLS  \u00b7  PERFECT = SIX  \u00b7  GOOD = FOUR'; }
@@ -139,11 +140,11 @@ class Match {
   /* an emote in progress: { c: clip, t: time into it, k: 0..1 how far he has turned to the camera } */
   emoteNow(who) {
     const e = this.emos && this.emos[who]; if (!e) return null;
-    const t = G.t - e.at, ph = this.ph;
-    if (t < 0 || t > 2 || ph === 'runup' || ph === 'flight' || ph === 'hit' || ph === 'end' || ph === 'intro' || (this.outB && ph === 'result')) return null;
-    return { c: e.c, t, k: E.io(clamp(Math.min(t, 2 - t) / .3, 0, 1)) };
+    const t = G.t - e.at, ph = this.ph, d = e.dur || 2;
+    if (t < 0 || t > d || ph === 'runup' || ph === 'flight' || ph === 'hit' || ph === 'end' || ph === 'intro' || (this.outB && ph === 'result')) return null;
+    return { c: e.c, t, k: E.io(clamp(Math.min(t, d - t) / .3, 0, 1)) };
   }
-  emote(who, c, delay) { this.emos = this.emos || {}; if (this.emoteNow(who)) return; this.emos[who] = { c, at: G.t + (delay || 0) }; }
+  emote(who, c, delay, dur) { this.emos = this.emos || {}; if (this.emoteNow(who)) return; this.emos[who] = { c, at: G.t + (delay || 0), dur }; }
   emoteOK() { const ph = this.ph; return this.view < .5 && !this.tutOpen && (ph === 'walk' || ph === 'aim' || (ph === 'result' && !this.outB)); }
   /* the emote button (and its menu): true when it took this tap */
   emoteInput() {
@@ -573,6 +574,8 @@ class Match {
     }
     if (this.storm && this.storm.n <= 0) { this.storm = null; this.toast('THE STORM PASSES', this.stormCoins ? '+' + this.stormCoins + ' STORM COINS' : '', '#7fd0ff', 2); this.stormCoins = 0; }
     else if (!this.storm && this.sm >= 1 && this.stormOn) { this.startStorm(); this.walkDur = Math.max(this.walkDur, 1.9); }
+    const lo = this.lastO;                                     // a boundary: as the camera comes back to him, he celebrates it (the 3D batter's own clips, from either end)
+    if (lo && (lo.six || lo.four) && !lo.wk && !fresh && !this.overDone) this.emote('batter', lo.six ? 'cele_six' : 'cele_four', .2, lo.six ? 1.75 : 1.5);
     const stk = this.bt[this.si]; if (this._stk && this._stk !== stk) this.stkAt = G.t; this._stk = stk;   // the strike has changed hands: say so
     this.lift = 0; this.sw = null;                             // back to the stance between balls
     this.hit = null; this.setPhase('walk');
@@ -610,7 +613,6 @@ class Match {
     this.smV += (this.sm - this.smV) * Math.min(1, dt * 5);
     if (this.hs > 0) { this.hs -= dt; return; }
     this.pt += dt; const ph = this.ph;
-    this.view += (this.viewT - this.view) * Math.min(1, dt * 10);
     if (this.sw) this.sw.t += dt; if (this.tfb) this.tfb.t += dt; if (this.stB) this.stB += dt; if (this.bn) this.bn.t += dt;
     if (this.impact) this.impact.t += dt; if (this.entT !== undefined) this.entT += dt;
     if (this.spd) this.spd.t += dt; if (this.pring) this.pring.t += dt;
@@ -683,12 +685,11 @@ class Match {
         if (inBox(Input.press, 668, 50, 90, 90)) { this.paused = true; G.focus = 0; Sfx.click(); Input.swipe = null; Input.press = null; Input.tap = null; }
         else if (!this.emoteInput()) this.input(LB);
       }
-      const ts = this.timeScale(); this.update(dt * ts); this.fx(dt * ts);
+      const ts = this.timeScale(); this.stepView(dt); this.update(dt * ts); this.fx(dt * ts);
     }
     ctx.save();
     if (this.shake > .4) ctx.translate(rand(-1, 1) * this.shake, rand(-1, 1) * this.shake);
-    if (this.view < .98) this.drawPersp();
-    if (this.view > .02) { ctx.globalAlpha = this.view; this.drawTop(); ctx.globalAlpha = 1; }
+    this.drawViews();
     for (const p of this.parts) {
       ctx.globalAlpha = clamp(p.life * 3, 0, 1); ctx.fillStyle = p.c;
       if (p.cf) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ro + p.life * 7); ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * .66); ctx.restore(); }
@@ -833,7 +834,7 @@ class Match {
 
     items.push([P.dep(0) - .02, () => drawStumps(0, this.stB)]);
     if (cam) items.push([P.dep(20.12), () => drawStumps(20.12, 0)]);
-    items.push([P.dep(1), () => {
+    items.push([P.dep(cam ? 1 : BAT_Z), () => {
       Puppet.tip = Puppet.grip = null; drawBatterRig(this); this._tip = Puppet.tip; const gr = this._grip = Puppet.grip;
       if (this.storm && this.storm.k === 'bat' && this._tip && gr) {          // the charged bat: blue fire along the blade, sparks at the toe
         const tp = this._tip; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
@@ -873,6 +874,33 @@ class Match {
     const s = this.slowmo; if (!s) return 1; const e = G.t - s.at;
     if (e > 2) { this.slowmo = null; return 1; }
     return e < .12 ? 1 : e < 1.35 ? .3 : lerp(.3, 1, (e - 1.35) / .65);
+  }
+  /* The cut between the field camera and the overhead view is a camera move, not a fade: the field view pushes in on the
+     bat and lifts away, and at the top of the move (under a flash) the overhead view takes over, starting close in on the
+     striker and pulling back to the whole ground. Going back for the next ball runs the same move in reverse. vp is the
+     move's progress, on the real clock (a slow-motion moment doesn't drag it out); view, which the rest of the scene
+     reads, is how much of the overhead view shows, and only crosses over in the middle of the move. */
+  stepView(dt) {
+    const vp = this.vp || 0, to = this.viewT ? 1 : 0;
+    this.vp = to ? Math.min(1, vp + dt / VIEW_T) : Math.max(0, vp - dt / VIEW_T);
+    this.view = E.io(clamp((this.vp - .42) / .2, 0, 1));
+  }
+  drawViews() {
+    const vp = this.vp || 0, H = G.H;
+    if (this.view < .98) {
+      const k = E.in(clamp(vp / .62, 0, 1)), px = P.x(0, .6), py = P.y(.8, .6);       // push in on the bat, lifting toward the sky
+      if (k > .001) { ctx.save(); ctx.translate(px, py - k * 120); ctx.scale(1 + k * .9, 1 + k * .9); ctx.translate(-px, -py); }
+      this.drawPersp();
+      if (k > .001) ctx.restore();
+    }
+    if (this.view > .02) {
+      const k = 1 - E.out(clamp((vp - .42) / .58, 0, 1)), sx = TD.x(0), sy = TD.y(0);  // drop in close over the striker, then pull back
+      ctx.save(); ctx.globalAlpha = this.view;
+      if (k > .001) { ctx.translate(sx, sy + k * 90); ctx.scale(1 + k * 1.4, 1 + k * 1.4); ctx.translate(-sx, -sy); }
+      this.drawTop(); ctx.restore(); ctx.globalAlpha = 1;
+    }
+    const f = 1 - Math.abs(vp - .52) / .14;                                                 // the flash that covers the change of camera
+    if (f > 0) { ctx.save(); ctx.globalAlpha = f * f * .55; ctx.fillStyle = '#eaf4ff'; ctx.fillRect(0, 0, 720, H); ctx.restore(); }
   }
   /* ball-cam: on a six the top-down view zooms in and follows the ball over the rope and into the stands */
   ballCam() {

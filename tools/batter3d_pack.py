@@ -77,7 +77,7 @@ for it in items:
     cl = clips.setdefault(it['c'], {'dur': meta['clips'][it['c']]['dur'], 'f': [None] * len(meta['clips'][it['c']]['frames'])})
     w, h = it['img'].size
     cl['f'][it['i']] = [it['f']['t'], it['p'], it['x'], it['y'], w, h, it['ox'], it['oy'], it['f']['tip'][0], it['f']['tip'][1], it['f']['grip'][0], it['f']['grip'][1]] + ([v for q in it['f']['plate'] for v in q] if 'plate' in it['f'] else [])
-data = {'scale': SC, 'pages': n, 'x0': 262, 'y0': 932, 'clips': clips}
+data = {'scale': SC, 'pages': n, 'x0': meta.get('feet', (262, 932))[0], 'y0': meta.get('feet', (262, 932))[1], 'clips': clips}
 open(os.path.join(OUT, NAME + '.js'), 'w').write('/* the 3D batter (tools/batter3d_pack.py): per clip, frames [t, page, x, y, w, h, screen x, screen y, tip x, tip y, grip x, grip y, then the number plate corners on screen: bottom-left, bottom-right, top-left, top-right] */\nwindow.' + NAME.upper() + ' = ' + json.dumps(data, separators=(',', ':')) + ';\n')
 tot = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.startswith(NAME + '_') or f == NAME + '.js')
 print(len(items), 'frames,', n, 'pages,', round(tot / 1e6, 2), 'MB')

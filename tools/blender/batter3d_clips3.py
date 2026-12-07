@@ -17,7 +17,7 @@ from mathutils import Vector, Matrix, Quaternion
 
 FPS = 48
 if bpy.app.background:
-    bpy.ops.wm.open_mainfile(filepath=r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')
+    import os; bpy.ops.wm.open_mainfile(filepath=os.environ.get('BLEND') or r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')
 O = bpy.data.objects; sc = bpy.context.scene; rig = O['hero_rig']; bat = O['bat']; PB = rig.pose.bones
 BATL = float(sc.get('bat_len', .464)); GT, GB = sc.get('grip', [.03, .092])
 CTL = ['ik_foot_r', 'ik_foot_l', 'pole_knee_r', 'pole_knee_l', 'pole_elbow_r', 'pole_elbow_l']
@@ -55,6 +55,9 @@ def apply(P):
     if y.length < 1e-4: y = Vector((0, 0, 1)) - z * z.z
     y.normalize(); x = y.cross(z)
     M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = top; bat.matrix_basis = M
+    # the bottom hand may let go after contact (free_r 0..1): it eases from its spot on the handle to hand_r (his frame)
+    w = P.get('free_r', (0, 0))[0]; w = max(0, min(1, w)); w = w * w * (3 - 2 * w); grip = Vector((0, 0, -.104))
+    O['ik_hand_r'].location = M.inverted() @ (M @ grip).lerp(Vector(P.get('hand_r', (0, 0, 0))), w) if w > 1e-4 else grip
 
 
 # ---------------------------------------------------------------- stand-in shapes
@@ -212,6 +215,7 @@ def reach(P):
     top, d = Vector(P['bat_top']), Vector(P['bat_dir'])
     worst = 0; yaw = 0
     for s, g in (('l', GT), ('r', GB)):
+        if s == 'r' and P.get('free_r', (0, 0))[0] > .5: continue      # that hand has let go of the bat
         sh = PB['uarm_' + s].head; grip = top + d * g; v = grip - sh; over = v.length - REACH[s]
         if over > 0:
             top -= v.normalized() * over * .7; worst = max(worst, over)
@@ -246,7 +250,7 @@ def solve(P, iters=16):
 STANCE = dict(rot={'hips': (-8, 8, 0), 'chest': (-9, 4, 0), 'head': (4, 64, 0)}, loc={'hips': (0, -.03, -.015)},
               ik_foot_l=(-.135, -.01, .053), ik_foot_r=(.115, .0, .053), ik_foot_l_rot=(0, 0, 10), ik_foot_r_rot=(0, 0, -6),
               pole_knee_l=(-.45, .45, .25), pole_knee_r=(.45, .45, .25), pole_elbow_l=(-.55, .2, .25), pole_elbow_r=(.5, .2, .2),
-              bat_top=(-.03, .2, .465), bat_dir=(.16, .1, -1), bat_back=(1, 0, 0))   # the blade between his pads and the stumps, where the camera sees it
+              bat_top=(-.03, .2, .465), bat_dir=(.16, .1, -1), bat_back=(1, 0, 0), free_r=(0, 0), hand_r=(.0, .2, .4))   # the blade between his pads and the stumps, where the camera sees it
 WAIT = mk(STANCE, rot={'hips': (-5, 12, 0), 'chest': (-6, 8, 0), 'head': (2, 46, 0)}, loc={'hips': (0, -.015, -.008)},
           ik_foot_l=(-.12, -.01, .053), ik_foot_r=(.105, .0, .053), bat_top=(-.03, .2, .47), bat_dir=(.1, .1, -1))
 READY = mk(STANCE, rot={'hips': (-10, 6, 0), 'chest': (-11, 2, 0), 'head': (8, 66, 0)}, loc={'hips': (0, -.04, -.02)},
@@ -258,7 +262,7 @@ LIFT = mk(STANCE, rot={'hips': (-7, 6, 0), 'chest': (-8, 2, 0), 'head': (8, 66, 
 ADMIRE = mk(WAIT, rot={'hips': (-4, 22, 0), 'chest': (-5, 26, 0), 'head': (0, 38, 0)}, bat_top=(-.04, .19, .47), bat_dir=(.06, .1, -1))
 
 
-def shot(d, contact_top, contact_dir, front=None, back=None, body=None, finish=None, horiz=False):
+def shot(d, contact_top, contact_dir, front=None, back=None, body=None, finish=None, horiz=False, swing=None):
     """A shot along d. contact: the handle top and the bat's direction at the hit. finish: (handle top, direction)."""
     d = Vector(d).normalized(); flat = Vector((d.x, d.y, 0)).normalized()
     body = body or {}
@@ -272,7 +276,7 @@ def shot(d, contact_top, contact_dir, front=None, back=None, body=None, finish=N
              ik_foot_l_rot=(0, 0, 20), ik_foot_r_rot=(10, 0, -5), **feet)
     top = Vector(contact_top)
     # the downswing: the bat comes down beside him, its face opening toward the line
-    swing = (-flat * (.6 if horiz else .35) + KEEP * .35 + UP * (.75 if horiz else .9)).normalized()
+    swing = Vector(swing).normalized() if swing else (-flat * (.6 if horiz else .35) + KEEP * .35 + UP * (.75 if horiz else .9)).normalized()
     mid = top.lerp(V(*LIFT['bat_top']), .5) + UP * .02
     DOWN = mk(HIT, rot={k: tuple(a * .55 + b * .45 for a, b in zip(v, LIFT['rot'][k])) for k, v in hit_rot.items()},
               loc={'hips': tuple(a * .55 + b * .45 for a, b in zip(hips_loc, LIFT['loc']['hips']))}, bat_top=tuple(mid), bat_dir=tuple(swing))
@@ -300,13 +304,197 @@ SHOTS = {
                   body={'hips': (-12, 30, 6), 'chest': (-16, 42, 8), 'head': (14, 34, 0)}, finish=((-.06, .1, .52), (-.2, -.5, .84))),
     'glance': shot((.6, -.8, 0), (-.06, .18, .40), (.0, -.05, -1), front=(-.18, .0, .053),
                    body={'hips': (-12, 20, 2), 'chest': (-16, 26, 4), 'head': (16, 30, 0)}, finish=((.0, .16, .45), (.55, -.35, -.75))),
-    'cut': shot(OFF, (.0, .21, .45), (-.2, .88, -.36), back=(.11, .09, .053), horiz=True,
-                body={'loc': (.02, -.04, -.01), 'hips': (-10, 2, -4), 'chest': (-12, -4, -6), 'head': (10, 40, 0)}, finish=((-.02, .2, .47), (-.6, .45, .66))),
-    'late': shot((.7, .7, 0), (.05, .20, .40), (.55, .5, -.66), back=(.12, .08, .053), horiz=True,
+    # the cut slices down across the screen to the off side: the blade square to the camera's line (along it, the body hid it)
+    # (and flat, at chest height off a short ball: any lower, the stumps drawn in front of him hide it)
+    'cut': shot(OFF, (.02, .2, .56), (.25, .97, 0), back=(.11, .09, .053), horiz=True, swing=(.2, .6, .8),
+                # the body turns through the cut: hips and shoulders open toward point, so the arms swing with the trunk, not alone
+                body={'loc': (.02, -.04, -.01), 'hips': (-10, -20, -4), 'chest': (-12, -22, -6), 'head': (10, 56, 0)}, finish=((-.02, .2, .47), (-.6, .45, .66))),
+    'late': shot((.7, .7, 0), (.05, .20, .40), (.55, .5, -.66), back=(.12, .08, .053), horiz=True, swing=(.35, .5, .8),
                  body={'loc': (.03, -.045, -.01), 'hips': (-12, -4, -4), 'chest': (-14, -10, -6), 'head': (14, 20, 0)}, finish=((.06, .2, .42), (.6, .45, -.66))),
     'pull': shot(LEG, (.0, .17, .47), (-.5, -.55, -.4), back=(.12, .05, .053), horiz=True,
                  body={'loc': (.02, -.04, -.005), 'hips': (-6, 38, 0), 'chest': (-8, 50, 0), 'head': (6, 30, 0)}, finish=((-.04, .08, .52), (.3, -.75, .6))),
 }
+
+# the leg-side shots finish with the bat up over his front (leg-side) shoulder, and the relaxed pose holds it down by his
+# off-side foot. Blended straight across, the bat whipped round behind his back; moved with the arms alone, the bat and
+# gloves went through his body. So the body carries it: his chest and hips turn on round toward the leg side as the bat
+# comes down (the knees follow a little, the feet stay put), the hands stay out in front of the turned chest, the bat
+# comes down the leg side (LOWER, then hanging: DROP), and he turns back to the front as it crosses to rest.
+# (the turned poses from build/pose_search.py: stand-in contacts under 1 cm)
+def rotz(v, deg):
+    a = math.radians(deg); c, s = math.cos(a), math.sin(a); return (v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2])
+
+
+def leg_settle(keys, mid=False):
+    REL = keys[-1][1]
+    def turned(hy, cy, knee, top, d, back=(1, 0, .3)):
+        return mk(REL, rot={'hips': (-7, hy, 1), 'chest': (-7, cy, 1), 'head': (2, max(10, 60 - cy * .6), 0)},
+                  pole_knee_l=rotz(REL['pole_knee_l'], knee), pole_knee_r=rotz(REL['pole_knee_r'], knee),
+                  pole_elbow_l=rotz((-.5, .3, .3), cy - 26), pole_elbow_r=rotz((.4, .3, .25), cy - 26),
+                  bat_top=top, bat_dir=d, bat_back=back)
+    LOWER = turned(40, 58, 12, (-.203, .086, .451), (-.6, -.6, -.5))
+    DROP = turned(40, 58, 12, (-.208, .084, .442), (-.35, -.35, -.87))
+    ACROSS = turned(30, 40, 6, (-.12, .14, .46), (-.08, .2, -.97), back=(1, 0, 0))   # turning back: the bat swings in front of his pads, the toe off the ground
+    out = keys[:-1]
+    if mid:          # from a finish held high (the flick): the bat turns over to point down the leg side, the hands out at chest height, clear of his body
+        out.append((.8, turned(40, 56, 12, (-.232, .087, .452), (-.45, -.6, .65))))
+    return out + [(.9, LOWER), (1.06, DROP), (1.2, ACROSS), (1.38, REL)]
+
+
+# the drives finish high over the front shoulder too (as the flick): the same settle, turning on and down the leg side
+for _s in ('flick', 'pull', 'glance', 'drive', 'loft', 'cover'): SHOTS[_s] = leg_settle(SHOTS[_s], mid=_s in ('flick', 'drive', 'loft', 'cover'))
+
+
+def cut_settle(keys):
+    """the cut finishes open toward point, the bat high: his body turns back toward square as the bat comes down the off
+    side, out beside him where the camera sees it (build/pose_search_cut.py: stand-in contacts under 1 cm), then on to rest"""
+    REL = keys[-1][1]
+    DOWN = mk(REL, rot={'hips': (-7, 6, 1), 'chest': (-7, 8, 1), 'head': (2, 55, 0)},
+              pole_elbow_l=rotz((-.5, .3, .3), -2), pole_elbow_r=rotz((.5, .2, .2), -2),
+              bat_top=(-.019, .209, .448), bat_dir=(.2, .7, -.68), bat_back=(1, 0, .3))
+    return keys[:-1] + [(.92, DOWN), (1.16, REL)]
+
+
+SHOTS['cut'] = cut_settle(SHOTS['cut'])
+
+# ---------------------------------------------------------------- stick-style shots (the bowler-end camera)
+# One quick, full swing seen from the bowler's end: a high backlift (the bat up beside his helmet on the off side), the
+# bat whipped down to the ball (contact at 0.13 s, where the game expects it), the shoulders turning right through so the
+# arms swing out in front where the camera sees them, then straight back to the stance with no hold. In the high
+# finishes over the front shoulder the bottom hand lets go after contact and comes through in front of him: with both
+# hands on the bat there, his short arms can't get round his chest and the far one went through it. The low finishes
+# (cut, late cut, glance) keep both hands on. ('stick' on the command line; otherwise the behind-the-batter set.)
+def _look(cy, base=64):
+    return max(-12, min(80, base - cy * .85))
+
+
+def _pose(base, hips, chest, pitch=-9, head_pitch=6, **kw):
+    return mk(base, rot={'hips': (pitch + 1, hips, 0), 'chest': (pitch, chest, 0), 'head': (head_pitch, _look(chest - 4), 0)}, **kw)
+
+
+HIGH = _pose(READY, 2, -6, bat_top=(.04, .27, .65), bat_dir=(.2, .3, .93), bat_back=(0, 1, 0),
+             pole_elbow_l=(-.3, .35, .45), pole_elbow_r=(.55, .0, .4))
+EL_HIT = dict(pole_elbow_l=(-.35, .55, .35), pole_elbow_r=(.25, .55, .1))
+EL_F1 = dict(pole_elbow_l=(-.5, .5, .4), pole_elbow_r=(-.1, .6, .3))
+EL_FIN = dict(pole_elbow_l=(-.45, .2, .8), pole_elbow_r=(-.1, .3, .1))
+BACK = mk(READY, free_r=(.6, 0), hand_r=(-.1, .1, .38))          # the free hand coming back to the handle
+
+
+def DOWN_LINE(ff):                                               # the bat coming down the line from the backlift
+    return _pose(HIGH, 8, 6, -12, 10, bat_top=(-.04, .24, .52), bat_dir=(.45, .6, -.2), bat_back=(0, 1, 0),
+                 ik_foot_l=tuple(Vector(ff).lerp(Vector(STANCE['ik_foot_l']), .4) + Vector((0, 0, .017))), pole_elbow_l=(-.45, .4, .3), pole_elbow_r=(.4, .3, .1))
+
+
+DOWN_CUT = _pose(HIGH, -4, -8, -10, 8, bat_top=(.0, .25, .62), bat_dir=(.1, .6, .79), bat_back=(0, 0, 1), pole_elbow_l=(-.4, .4, .4), pole_elbow_r=(.45, .2, .35))
+
+
+def over_shoulder(DOWN, HIT, F1, hips, chest, top, d, hand, knee=40):
+    """the high finish: chest turned right round, the bat over the front shoulder in the top hand, the bottom hand free in front"""
+    FIN = _pose(HIT, hips, chest, -6, 0, ik_foot_r_rot=(30, 0, -20), pole_knee_r=rotz(STANCE['pole_knee_r'], knee),
+                bat_top=top, bat_dir=d, bat_back=(1, 0, 0), free_r=(1, 0), hand_r=hand, **EL_FIN)
+    FIN2 = mk(FIN, bat_top=tuple(Vector(top) - Vector((0, 0, .01))), bat_dir=tuple(Vector(d) + Vector((.03, .02, 0))), hand_r=tuple(Vector(hand) + Vector((.02, -.01, -.02))))
+    return [(0, HIGH), (.07, DOWN), (.13, HIT), (.19, F1), (.29, FIN), (.42, FIN2), (.62, BACK), (.8, READY)]
+
+
+def low_finish(DOWN, HIT, F1, FIN, back=None):
+    BACK_LOW = back or mk(READY, bat_top=tuple(Vector(READY['bat_top']).lerp(Vector(FIN['bat_top']), .4)), bat_dir=tuple(Vector(READY['bat_dir']).lerp(Vector(FIN['bat_dir']), .4)))   # the blade kept down on the way back (it flipped up past his head)
+    return [(0, HIGH), (.07, DOWN), (.13, HIT), (.19, F1), (.3, FIN), (.45, mk(FIN, bat_top=tuple(Vector(FIN['bat_top']) + Vector((0, 0, .01))))), (.6, BACK_LOW), (.75, READY)]
+
+
+def stick_shots():
+    S = {}
+    # straight drive: front foot down the pitch, bat down the line past the front pad, through and over the shoulder
+    FF = (-.34, .04, .053)
+    HIT = _pose(READY, 16, 22, -16, 18, loc={'hips': (-.05, -.04, -.02)}, ik_foot_l=FF, ik_foot_l_rot=(0, 0, 20),
+                bat_top=(-.15, .2, .42), bat_dir=(-.12, .06, -1), bat_back=(1, 0, 0), **EL_HIT)
+    F1 = _pose(HIT, 30, 46, -12, 10, bat_top=(-.24, .17, .5), bat_dir=(-.85, .0, .52), bat_back=(0, 1, 0), free_r=(.45, 0), hand_r=(-.24, .14, .44), **EL_F1)
+    S['drive'] = over_shoulder(DOWN_LINE(FF), HIT, F1, 48, 82, (-.05, -.13, .72), (.07, -.57, .8), (-.2, -.02, .36))
+    # lofted drive: under it a little, the bat swung higher and the finish up over the head
+    HIT = _pose(READY, 16, 24, -14, 16, loc={'hips': (-.05, -.04, -.02)}, ik_foot_l=FF, ik_foot_l_rot=(0, 0, 20),
+                bat_top=(-.15, .2, .45), bat_dir=(-.3, .08, -1), bat_back=(1, 0, 0), **EL_HIT)
+    F1 = _pose(HIT, 32, 50, -10, 6, bat_top=(-.22, .15, .55), bat_dir=(-.7, .0, .72), bat_back=(0, 1, 0), free_r=(.45, 0), hand_r=(-.24, .14, .46), **EL_F1)
+    S['loft'] = over_shoulder(DOWN_LINE(FF), HIT, F1, 50, 86, (-.05, -.12, .76), (.0, -.45, .9), (-.2, -.02, .4))
+    # cover drive: front foot toward cover, through the off side and up over the shoulder
+    FFc = (-.29, .12, .053)
+    HIT = _pose(READY, 10, 16, -16, 18, loc={'hips': (-.05, -.03, -.02)}, ik_foot_l=FFc, ik_foot_l_rot=(0, 0, 30),
+                bat_top=(-.1, .22, .42), bat_dir=(-.12, .14, -1), bat_back=(.7, -.7, 0), **EL_HIT)
+    F1 = _pose(HIT, 26, 42, -12, 10, bat_top=(-.2, .24, .5), bat_dir=(-.55, .6, .55), bat_back=(0, 1, 0), free_r=(.45, 0), hand_r=(-.2, .22, .44), **EL_F1)
+    S['cover'] = over_shoulder(DOWN_LINE(FFc), HIT, F1, 44, 76, (-.05, -.12, .72), (.07, -.55, .82), (-.2, .0, .36))
+    # flick: wrists rolled through to the leg side, the body turning on round
+    FFf = (-.3, -.03, .053)
+    HIT = _pose(READY, 20, 30, -14, 14, loc={'hips': (-.05, -.04, -.02)}, ik_foot_l=FFf, ik_foot_l_rot=(0, 0, 10),
+                bat_top=(-.14, .17, .42), bat_dir=(-.1, -.05, -1), bat_back=(.6, .8, 0), **EL_HIT)
+    F1 = _pose(HIT, 40, 62, -10, 8, bat_top=(-.12, .06, .5), bat_dir=(-.35, -.85, .35), bat_back=(0, 0, 1), free_r=(.45, 0), hand_r=(-.16, .08, .44), **EL_F1)
+    S['flick'] = over_shoulder(DOWN_LINE(FFf), HIT, F1, 55, 88, (-.04, -.13, .68), (.05, -.6, .78), (-.18, -.05, .36))
+    # pull: back and across, the bat swung flat round to the leg side and over the shoulder
+    BF = (.2, .12, .053); FFo = (-.2, -.1, .053)
+    DOWN = _pose(HIGH, 12, 12, -10, 8, ik_foot_r=BF, ik_foot_l=(-.15, -.03, .07),
+                 bat_top=(.0, .24, .58), bat_dir=(.55, .65, .5), bat_back=(0, 0, 1), pole_elbow_l=(-.4, .4, .35), pole_elbow_r=(.45, .25, .3))
+    HIT = _pose(READY, 34, 46, -6, 6, loc={'hips': (.02, -.03, -.005)}, ik_foot_r=BF, ik_foot_l=FFo, ik_foot_l_rot=(0, 0, -10),
+                bat_top=(-.02, .2, .53), bat_dir=(-.55, -.8, .05), bat_back=(0, 0, 1), pole_elbow_l=(-.45, .5, .3), pole_elbow_r=(.2, .6, .2))
+    F1 = _pose(HIT, 50, 74, -4, 2, bat_top=(.02, .06, .58), bat_dir=(.15, -.98, .12), bat_back=(0, 0, 1), free_r=(.45, 0), hand_r=(-.08, .1, .5),
+               pole_elbow_l=(-.5, .2, .45), pole_elbow_r=(-.1, .6, .4))
+    S['pull'] = over_shoulder(DOWN, HIT, F1, 62, 96, (.0, -.15, .64), (-.06, -.85, .45), (-.18, -.06, .36), knee=45)
+    # glance: angled off the pads down to fine leg, a short low finish
+    FFg = (-.25, -.01, .053)
+    HIT = _pose(READY, 14, 20, -14, 16, loc={'hips': (-.04, -.04, -.02)}, ik_foot_l=FFg, ik_foot_l_rot=(0, 0, 10),
+                bat_top=(-.12, .16, .40), bat_dir=(-.05, -.15, -1), bat_back=(.6, .8, 0), **EL_HIT)
+    # the hands stay out in front of him (toward the camera) and the blade angles down the leg side: with the hands back
+    # by his hip the bat came out from behind his body, as if through it
+    F1 = _pose(HIT, 20, 30, -12, 14, bat_top=(-.13, .12, .42), bat_dir=(.1, -.5, -.86), bat_back=(.3, .9, 0), **EL_HIT)
+    FIN = _pose(HIT, 24, 34, -10, 12, bat_top=(-.13, .08, .44), bat_dir=(.08, -.4, -.91), bat_back=(.3, .9, 0), **EL_HIT)
+    S['glance'] = low_finish(DOWN_LINE(FFg), HIT, F1, FIN, back=mk(READY, bat_top=(-.1, .16, .42), bat_dir=(-.3, .05, -.95), bat_back=(1, 0, 0)))   # back round in front of his pads (behind them it was pushed up over his head)
+    # cut: back foot across, the bat slashed down from high and square to point, finishing down the off side
+    BFc = (.18, .12, .053)
+    EL_C = dict(pole_elbow_l=(-.45, .5, .4), pole_elbow_r=(.3, .5, .3))
+    HIT = _pose(READY, -14, -20, -10, 10, loc={'hips': (.02, -.04, -.01)}, ik_foot_r=BFc, bat_top=(.02, .2, .56), bat_dir=(.25, .97, 0), bat_back=(0, 0, 1), **EL_C)
+    F1 = _pose(HIT, -18, -26, -12, 12, bat_top=(.04, .24, .5), bat_dir=(.4, .7, -.6), bat_back=(0, 0, 1), **EL_C)
+    FIN = _pose(HIT, -16, -24, -14, 14, bat_top=(.05, .24, .45), bat_dir=(.45, .55, -.7), bat_back=(0, 0, 1), **EL_C)
+    S['cut'] = low_finish(DOWN_CUT, HIT, F1, FIN)
+    # late cut: back foot, the bat opened late down to third man
+    BFl = (.19, .1, .053)
+    HIT = _pose(READY, -4, -10, -12, 14, loc={'hips': (.03, -.045, -.01)}, ik_foot_r=BFl, bat_top=(.05, .2, .4), bat_dir=(.55, .5, -.66), bat_back=(-.7, -.7, 0), **EL_C)
+    F1 = _pose(HIT, -6, -14, -14, 16, bat_top=(.07, .2, .4), bat_dir=(.7, .4, -.6), bat_back=(-.7, -.7, 0), **EL_C)
+    FIN = _pose(HIT, -6, -14, -14, 16, bat_top=(.08, .2, .41), bat_dir=(.72, .38, -.58), bat_back=(-.7, -.7, 0), **EL_C)
+    S['late'] = low_finish(DOWN_CUT, HIT, F1, FIN)
+    return tune(S)
+
+
+LOW = ('glance', 'cut', 'late')
+def tune(S):
+    """2026-12-04 pass: snappier after contact (contact stays at 0.13 s), the hands and elbows further out from his chest
+    (the forearms were pressed into it), the high finishes higher with more turn, the weight into the longer stride"""
+    for name, keys in S.items():
+        out = []
+        for j, (t, P) in enumerate(keys):
+            t2 = t if t <= .13 else .13 + (t - .13) * .78
+            if 2 <= j <= 5:
+                P = copy.deepcopy(P)
+                top = Vector(P['bat_top']); r = Vector((top.x + .03, top.y + .03, 0))
+                if r.length > 1e-6: top += r.normalized() * (.035 if j < 4 else .045)
+                if j >= 4 and name not in LOW: top.z += .04
+                P['bat_top'] = tuple(top)
+                if P.get('free_r', (0, 0))[0] > 0:
+                    h = Vector(P['hand_r']); rr = Vector((h.x + .03, h.y + .03, 0))
+                    if rr.length > 1e-6: h += rr.normalized() * .06
+                    P['hand_r'] = tuple(h)
+                for sd in 'lr':
+                    k = 'pole_elbow_' + sd; pe = P[k]; P[k] = (pe[0] * 1.25, pe[1] * 1.25, pe[2])
+                hl = list(P.get('loc', {}).get('hips', (0, 0, 0))); hl[0] += .025 if name in ('pull', 'cut', 'late') else -.025
+                P['loc'] = dict(P.get('loc', {}), hips=tuple(hl))
+                if j >= 4 and name not in LOW:
+                    c = P['rot']['chest']; P['rot'] = dict(P['rot'], chest=(c[0], c[1] + 6, c[2]))
+            out.append((round(t2, 3), P))
+        S[name] = out
+    return S
+
+
+STICK = 'stick' in sys.argv
+if STICK:
+    LIFT = HIGH                                                  # the backlift (and the leave) start from the high backlift; every shot starts there
+    SHOTS = stick_shots()
+    for _s in 'lr': PAIRS.append(('uarm_' + _s, 'trunk', 'bat'))      # the upper arms kept out of his chest too (a far arm reaching across it went through)
+
 
 OTHERS = {
     'stance': [(0, STANCE), (1.6, STANCE)],
@@ -322,7 +510,18 @@ OTHERS = {
     'bowled': [(0, READY), (.3, mk(WAIT, rot={'hips': (-10, 12, 0), 'chest': (-16, 10, 0), 'head': (16, 48, 0)}, bat_top=(-.04, .21, .39), bat_dir=(.03, .15, -1))),
                (.7, mk(WAIT, rot={'hips': (-12, 12, 0), 'chest': (-19, 8, 0), 'head': (19, 44, 0)}, loc={'hips': (0, -.05, -.01)}, bat_top=(-.04, .21, .37), bat_dir=(.03, .17, -1)))],
 }
-ORDER = ['stance', 'wait', 'ready', 'backlift'] + list(SHOTS) + ['leave', 'duck', 'bowled']
+# celebrations, between balls (the game plays them as the camera comes back down behind him): he stands tall, the bat
+# up in both hands out over his off-side shoulder, where the camera sees it beside the helmet, and his head lifts to the crowd
+TALL = mk(WAIT, rot={'hips': (-2, 16, 0), 'chest': (2, 22, 0), 'head': (-14, 30, 0)}, loc={'hips': (0, -.005, 0)},
+          pole_elbow_l=(-.4, .35, .75), pole_elbow_r=(-.05, .55, .55))
+RAISE = mk(TALL, bat_top=(.0, .33, .66), bat_dir=(.12, .55, .83))                   # the bat aloft: blade to the sky, out past the helmet
+RAISE2 = mk(RAISE, bat_top=(.0, .34, .70), bat_dir=(.08, .45, .89), rot={'head': (-18, 22, 0)}, loc={'hips': (0, -.005, .012)})   # and up on his toes
+PUMP = mk(TALL, bat_top=(-.02, .32, .56), bat_dir=(.05, .78, .62), rot={'head': (-6, 40, 0)})   # the bat punched out and up to the off side
+PUMP2 = mk(PUMP, bat_top=(-.02, .34, .62), bat_dir=(.05, .62, .78), rot={'head': (-10, 32, 0)}, loc={'hips': (0, -.005, .008)})
+# (from and back to his ready stance, which the game shows between balls)
+OTHERS['cele_six'] = [(0, READY), (.28, RAISE), (.5, RAISE2), (.75, RAISE), (1.0, RAISE2), (1.35, RAISE), (1.7, READY), (2.0, READY)]
+OTHERS['cele_four'] = [(0, READY), (.22, PUMP), (.4, PUMP2), (.62, PUMP), (.82, PUMP2), (1.05, PUMP), (1.45, READY), (2.0, READY)]
+ORDER = ['stance', 'wait', 'ready', 'backlift'] + list(SHOTS) + ['leave', 'duck', 'bowled', 'cele_six', 'cele_four']
 ONLY = [a for a in sys.argv[1:] if a in ORDER]
 
 
@@ -381,8 +580,13 @@ def smooth(vals, r=3):
     return out
 
 
+LEAD = 2           # frames over which a shot's corrections fade in: it starts exactly on the backlift, where the hands are sound
+CARRY = {}         # 'lift': the backlift's own solved correction at its last frame, which every shot starts from
+
+
 def build_clip(keys):
     dur = keys[-1][0]; n = round(dur * FPS)
+    lead = keys[0][1] is LIFT and len(keys) > 2              # a shot (not the backlift itself): leave its first frame alone
     base = [sample(keys, i / FPS) for i in range(n + 1)]
     corr = [{} for _ in base]
     MOV = ('bat_top', 'bat_toe', 'ik_foot_l', 'ik_foot_r', 'pole_knee_l', 'pole_knee_r', 'pole_elbow_l', 'pole_elbow_r', 'chest')
@@ -407,6 +611,9 @@ def build_clip(keys):
         d['chest'] = Vector(P1['rot'].get('chest', (0, 0, 0))) - Vector(P0['rot'].get('chest', (0, 0, 0)))
         return d
 
+    if lead and 'lift' in CARRY:                                # start from the backlift as it was solved (bat clear of the grille), easing into this shot's own corrections
+        for i in range(min(LEAD, n + 1)):
+            corr[i] = {k: v * (1 - i / LEAD) for k, v in CARRY['lift'].items()}
     left = []
     for rnd in range(4):
         raw = []
@@ -415,7 +622,7 @@ def build_clip(keys):
             raw.append(measure(P0, P1))
         for k in MOV:
             sm = smooth([r[k] for r in raw])
-            for i in range(n + 1): corr[i][k] = corr[i].get(k, Vector((0, 0, 0))) + sm[i]
+            for i in range(n + 1): corr[i][k] = corr[i].get(k, Vector((0, 0, 0))) + sm[i] * (min(1, i / LEAD) if lead else 1)
         left = []
         for i in range(n + 1):
             P = with_corr(i); settle(P)
@@ -425,21 +632,32 @@ def build_clip(keys):
     frames = []; still = []
     for i in range(n + 1):
         P = with_corr(i)
-        if any(i == j for j, _ in left): P, h = solve(P, 24)              # the last stragglers, solved on their own
+        if any(i == j for j, _ in left) and not (lead and i < LEAD): P, h = solve(P, 24)   # the last stragglers, solved on their own
         settle(P); h = check(shapes())
         if h: still.append((i, [(a, b, round(d * 100, 1)) for a, b, _, d, _, _ in h][:3]))
         frames.append(P)
+    if keys[-1][1] is LIFT and not lead:                        # the backlift: every shot carries on from its solved last frame
+        CARRY['lift'] = measure(base[n], frames[n])
     return frames, dur, still
 
 
+APPEND = 'append' in sys.argv        # add the clips named (ONLY) after the ones already keyed, leaving those as they are
+
+
 def key_all():
-    for ob in [rig, bat] + [O[n] for n in CTL]: ob.animation_data_clear()
+    if APPEND:
+        table = json.loads(sc['clips']); f = max(v['f0'] + v['n'] for v in table.values()) + 10
+    else:
+        for ob in [rig, bat, O['ik_hand_r']] + [O[n] for n in CTL]: ob.animation_data_clear()
+        f = 0; table = {}
     bat.rotation_mode = 'QUATERNION'
-    f = 0; table = {}; report = {}
+    report = {}
     for name in ORDER:
         keys = SHOTS.get(name) or OTHERS[name]
         dur = keys[-1][0]; n = round(dur * FPS)
-        if ONLY and name not in ONLY: continue                  # a trial of a few clips (not saved over the full set)
+        if ONLY and name not in ONLY:                           # a trial of a few clips (not saved over the full set)
+            if name == 'backlift' and any(s in SHOTS for s in ONLY): build_clip(keys)    # still solved: the shots start from it
+            continue
         frames, dur, left = build_clip(keys); report[name] = left
         prev = None
         for i, P in enumerate(frames):
@@ -451,10 +669,11 @@ def key_all():
                 PB[b].keyframe_insert('location', frame=fr); PB[b].keyframe_insert('rotation_euler', frame=fr)
             bat.keyframe_insert('location', frame=fr); bat.keyframe_insert('rotation_quaternion', frame=fr)
             for c in CTL: O[c].keyframe_insert('location', frame=fr); O[c].keyframe_insert('rotation_euler', frame=fr)
+            O['ik_hand_r'].keyframe_insert('location', frame=fr)
         table[name] = dict(f0=f, n=n + 1, dur=dur, fps=FPS)
         print('%-9s %3d frames, %s' % (name, n + 1, 'all clear' if not left else '%d frames not clear: %s' % (len(left), left[:4])))
         f += n + 1 + 10
-    for ob in [rig, bat] + [O[c] for c in CTL]:
+    for ob in [rig, bat, O['ik_hand_r']] + [O[c] for c in CTL]:
         ad = ob.animation_data
         if not ad or not ad.action: continue
         try: fcs = ad.action.layers[0].strips[0].channelbags[0].fcurves
@@ -467,6 +686,10 @@ def key_all():
 
 TABLE, REPORT = key_all()
 print('clips', TABLE)
-if 'save' in sys.argv or not bpy.app.background:
+SAVEAS = next((a[7:] for a in sys.argv if a.startswith('saveas=')), None)
+if SAVEAS:                                                    # a trial kept apart from the real file, for views
+    bpy.ops.wm.save_as_mainfile(filepath=SAVEAS, copy=True)
+    print('saved as', SAVEAS)
+elif 'save' in sys.argv or not bpy.app.background:
     bpy.ops.wm.save_mainfile()
     print('saved')
