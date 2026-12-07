@@ -59,6 +59,7 @@ class BowlMatch extends Match {
   /* Two cameras: behind the batsman to choose the ball and aim it; then, as the bowler runs in, the view cuts to behind
      the bowler and follows the delivery down the pitch (the world is turned round: see P in render.js). */
   get cam() { return this._cam ? 1 : 0; }
+  get canView() { return true; }
   get bowlCam() { return true; }
   setCam(c) {
     c = c ? 1 : 0; if (this.cam === c || !this._bgs) return;

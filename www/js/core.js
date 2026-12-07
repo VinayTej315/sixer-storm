@@ -84,6 +84,8 @@ const Sfx = {
       /* music: its own gain (mg), tuned notes through a soft low-pass (mf) */
       this.mg = ac.createGain(); this.mg.gain.value = 0; this.mg.connect(this.out);
       this.mf = ac.createBiquadFilter(); this.mf.type = 'lowpass'; this.mf.frequency.value = 2600; this.mf.connect(this.mg);
+      /* the celebrations' warm pad: soft notes through a gentle low-pass (sf), a little slow tremolo on top */
+      this.sf = ac.createBiquadFilter(); this.sf.type = 'lowpass'; this.sf.frequency.value = 1500; this.sf.Q.value = .4; this.sf.connect(this.out);
       setInterval(() => this.crowdTick(), 260);
       this.crowd(this.base); if (this.mmode) this.music(this.mmode);
     } catch (e) { this.ac = null; }
@@ -97,6 +99,21 @@ const Sfx = {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.v || .2, t + (o.a || .005));
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     os.connect(g); g.connect(this.out); os.start(t); os.stop(t + d + .05);
+  },
+  /* a soft note for the celebrations: slow in, a long gentle fade, through the warm filter */
+  soft(f, d, o = {}) {
+    if (!this.ac) return; const ac = this.ac, t = ac.currentTime + (o.at || 0);
+    const os = ac.createOscillator(), g = ac.createGain(); os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); os.detune.value = o.det || 0;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.v || .05, t + (o.a || .25)); g.gain.setTargetAtTime(0.0001, t + (o.a || .25), d / 4);
+    os.connect(g); g.connect(this.sf); os.start(t); os.stop(t + d + .3);
+  },
+  /* the cool celebration: a warm major-ninth chord swelling under the crowd, and a few slow bell notes rising over it
+     (in place of the bright square-wave fanfare and the whistles, 2026-12-08) */
+  chill(level = 1, bells = 3) {
+    if (!this.ac) return; const v = .045 * level, root = [146.83, 130.81, 164.81][(this.chi = ((this.chi || 0) + 1) % 3)];   // D, C or E: not the same chord every time
+    [1, 1.26, 1.5, 1.888, 2.245].forEach((k, i) => { this.soft(root * k, 2.6 + level, { v: v * (i ? .8 : 1), a: .35 + i * .04 }); this.soft(root * k, 2.6 + level, { v: v * .4, a: .4, det: 7 }); });
+    this.soft(root / 2, 2.4 + level, { v: v * 1.2, a: .3, type: 'triangle' });
+    [3, 3.78, 4.49, 6].slice(0, bells).forEach((k, i) => this.soft(root * k, 1.4, { v: .022 * level, a: .02, at: .3 + i * .22 }));
   },
   noise(d, o = {}) {
     if (!this.ac) return; const ac = this.ac, t = ac.currentTime + (o.at || 0);
@@ -113,9 +130,11 @@ const Sfx = {
   },
   cheer(v = .5, d = 2.2) {
     if (!this.ac) return; const t = this.ac.currentTime, g = this.cg.gain, f = this.cf.frequency;
-    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + .18); g.linearRampToValueAtTime(this.base, t + d);
-    f.cancelScheduledValues(t); f.setValueAtTime(2200, t); f.linearRampToValueAtTime(5200, t + .25); f.linearRampToValueAtTime(1700, t + d);
-    if (v > .35) { this.claps(10, .05, .35); if (v > .55) { this.whistle2(.25); this.whistle2(.9); } }                      // a real cheer has hands and whistles in it
+    // a warm roar, not a hiss: it swells in, the crowd's filter opened only a little, warm applause under it and the
+    // celebration chord on a big moment (no shrill whistles)
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v * .85, t + .4); g.linearRampToValueAtTime(this.base, t + d + .4);
+    f.cancelScheduledValues(t); f.setValueAtTime(1700, t); f.linearRampToValueAtTime(2700, t + .45); f.linearRampToValueAtTime(1600, t + d);
+    if (v > .35) { this.claps(14, .03, .3); this.chill(v > .55 ? 1 : .7, v > .55 ? 4 : 2); }
   },
   groan() {
     if (!this.ac) return; const t = this.ac.currentTime, g = this.cg.gain, f = this.cf.frequency;
@@ -133,10 +152,10 @@ const Sfx = {
   stumps() { for (let i = 0; i < 4; i++) this.tone(rand(500, 950), .09, { type: 'square', v: .12, at: i * .035, to: 300 }); this.noise(.15, { f: 1800, v: .3 }); },
   coin() { this.tone(1250, .08, { type: 'square', v: .06 }); this.tone(1700, .14, { type: 'square', v: .06, at: .07 }); },
   star() { this.tone(900, .25, { type: 'triangle', v: .2, to: 1800 }); },
-  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, .32, { type: 'triangle', v: .22, at: i * .11 })); },
+  win() { [261.6, 329.6, 392, 493.9, 587.3].forEach((f, i) => this.soft(f, 2.2, { v: .06, a: .05, at: i * .16 })); this.chill(1, 0); },
   lose() { [392, 330, 262, 196].forEach((f, i) => this.tone(f, .4, { type: 'triangle', v: .2, at: i * .16 })); },
   tick() { this.tone(1000, .04, { type: 'square', v: .05 }); },
-  whistle() { this.noise(.5, { f: 1700, fto: 5200, q: 9, v: .05, a: .2 }); },                   // firework rocket climbing
+  whistle() { this.noise(.5, { f: 900, fto: 2200, q: 3, v: .025, a: .2 }); },                    // firework rocket climbing (a soft whoosh)
   /* ---- the crowd's own noises ---- */
   claps(n, v = .05, at = 0) { for (let i = 0; i < n; i++) { at += .07 + Math.random() * .08; this.noise(.03, { f: 1300 + Math.random() * 1100, q: 1.4, v: v * (.6 + Math.random() * .6), at }); } },
   whistle2(at = 0) { const f = 2100 + Math.random() * 700; this.tone(f, .22, { v: .022, to: f * 1.25, at, a: .03 }); this.tone(f * 1.2, .3, { v: .02, to: f * .95, at: at + .26, a: .03 }); },
@@ -156,11 +175,11 @@ const Sfx = {
     else if (match && r < .072) this.horn();
     else if (match && r < .079) this.drums();
   },
-  /* a batter's fifty (a bright rising call) or hundred (the full flourish, with a held top note) */
+  /* a batter's fifty or hundred: a slow warm arpeggio and the celebration chord (the hundred longer and fuller) */
   fanfare(big, mine = true) {
-    const v = mine ? .2 : .1, n = big ? [392, 523, 659, 784, 659, 784, 1047, 1319] : [523, 659, 784, 1047], st = big ? .13 : .12;
-    n.forEach((f, i) => { const last = i === n.length - 1; this.tone(f, last ? (big ? 1.1 : .5) : .26, { type: 'triangle', v, at: i * st }); this.tone(f / 2, .2, { type: 'square', v: v * .22, at: i * st }); });
-    if (big) { this.tone(1568, .9, { type: 'triangle', v: v * .5, at: n.length * st }); this.noise(.5, { type: 'lowpass', f: 700, fto: 90, q: .7, v: .3, at: (n.length - 1) * st }); }
+    const v = mine ? .06 : .035, n = big ? [293.7, 370, 440, 554.4, 659.3, 740] : [293.7, 370, 440, 554.4], st = big ? .2 : .18;   // a slow, warm rising arpeggio
+    n.forEach((f, i) => this.soft(f, 1.8, { v, a: .04, at: i * st }));
+    this.chill(mine ? (big ? 1.2 : .9) : .5, 0);
   },
   /* ---- music, made here note by note (no audio files): a bright loop in C over a kick-and-clap groove.
      'menu': the whole band. 'match': drums, bass and a few plucked notes, kept well under the crowd and the bat. ---- */

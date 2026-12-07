@@ -4,8 +4,10 @@ const VIEW_T = .5;                               // seconds the move between the
 /* ---------- the storm ----------
    The storm bar is the batter's one power mechanic (there is no separate loft). Batting: perfect and good timing, and
    boundaries, charge it. When it is full a STORM OVER starts with the next ball: lightning strikes the bat and for six
-   balls a PERFECT hit flies over the rope for six (+5 coins) and a GOOD hit is driven along the ground at full power: a
-   four if it finds a gap, ones, twos and threes if a fielder gets round to it. Anything less is an ordinary shot.
+   balls a PERFECT hit flies over the rope for six (+5 coins) and a GOOD hit is almost a six: high over the field, it
+   comes down just inside the rope and bounces once over it for four. Nobody stops it on the ground; only a deep fielder
+   standing right where it comes down can get under it, and even then he drops it more often than not. An edge is half as likely, so
+   the storm over is the batter's free over: fewer ways out, more runs. Anything less than good is an ordinary shot.
    Bowling: dot balls and wickets charge it; when full the next three balls are STORM BALLS the batter can barely read. */
 const STORM_BAT = 6, STORM_BOWL = 3, STORM_COINS = 5;
 const STORM_GAIN = { perfect: .19, good: .09, six: .12, four: .12, dot: .12, wkt: .25 };
@@ -116,8 +118,8 @@ class Match {
   get d() { return this.cfg.mode === 'smash' ? Math.min(2, Math.floor(this.balls / 6) * .22) : this.cfg.d; }
   /* who is batting and who is fielding. A batting match: you bat, the rivals field. BowlMatch flips these. */
   get bowling() { return false; }
-  get cam() { return (this.cfg.view || Save.d.cview) === 'batter' ? 0 : 1; }   // field camera (see P in render.js): from the bowler's end, unless you switch to behind the batsman
-  get canView() { return true; }
+  get cam() { return 0; }          // field camera (see P in render.js): behind the batsman (the bowler's-end view is parked for now, 2026-12-07)
+  get canView() { return false; }
   get humanBat() { return !this.bowling; }      // is a player batting? (loft bar and the RUN button are theirs)
   get stormOn() { return true; }                 // the storm bar
   stormLine() { return 'NEXT 6 BALLS  \u00b7  PERFECT = SIX  \u00b7  GOOD = FOUR'; }
@@ -338,21 +340,20 @@ class Match {
     const q = ad <= w.pf ? 2 : ad <= w.gd ? 1 : 0;
     this.tfb = { dms, q: ['ok', 'good', 'perfect'][q], t: 0, ok: w.ok }; this.sw.t = .11;
     const bp = this.bp || this.delivPos(dl, this.bT);
-    if (q === 0 && Math.random() < this.edgeP(q)) { Sfx.hit(0); this.hs = .05; this.streak = 0; this.outcome({ wk: 'CAUGHT BEHIND' }); return; }
+    const st = this.humanBat && this.storm && this.storm.k === 'bat';
+    if (q === 0 && Math.random() < this.edgeP(q) * (st ? .5 : 1)) { Sfx.hit(0); this.hs = .05; this.streak = 0; this.outcome({ wk: 'CAUGHT BEHIND' }); return; }
     let Pw = [.45, .7, 1][q] * (1 + this.batI.pow) * (this.pwK || 1) * this.powSq(); if (dl.wide) Pw *= .85;
-    const st = this.humanBat && this.storm && this.storm.k === 'bat'; let loft = this.loft && !this.humanBat;   // only an AI batter chooses to loft; yours come with the storm
+    let loft = this.loft && !this.humanBat;   // only an AI batter chooses to loft; yours come with the storm
     if (loft && dl.type === 'YORKER') Pw *= .8;
     if (st && q === 2) { loft = true; Pw = Math.max(Pw, 1) * rand(1.04, 1.24); }   // perfect in a storm over: over the rope
-    else if (st && q === 1) Pw = Math.max(Pw * 1.45, 1.3);                             // good: along the ground at full power (a four through a gap; less if a fielder gets there)
-    const sl = !!(st && q >= 1);
+    const sl = !!(st && q >= 1), s4 = st && q === 1;                                  // good: lofted over the ring, on to the rope
     const a = phi + clamp(dms / w.ok, -1, 1) * .4 + rand(-.05, .05) * (3 - q);
-    const path = this.buildPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, loft, Pw, q);
+    const path = s4 ? this.stormFour(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a) : this.buildPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, loft, Pw, q);
     this.hit = { path, q, a, loft, ev: this.plan(path), done: false, shown: 0, s0: this.si, storm: sl };
     if (this.humanBat) this.chargeStorm(q === 2 ? STORM_GAIN.perfect : q === 1 ? STORM_GAIN.good : 0);
     this.startRuns(this.hit);
-    if (path.end === 'six' && this.hit.ev.type === 'six' && (st ? path.land.d >= 104 : q === 2 || path.land.d >= 92)) this.slowmo = { at: G.t };   // the big one: slow motion
     this.hT = 0; this.hReal = 0; this.setPhase('hit');
-    this.hs = q === 2 ? .09 : .05; this.shake = 5 + q * 5; Sfx.hit(q); buzz(q === 2 ? 30 : 14);
+    this.hs = .05; this.shake = q ? 6 : 4; Sfx.hit(q); buzz(q === 2 ? 30 : 14);   // a perfect hit plays like any other: no slow motion, no extra hit-stop or shake (2026-12-08)
     if (q === 2) {
       this.st.p++; this.streak++; if (this.streak === 3 && !this.bowling) this.toast('ON FIRE!', '3 PERFECT HITS IN A ROW', '#ff7a3d');
       if (!this.bowling && Daily.on(this)) { Daily.add('perfect'); if (this.streak === 3) Daily.add('fire'); }
@@ -361,19 +362,27 @@ class Match {
     this.impact = { x: bx, y: by, t: 0, q };
     for (let i = 0; i < 8 + q * 8; i++) { const an = rand(TAU), v = rand(120, 520); this.parts.push({ x: bx, y: by, vx: Math.cos(an) * v, vy: Math.sin(an) * v, g: 0, life: rand(.2, .45), c: q === 2 ? '#ffe36b' : '#ffffff', r: rand(2, 5) }); }
   }
-  buildPath(x, y, z, phi, loft, Pw, q) {
+  /* a storm four: high over the field, down just inside the rope and one bounce over it */
+  stormFour(x, y, z, phi) {
+    const sn = Math.sin(phi), cs = Math.cos(phi); let rope = 0;
+    while (rope < 120 && !outF(x + sn * rope, z + cs * rope)) rope += .5;     // the boundary that way
+    const R = rope * rand(.86, .95), hang = rand(2.8, 3.1), p = this.buildPath(x, y, z, phi, true, R / 88, 1, { hang, roll: true });
+    p.storm = true; return p;
+  }
+  buildPath(x, y, z, phi, loft, Pw, q, o = {}) {
     const pts = [], sn = Math.sin(phi), cs = Math.cos(phi), h = 1 / 30; let vx, vz, vy, t = 0, b = !loft, end = 'stop';
-    if (loft) { const R = Pw * 88, hang = [3.6, 3.2, 3.0][q], sp = R / hang; vx = sn * sp; vz = cs * sp; vy = 4.9 * hang - y / hang; }
+    if (loft) { const R = Pw * 88, hang = o.hang || [3.6, 3.2, 3.0][q], sp = R / hang; vx = sn * sp; vz = cs * sp; vy = 4.9 * hang - y / hang; }
     else { const v = 10 + 27 * Pw; vx = sn * v; vz = cs * v; vy = 0; y = Math.min(y, .3); }
+    const keep = o.roll ? .85 : .62, drag = o.roll ? 1.6 : 5.5;            // a storm four keeps its pace off the turf
     for (let i = 0; i < 700; i++) {
       pts.push({ t, x, y, z, b });
       if (outF(x, z)) { end = (!b && y > .4) ? 'six' : 'four'; break; }
       x += vx * h; z += vz * h; t += h;
       if (y > 0 || vy > 0) {
         vy -= 9.8 * h; y += vy * h;
-        if (y <= 0) { y = 0; b = true; if (Math.abs(vy) > 3) { vy = -vy * .3; vx *= .62; vz *= .62; } else vy = 0; }
+        if (y <= 0) { y = 0; b = true; if (Math.abs(vy) > 3) { vy = -vy * .3; vx *= keep; vz *= keep; } else vy = 0; }
       } else {
-        b = true; const sp = Math.hypot(vx, vz), ns = Math.max(0, sp - 5.5 * h);
+        b = true; const sp = Math.hypot(vx, vz), ns = Math.max(0, sp - drag * h);
         if (ns <= .3) { pts.push({ t, x, y: 0, z, b }); break; }
         vx *= ns / sp; vz *= ns / sp;
       }
@@ -387,9 +396,10 @@ class Match {
   }
   plan(path) {
     const pts = path.pts, d = this.fd, sp = lerp(6, 7.2, d / 2); let best = null;
+    const sf = path.storm;                                   // a storm four: nobody stops it on the ground; only a man right under it gets a hand to it
     for (const f of this.field) {
-      f.it = null; f.chase = 0; const re = f.role === 'wk' ? .5 : .35;
-      for (const p of pts) { if (p.y > 2.4) continue; const dist = Math.hypot(p.x - f.x, p.z - f.z); if (dist <= Math.max(0, p.t - re) * sp + .9) { f.it = p; break; } }
+      f.it = null; f.chase = 0; const re = f.role === 'wk' ? .5 : .35, fs = sf ? sp * .3 : sp;
+      for (const p of pts) { if (p.y > 2.4 || (sf && p.b)) continue; const dist = Math.hypot(p.x - f.x, p.z - f.z); if (dist <= Math.max(0, p.t - re) * fs + .9) { f.it = p; break; } }
       if (!f.it && path.end === 'stop') { const l = pts[pts.length - 1], dist = Math.hypot(l.x - f.x, l.z - f.z); f.it = { x: l.x, y: 0, z: l.z, b: true, t: Math.max(l.t, re + dist / sp) }; }
       if (f.it && (!best || f.it.t < best.it.t)) best = f;
     }
@@ -400,7 +410,7 @@ class Match {
     best.chase = 1; const it = best.it;
     if (!it.b) {
       const dist = Math.hypot(it.x - best.x, it.z - best.z), margin = Math.max(0, it.t - .35) * sp + .9 - dist;
-      const pc = clamp(.62 + margin * .07, .62, .95) - (d < .5 ? .14 : 0);
+      const pc = sf ? .35 : clamp(.62 + margin * .07, .62, .95) - (d < .5 ? .14 : 0);   // under a storm four he usually spills it
       if (Math.random() < pc) return { t: it.t, type: 'catch', f: best, p: it };
       return this.fieldEv(best, it, it.t + .9, 'drop');
     }
