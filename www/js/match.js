@@ -244,13 +244,13 @@ class Match {
     const d = this.d; this.bowl = { spin: spin === undefined ? Math.random() < .4 : spin, arm, side: arm === 'L' ? -1 : 1 };
     this.R = this.bowl.spin ? .9 : 1.2; this.z0 = this.bowl.spin ? 22.5 : 27;
     const f = this.field = []; this.fset = null;
-    for (let i = 0; i < 9; i++) f.push({ x: 0, z: 0, hx: 0, hz: 0, role: 'ring', ph: rand(6), chase: 0, look: lookOf(i + 1, this.fsalt), e: i });
+    for (let i = 0; i < 9; i++) f.push({ x: 0, z: 0, hx: 0, hz: 0, role: 'ring', ph: rand(6), chase: 0, look: this.fLook(i + 1), e: i });
     this.placeField(this.pickField(), false);
     const bx = this.bowl.side * 1.75;
     const ob = Math.floor(this.balls / 6);
-    this.bowlF = { x: bx, z: this.z0, hx: bx, hz: 18.8, role: 'bowl', ph: 0, chase: 0, look: lookOf(ob + 9, this.fsalt), e: ob + 2 }; f.push(this.bowlF);
+    this.bowlF = { x: bx, z: this.z0, hx: bx, hz: 18.8, role: 'bowl', ph: 0, chase: 0, look: this.fLook(ob + 9), e: ob + 2 }; f.push(this.bowlF);
     const kz = this.bowl.spin ? -2.6 : -8, kx = this.bowl.spin ? .5 : .75;           // keeper: just outside off stump, back for pace, up close for spin
-    f.push({ x: kx, z: kz, hx: kx, hz: kz, role: 'wk', ph: 0, chase: 0, look: lookOf(11, this.fsalt), e: 3 });
+    f.push({ x: kx, z: kz, hx: kx, hz: kz, role: 'wk', ph: 0, chase: 0, look: this.fLook(11), e: 3 });
     this.lineUp();
   }
   genDeliv() {
@@ -605,7 +605,9 @@ class Match {
   }
   fireworks(n) { fwLaunch(this, n); }
   /* ---------- scorecard ---------- */
-  figName(bc) { return RIVALS[7 + Math.floor(bc / 6) % 4]; }   // the rivals' bowlers take an over each in turn
+  figName(bc) { return (this.alienSide ? this.cfg.opp.names : RIVALS)[7 + Math.floor(bc / 6) % 4]; }
+  get alienSide() { return !!(this.cfg.opp.sp && !this.cfg.bowl); }   // Galactic Tour: the fielding side are aliens
+  fLook(i) { return this.alienSide ? alienLook(this.cfg.opp) : lookOf(i, this.fsalt); }   // the rivals' bowlers take an over each in turn
   fig(o, bc) {                                               // the bowler's figures for this ball (bc: legal balls before it)
     const n = this.figName(bc === undefined ? this.balls : bc), f = this.bfig[n] || (this.bfig[n] = { b: 0, r: 0, w: 0 });
     if (!o.wide && !o.nb) f.b++; f.r += (o.wide ? 1 : 0) + (o.nb ? 1 : 0) + (o.runs || 0); if (o.wk && o.wk !== 'RUN OUT') f.w++;

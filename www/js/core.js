@@ -45,7 +45,7 @@ addEventListener('resize', resize);
 /* ---------- save ---------- */
 const Save = {
   key: 'sixerstorm.v1',
-  d: { coins: 0, stars: {}, bat: 0, bats: [0], best: 0, sound: 1, vib: 1, tut: 0, tutB: 0, wins: 0, sixes: 0, wkts: 0 },
+  d: { coins: 0, stars: {}, bat: 0, bats: [0], best: 0, sound: 1, vib: 1, tut: 0, tutB: 0, gal: {}, wins: 0, sixes: 0, wkts: 0 },
   load() { try { const s = JSON.parse(localStorage.getItem(this.key)); if (s) Object.assign(this.d, s); } catch (e) { } },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { } }
 };

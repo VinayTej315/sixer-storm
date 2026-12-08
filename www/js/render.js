@@ -30,8 +30,9 @@ const CROWD = ['#f4d35e', '#ee964b', '#f95738', '#e8e8f0', '#5bc0eb', '#9bc53d',
 
 function buildPerspBG(todK, opp) {
   /* Art bible E1: the stadium render supplies sky, stands and outfield; the game draws the pitch on top
-     so the ball's flight lines up exactly. The render is pinned so its boundary rope sits on the field's far edge. */
-  const H = G.H, st = ART.stadium, im = Art.img[todK], rope = P.y(0, P.farRope()), k = 720 / st.size[0];
+     so the ball's flight lines up exactly. The render is pinned so its boundary rope sits on the field's far edge.
+     An alien side (Galactic Tour) plays at home: its planet's stadium (build/aliens/planets.py). */
+  const H = G.H, st = ART.stadium, im = (opp && opp.planet && Art.img['pl_' + opp.planet]) || Art.img[todK], rope = P.y(0, P.farRope()), k = 720 / st.size[0];
   return layer(() => {
     ctx.fillStyle = '#0b1030'; ctx.fillRect(0, 0, 720, H);
     ctx.drawImage(im, 0, 0, st.size[0], st.rope, 0, rope - st.rope * k, 720, st.rope * k);                   // sky + stands
@@ -122,7 +123,7 @@ function drawRoof(todK, cx, cy, k) {
   }
 }
 function buildTopBG(todK, opp) {
-  const td = TOD[todK], k = TD.k, cx = 360, cy = TD.cy;
+  const td = opp && opp.planet ? Object.assign({}, TOD[todK], { g1: opp.g[0], g2: opp.g[1], stand: opp.stand }) : TOD[todK], k = TD.k, cx = 360, cy = TD.cy;   // a planet's own grass and stands
   return layer(() => {
     drawSurrounds(todK, cx, cy, k);                         // the city round the ground
     const el = (m, c, st, lw) => { ctx.beginPath(); ctx.ellipse(cx, cy, (FLD.a + m) * k, (FLD.b + m) * k, 0, 0, TAU); if (c) { ctx.fillStyle = c; ctx.fill(); } if (st) { ctx.strokeStyle = st; ctx.lineWidth = lw; ctx.stroke(); } };

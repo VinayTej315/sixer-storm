@@ -46,6 +46,15 @@ function icoFlame(x, y, c, s = 1) {
   icoStyle(c, s); ctx.beginPath(); ctx.moveTo(x, y - 18 * s); ctx.bezierCurveTo(x + 16 * s, y - 4 * s, x + 14 * s, y + 16 * s, x, y + 16 * s); ctx.bezierCurveTo(x - 14 * s, y + 16 * s, x - 14 * s, y, x - 6 * s, y - 6 * s);
   ctx.quadraticCurveTo(x - 4 * s, y + 2 * s, x, y + 2 * s); ctx.quadraticCurveTo(x - 2 * s, y - 8 * s, x, y - 18 * s); ctx.fill();
 }
+function icoPlanet(x, y, c, s = 1) {
+  icoStyle(c, s, 3.4); ctx.beginPath(); ctx.arc(x, y, 11 * s, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, 21 * s, 6 * s, -.38, -.06 * Math.PI, 1.06 * Math.PI); ctx.stroke();    // the ring's front half, across the planet
+}
+/* an alien's head from the Galactic Tour atlas (front view), h px tall, its middle at (x, y) */
+function alienHead(sp, x, y, h, v) {
+  const A = window.ALIENS && ALIENS.sp[sp], im = Art.img.aliens; if (!A || !im) return; const f = A[v || 'front'], k = h / f[3];
+  ctx.drawImage(im, f[0], f[1], f[2], f[3], x - f[2] * k / 2, y - h / 2, f[2] * k, h);
+}
 function icoPlayers(x, y, c, s = 1) { icoStyle(c, s); for (const d of [-8, 8]) { circ(x + d * s, y - 8 * s, 6 * s, c); ctx.beginPath(); ctx.arc(x + d * s, y + 13 * s, 10 * s, Math.PI, 0); ctx.fill(); } }
 function icoStumps(x, y, c, s = 1) { icoStyle(c, s, 4); for (const d of [-8, 0, 8]) { ctx.beginPath(); ctx.moveTo(x + d * s, y - 12 * s); ctx.lineTo(x + d * s, y + 16 * s); ctx.stroke(); } ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x - 10 * s, y - 15 * s); ctx.lineTo(x + 10 * s, y - 15 * s); ctx.stroke(); }
 /* switch player: the other hero's face (from the rig's front-view head) in a round frame, with a small swap badge */

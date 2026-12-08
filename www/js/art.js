@@ -13,6 +13,8 @@ const Art = {
     const A = window.ART, list = { hero: A.hero.img, hkit: A.hero.kit, props: A.props.img, cast: A.cast.img, kit: A.cast.kit, day: A.stadium.day, dusk: A.stadium.dusk, night: A.stadium.night };
     for (const n of ['bat3d', 'bat3df', 'bat3dv', 'bat3dvf']) { const D = window[n.toUpperCase()]; if (D) for (let p = 0; p < D.pages; p++) { list[n + '_' + p] = n + '_' + p + '.webp'; list[n + '_' + p + '_m'] = n + '_' + p + '_m.webp'; } }   // the 3D batter's frames (bat3d.js)
     for (const r in window.RIG) for (const k of ['img', 'kit', 'skin', 'hair']) list['rig_' + r + (k === 'img' ? '' : '_' + k)] = RIG[r][k];   // cut-out rig parts and their recolour masks (puppet.js)     // cut-out rig parts (see puppet.js)
+    if (window.ALIENS) list.aliens = ALIENS.img;                                   // the Galactic Tour's alien heads (puppet.js)
+    for (const p of PLANETS) list['pl_' + p.planet] = 'planet_' + p.planet + '.jpg';   // and their home stadiums (render.js)
     this.total = Object.keys(list).length;
     for (const k in list) {
       const im = new Image();

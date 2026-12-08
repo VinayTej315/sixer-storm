@@ -32,6 +32,24 @@ const EMOTES = {
 /* emotes: [clip, button label, speech bubble] */
 const EMOTE_LIST = [['emo_wave', 'WAVE', 'HELLO!'], ['emo_flex', 'FLEX', 'TOO EASY!'], ['emo_dance', 'DANCE', 'PARTY TIME!'], ['emo_beckon', 'COME ON', 'COME ON!']];
 const RIVALS = ['B. COOPER', 'L. MORGAN', 'H. ALI', 'T. NGUYEN', 'D. SILVA', 'M. OKAFOR', 'J. WOOD', 'K. TANAKA', 'R. BLAKE', 'C. MENDES', 'F. LUND'];
+/* Galactic Tour: alien sides on their home planets. Looks only: they bowl and field like any side.
+   sp: the species (its heads in assets/aliens.js)  skin: arms and hands  planet: the stadium image (pl_<planet>)
+   sky / g: the top view's stands tint and grass stripes */
+const PLANETS = [
+  { n: 'GLORP GLIDERS', s: 'GG', c1: '#a865e8', c2: '#2a1050', sp: 'zib', skin: '#55e3c2', planet: 'glorp', pn: 'PLANET GLORP', col: '#7dffd8', g: ['#3cc9a6', '#33b494'], stand: '#2a1a5a',
+    names: ['ZIB', 'ZOOP', 'GLIM', 'BLIX', 'NUBB', 'PIPZ', 'QUIB', 'ZORA', 'FLIP', 'WUBZ', 'MIBI'] },
+  { n: 'VOLT CIRCUITS', s: 'VC', c1: '#ffb34f', c2: '#1d2633', sp: 'bolt', skin: '#e9edf5', planet: 'volt', pn: 'MOON STATION VOLT', col: '#9fe3ff', g: ['#5d7fa0', '#557694'], stand: '#1b2238',
+    names: ['BOLT-9', 'CORE-2', 'AXL-7', 'BYTE-4', 'VOLT-1', 'GEAR-5', 'KILO-3', 'OHM-8', 'ZAP-6', 'NUT-11', 'PIX-10'] },
+  { n: 'MAGMOR RUMBLERS', s: 'MR', c1: '#3fc28e', c2: '#3a1206', sp: 'rokk', skin: '#f08848', planet: 'magmor', pn: 'PLANET MAGMOR', col: '#ffb070', g: ['#b8743a', '#a8682f'], stand: '#3a1610',
+    names: ['ROKK', 'GRUM', 'KRAG', 'THUD', 'BRAKK', 'MOGG', 'DRUZ', 'SKORR', 'VULK', 'GROTH', 'TOR'] }
+];
+/* three matches on each planet, a little harder each time */
+const GAL_STAGES = [
+  { overs: 2, wk: 3, target: 20, d: .3 }, { overs: 3, wk: 3, target: 32, d: .5 }, { overs: 3, wk: 3, target: 38, d: .7 },
+  { overs: 3, wk: 3, target: 42, d: .9 }, { overs: 4, wk: 4, target: 54, d: 1.1 }, { overs: 4, wk: 4, target: 60, d: 1.3 },
+  { overs: 4, wk: 4, target: 64, d: 1.5 }, { overs: 5, wk: 4, target: 80, d: 1.7 }, { overs: 5, wk: 4, target: 88, d: 1.9 }
+];
+function alienLook(t) { return { sp: t.sp, skin: t.skin, k: 'a.' + t.sp }; }
 const CUPS =['ROOKIE CUP', 'CITY LEAGUE', 'NATIONAL TROPHY', 'WORLD FINALS'];
 // d = difficulty 0..2
 const STAGES = [

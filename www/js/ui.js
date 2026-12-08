@@ -52,6 +52,8 @@ function helpPanel(y, t) {
 }
 
 function tourCfg(i) { const s = STAGES[i]; return { mode: 'tour', stage: i, opp: TEAMS[i], overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: s.tod, title: `${CUPS[i / 3 | 0]}  ·  MATCH ${i % 3 + 1}` }; }
+/* Galactic Tour: three planets, three chases on each against the home side (data.js PLANETS) */
+function galCfg(i) { const s = GAL_STAGES[i], p = PLANETS[i / 3 | 0]; return { mode: 'galaxy', stage: i, opp: p, overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: 'night', title: p.pn + '  ·  MATCH ' + (i % 3 + 1) }; }
 function quickCfg(ov, dl) { return { mode: 'quick', dl, opp: pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 9.5, 12][dl] + rand(-2, 3)), d: [.2, 1, 1.8][dl], tod: pick(['day', 'dusk', 'night']), title: 'BATTING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }   // targets: lofts are earned, so fewer sixes
 function smashCfg() { return { mode: 'smash', opp: pick(TEAMS), overs: 0, wk: 7, target: 0, d: 0, tod: 'night', title: 'SUPER SMASH' }; }   // beat your best: 7 wickets
 /* bowling: the rivals chase a total you defend */
@@ -188,24 +190,25 @@ class Menu {
     // the other modes: a row of round buttons
     const modes = [
       ['WORLD TOUR', icoGlobe, '#5dd6ff', '★ ' + ts + '/36', () => new Tour()],
+      ['GALAXY', icoPlanet, '#7dffd8', '★ ' + Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0) + '/' + GAL_STAGES.length * 3, () => new GalacticTour(), !Save.d.galSeen],
       ['QUICK MATCH', icoBolt, '#ffd23f', 'BAT & BOWL', () => new Quick('full')],
       ['CHALLENGES', icoTarget, '#ff8fb0', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3, () => new Challenges(), !Save.d.chalSeen],
       ['LAST OVER', icoStumps, '#5dff9b', Save.d.lastBest ? 'BEST STREAK ' + Save.d.lastBest : '6 BALLS', () => new Match(lastCfg()), !Save.d.lastBest],
       ['SUPER SMASH', icoFlame, '#ff6b5a', 'BEST ' + Save.d.best, () => new Match(smashCfg())],
       ['MULTIPLAYER', icoPlayers, '#b48cff', '2 PLAYERS', () => new Multi(), !Save.d.mpSeen]];
     modes.forEach((m, i) => {
-      const x = 62 + i * 119.2, u = bin(1 + i);
+      const x = 54 + i * 102, u = bin(1 + i);                 // seven modes across
       if (u > 0) {
         ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8); ctx.translate(0, (1 - E.out(u)) * 24);
         const g = ctx.createRadialGradient(x, rowY - 12, 6, x, rowY, 50); g.addColorStop(0, 'rgba(46,58,132,.95)'); g.addColorStop(1, 'rgba(14,18,52,.95)');
-        circ(x, rowY + 5, 48, 'rgba(0,0,0,.3)'); circ(x, rowY, 48, g); ctx.strokeStyle = m[2]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, rowY, 47, 0, TAU); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, rowY, 41, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-        m[1](x, rowY, m[2], 1.05);
-        T(m[0], x, rowY + 66, 14, '#fff', 'center', { it: false, w: 900, max: 114 }); T(m[3], x, rowY + 86, 11.5, '#9fb0ff', 'center', { it: false, w: 800, max: 114 });
+        circ(x, rowY + 5, 45, 'rgba(0,0,0,.3)'); circ(x, rowY, 45, g); ctx.strokeStyle = m[2]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, rowY, 44, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, rowY, 38, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        m[1](x, rowY, m[2], 1);
+        T(m[0], x, rowY + 64, 13, '#fff', 'center', { it: false, w: 900, max: 94 }); T(m[3], x, rowY + 83, 11, '#9fb0ff', 'center', { it: false, w: 800, max: 94 });
         ctx.restore();
-        if (m[5] && u > .7) newDot(x + 34, rowY - 42);
+        if (m[5] && u > .7) newDot(x + 30, rowY - 40);
       }
-      if (u > .7 ? Hot(x, rowY + 18, 116, 140, 40) : (G.bi++, false)) G.go(m[4]);
+      if (u > .7 ? Hot(x, rowY + 18, 100, 140, 40) : (G.bi++, false)) G.go(m[4]);
     });
     // the extras: a slim bar of four
     const nu = bin(6);
@@ -254,6 +257,47 @@ class Tour {
         else if (Hot(x, y, w, h - 10, 22)) G.go(() => new Toss(newTourFull(i)));      // a full match: toss, then bat and bowl
       });
     }
+  }
+}
+
+/* GALACTIC TOUR: a planet to a row. On the left the home side (their alien in front of the planet, its name, the team);
+   on the right its three matches, each opening when the one before is won. */
+class GalacticTour {
+  constructor() { menuBG(this); let n = 0; while (n < GAL_STAGES.length - 1 && Save.d.gal[n] > 0) n++; this.defFocus = 1 + n; this.at = G.t; if (!Save.d.galSeen) { Save.d.galSeen = 1; Save.save(); } }
+  back() { G.go(() => new Menu()); }
+  frame() {
+    const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('GALACTIC TOUR');
+    const top = 200, rh = Math.min(330, (H - top - 24) / 3), gal = Save.d.gal;
+    PLANETS.forEach((p, r) => {
+      const y0 = top + r * rh, cy = y0 + rh / 2, u = E.out(stag(t, r, .1, .4));
+      if (u > 0) {
+        ctx.save(); ctx.globalAlpha = u; ctx.translate((1 - u) * -120, 0);
+        const pr = Math.min(64, rh * .24), px = 120, py = cy - 22;
+        const g = ctx.createRadialGradient(px - pr * .35, py - pr * .4, pr * .1, px, py, pr); g.addColorStop(0, '#ffffff'); g.addColorStop(.25, p.col); g.addColorStop(1, p.c2);
+        circ(px, py, pr * 1.3, 'rgba(255,255,255,.05)'); circ(px, py, pr, g);
+        ctx.strokeStyle = p.c1; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(px, py, pr * 1.5, pr * .36, -.3, .15 * Math.PI, .95 * Math.PI, true); ctx.stroke();
+        alienHead(p.sp, px, py + pr * .42 + Math.sin(G.t * 2 + r) * 3, pr * 1.55);
+        T(p.pn, px, cy + pr + 8, 15, p.col, 'center', { it: false, w: 900, max: 210 }); T(p.n, px, cy + pr + 28, 12, '#c3ccff', 'center', { it: false, w: 800, max: 210 });
+        ctx.restore();
+      }
+      for (let c = 0; c < 3; c++) {
+        const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = i === 0 || gal[i - 1] > 0, w = 150, h = rh - 40, x = 300 + c * 160, y = cy;
+        const uc = stag(t - .1, i, .04, .32); if (uc <= 0) { if (open) G.bi++; continue; }
+        popAt(x, y, .6 + .4 * E.back(uc), uc * 2, () => {
+          panel(x - w / 2, y - h / 2, w, h, 20, open ? '#2a3580' : '#1c2040', open ? '#161d55' : '#131632', st ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.14)');
+          if (open && !st) { ctx.strokeStyle = `rgba(125,255,216,${.55 + Math.sin(G.t * 5) * .35})`; ctx.lineWidth = 5; rr(x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 23); ctx.stroke(); }   // the next match glows
+          const a0 = ctx.globalAlpha; if (!open) ctx.globalAlpha = a0 * .4;
+          T('MATCH ' + (c + 1), x, y - h / 2 + 26, 15, p.col, 'center', { it: false, w: 900 });
+          T('' + s.target, x, y - h * .12, 46, '#fff', 'center'); T('TO WIN', x, y + h * .06, 13, '#9fb0ff', 'center', { it: false, w: 800 });
+          T(s.overs + ' OV  ·  ' + s.wk + ' WK', x, y + h * .2, 14, '#c3ccff', 'center', { it: false, w: 800 });
+          for (let k = 0; k < 3; k++) star(x - 36 + k * 36, y + h / 2 - 26, 14, k < st ? '#ffd23f' : 'rgba(255,255,255,.14)', k < st ? '#a06a00' : null);
+          ctx.globalAlpha = a0;
+          if (!open) { const ly = y + h / 2 - 26; ctx.fillStyle = '#1c2040'; rr(x - 50, ly - 22, 100, 44, 10); ctx.fill(); ctx.fillStyle = '#cfd6ff'; rr(x - 13, ly - 5, 26, 20, 5); ctx.fill(); ctx.strokeStyle = '#cfd6ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, ly - 7, 8, Math.PI, 0); ctx.stroke(); }
+          else if (uc < .7) G.bi++;
+          else if (Hot(x, y, w, h - 10, 20)) G.go(() => new Match(galCfg(i)));
+        });
+      }
+    });
   }
 }
 
@@ -314,13 +358,13 @@ class ResultScene {
     const c = m.cfg; this.m = m; this.c = c; this.t = 0; this.won = m.won; this.stars = 0; this.sn = 0;
     let coins = m.runs + m.st.f * 2 + m.st.s * 4 + m.st.p;
     if (c.mode === 'bowl') { coins = m.wk * 8 + m.st.dot * 2 + m.st.maid * 10 + (m.won ? 30 + c.dl * 25 : 0); Save.d.wkts += m.wk; }
-    else if (c.mode === 'tour' && m.won) {
-      const left = m.total - m.balls; this.stars = 1 + (m.wk <= 1 ? 1 : 0) + (left >= Math.ceil(m.total * .15) ? 1 : 0);
-      coins += 40 + c.stage * 12; if (this.stars > (Save.d.stars[c.stage] || 0)) Save.d.stars[c.stage] = this.stars;
+    else if ((c.mode === 'tour' || c.mode === 'galaxy') && m.won) {
+      const left = m.total - m.balls, S = c.mode === 'galaxy' ? Save.d.gal : Save.d.stars; this.stars = 1 + (m.wk <= 1 ? 1 : 0) + (left >= Math.ceil(m.total * .15) ? 1 : 0);
+      coins += c.mode === 'galaxy' ? 60 + c.stage * 15 : 40 + c.stage * 12; if (this.stars > (S[c.stage] || 0)) S[c.stage] = this.stars;
     } else if (c.mode === 'quick' && m.won) coins += 30 + c.dl * 25;
     else if (c.mode === 'last') { Save.d.lastSt = m.won ? (Save.d.lastSt || 0) + 1 : 0; if (m.won) coins += 15 + Math.min(Save.d.lastSt, 10) * 5; if (Save.d.lastSt > (Save.d.lastBest || 0)) Save.d.lastBest = Save.d.lastSt; }
     else if (c.mode === 'smash') { this.newBest = m.runs > Save.d.best; if (this.newBest) Save.d.best = m.runs; coins += Math.floor(m.runs / 2); }
-    if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', quick: 'PRACTICE' }[c.mode] || 'MATCH');
+    if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', galaxy: 'GALACTIC TOUR', quick: 'PRACTICE' }[c.mode] || 'MATCH');
     if (m.won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); } if (!m.bowling) { Save.d.sixes += m.st.s; Save.d.tut2 = 1; }
     this.coins = coins; Save.d.coins += coins; Save.save(); G.onResize = null; Sfx.crowd(.03);
   }
@@ -339,7 +383,7 @@ class ResultScene {
     badge(150, y + 200, 46, ME); badge(570, y + 200, 46, c.opp);
     T(Math.round(m.runs * E.out(clamp((t - .35) / .55, 0, 1))) + '/' + m.wk, 360, y + 190, 74, '#fff', 'center', { sh: 1 });
     T((m.bowling ? c.opp.n + ' MADE   ·   ' : '') + 'OVERS ' + Math.floor(m.balls / 6) + '.' + m.balls % 6 + (c.target ? '   ·   TARGET ' + c.target : ''), 360, y + 248, 20, '#9fb0ff', 'center', { it: false, w: 800, max: 560 });
-    if (c.mode === 'tour') for (let k = 0; k < 3; k++) {
+    if (c.mode === 'tour' || c.mode === 'galaxy') for (let k = 0; k < 3; k++) {
       const on = k < this.stars, at = .6 + k * .35, u = clamp((t - at) / .3, 0, 1), sx = 240 + k * 120, sy = y + 340 - (k === 1 ? 14 : 0);
       if (on && t >= at && this.sn <= k) { this.sn = k + 1; Sfx.star(); }
       star(sx, sy, 46, 'rgba(255,255,255,.12)');
@@ -373,12 +417,13 @@ class ResultScene {
       }
     }
     const by = Math.min(H - 150, y + 850), bin = i => stag(t - 1.15, i, .09, .32);
-    if (c.mode === 'tour' && this.won && c.stage < 11) {
-      if (Btn(360, by, 520, 110, 'NEXT MATCH', { in: bin(0), pulse: 1 })) G.go(() => new Match(tourCfg(c.stage + 1)));
-      if (Btn(222, by + 112, 244, 80, 'REPLAY', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) G.go(() => new Match(tourCfg(c.stage)));
+    const gx = c.mode === 'galaxy', nx = gx ? galCfg : tourCfg;
+    if ((c.mode === 'tour' || gx) && this.won && c.stage < (gx ? GAL_STAGES.length : 12) - 1) {
+      if (Btn(360, by, 520, 110, 'NEXT MATCH', { in: bin(0), pulse: 1 })) G.go(() => new Match(nx(c.stage + 1)));
+      if (Btn(222, by + 112, 244, 80, 'REPLAY', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) G.go(() => new Match(nx(c.stage)));
       if (Btn(498, by + 112, 244, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(2) })) this.back();
     } else {
-      if (Btn(360, by, 520, 110, c.mode === 'last' && this.won ? 'NEXT CHASE' : this.won ? 'PLAY AGAIN' : 'TRY AGAIN', { in: bin(0), pulse: 1 })) G.go(() => mkMatch(c.mode === 'last' ? lastCfg() : c.mode === 'tour' ? tourCfg(c.stage) : c.mode === 'quick' ? quickCfg(c.overs, c.dl) : c.mode === 'bowl' ? bowlCfg(c.overs, c.dl) : smashCfg()));
+      if (Btn(360, by, 520, 110, c.mode === 'last' && this.won ? 'NEXT CHASE' : this.won ? 'PLAY AGAIN' : 'TRY AGAIN', { in: bin(0), pulse: 1 })) G.go(() => mkMatch(c.mode === 'last' ? lastCfg() : c.mode === 'tour' ? tourCfg(c.stage) : gx ? galCfg(c.stage) : c.mode === 'quick' ? quickCfg(c.overs, c.dl) : c.mode === 'bowl' ? bowlCfg(c.overs, c.dl) : smashCfg()));
       if (Btn(360, by + 112, 300, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(1) })) this.back();
     }
   }

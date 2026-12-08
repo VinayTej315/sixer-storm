@@ -99,10 +99,12 @@ const Puppet = {
   /* Draw a character. (X, Y): where its root stands on screen. hpx: pixels per unit of its height (cap top to floor).
      o.az / o.el: camera around the character (az 90 = facing the camera, 0 = facing screen right, -90 = facing away, 180 = screen left)
      o.team: kit colour   o.mirror: flip left to right (left-arm bowler)   o.bat: bat blade colour or null   o.alpha, o.rot, o.sx, o.sy
-     o.fem: a batter drawn as the female hero (rig 'heroine': same skeleton and clips, her own art) */
+     o.fem: a batter drawn as the female hero (rig 'heroine': same skeleton and clips, her own art)
+     o.look.sp: a Galactic Tour alien (data.js PLANETS): the body as drawn, its own head from assets/aliens.js in place of his */
   draw(rigName, clipName, t, X, Y, hpx, o) {
     o = o || {}; if (rigName === 'hero' && o.fem && RIG.heroine) rigName = 'heroine';
-    if (!o.asIs && typeof heroFem === 'function' && heroFem() && RIG[this.WOMEN[rigName]]) rigName = this.WOMEN[rigName];
+    const AL = o.look && o.look.sp && window.ALIENS && Art.img.aliens ? ALIENS.sp[o.look.sp] : null;   // aliens keep their own look whoever you play as
+    if (!o.asIs && !AL && typeof heroFem === 'function' && heroFem() && RIG[this.WOMEN[rigName]]) rigName = this.WOMEN[rigName];
     const rig = RIG[rigName], c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait; let F = this.sample(c, t);
     let mem = null;
     if (o.st && !o.mix) {                                   // o.st: an object that remembers this character's last clip, so a change of clip blends over 0.25 s
@@ -124,8 +126,8 @@ const Puppet = {
     const vT = o.lock ? [o.lock, !!o.lockM] : this.view(F[48], F[49], ca, sa, 0, mem && mem.T), vP = o.lock ? [o.lock, !!o.lockM] : this.view(F[45], F[46], ca, sa, 0, mem && mem.P), vH = o.lock ? [o.lock, !!o.lockM] : this.view(F[51], F[52], ca, sa, 1, mem && mem.H);
     const part = (v, name, s, ia, ib, opt) => {
       const V = rig.views[v[0]] || rig.views.front, side = v[0] === 'side' && !!rig.views.side;   // the umpire has a front view only
-      const p = V.parts[(name === 'head' && ex >= 0 && v[0] === 'front' ? 'expr' + ex : name) + (s ? '_' + (side ? 'r' : s) : '')]; if (!p) return;
-      const k = hpx / V.H; let ax = px(ia), ay = py(ia), dx, dy;
+      const ah = AL && name === 'head', p = ah ? AL[v[0]] || AL.front : V.parts[(name === 'head' && ex >= 0 && v[0] === 'front' ? 'expr' + ex : name) + (s ? '_' + (side ? 'r' : s) : '')]; if (!p) return;
+      const k = hpx / V.H * (ah ? AL.u / ALIENS.ppu : 1); let ax = px(ia), ay = py(ia), dx, dy;      // an alien head: its atlas pixels scaled to the rig's
       if (opt && opt.dir !== undefined) { dx = (-sa * F[opt.dir] + ca * F[opt.dir + 1]); dy = (se * ca * F[opt.dir] + se * sa * F[opt.dir + 1] - ce * F[opt.dir + 2]); } else { dx = px(ib) - ax; dy = py(ib) - ay; }
       const L = Math.hypot(dx, dy), art = Math.atan2(p[7] - p[5], p[6] - p[4]), al = Math.hypot(p[6] - p[4], p[7] - p[5]);
       let ang = art, sA = k;
@@ -133,7 +135,7 @@ const Puppet = {
         if (L > opt.min && (!opt.sideOnly || side)) { ang = Math.atan2(dy, dx); if (opt.damp) { let d = ang - art; d = Math.atan2(Math.sin(d), Math.cos(d)); ang = art + d * opt.damp; } }
       }
       else { if (L > 1e-3) ang = Math.atan2(dy, dx); sA = clamp(L / al, k * (opt ? opt.lo : .34), k * 1.25); }  // bones: foreshorten along the bone
-      items.push([(dz(ia) + (ib === undefined ? dz(ia) : dz(ib))) / 2 + this.BIAS[name] + (opt && opt.z || 0), p, ax, ay, ang, art, sA, k * (v[1] ? -1 : 1), name + s, v[0]]);
+      items.push([(dz(ia) + (ib === undefined ? dz(ia) : dz(ib))) / 2 + this.BIAS[name] + (opt && opt.z || 0), p, ax, ay, ang, art, sA, k * (v[1] ? -1 : 1), name + s, v[0], ah ? Art.img.aliens : null]);
     };
     const split = o.lock === 'back' && (rig.views[vT[0]] || {}).parts && rig.views[vT[0]].parts.chest;   // batting from behind: hips and chest are two bones, so he bends and turns over his legs
     if (split) { part(vP, 'hips', '', 0, 3, { lo: .7 }); part(vT, 'chest', '', 3, 6, { lo: .78 }); } else part(vT, 'torso', '', 0, 6, { lo: .78 });
@@ -208,7 +210,7 @@ const Puppet = {
       if (ball && ball.z <= it[0]) { drawBall(ball.x, ball.y, Math.max(2, .031 * hpx), o.red !== false, true); ball = null; }
       const p = it[1];
       ctx.save(); ctx.translate(it[2], it[3]); ctx.rotate(it[4]); ctx.scale(it[6], it[7]); ctx.rotate(-it[5]);
-      ctx.drawImage(img, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]);
+      ctx.drawImage(it[10] || img, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]);
       if ((it[8] === 'torso' || it[8] === 'chest') && it[9] === 'back' && rig.num) this.shirtNumber(it[8] === 'chest' ? rig.numC : rig.num, o, (it[7] < 0) !== !!o.mirror);   // his number on his back
       ctx.restore();
     }
