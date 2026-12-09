@@ -184,7 +184,7 @@ class Squad {
     glass(36, 196, 648, 330, 26);
     const u = E.back(clamp((G.t - (this.selAt || this.at)) / .4, 0, 1));
     groundShadow(176, 486, 50, .3);
-    Puppet.draw('hero', 'wait', G.t, 176, 488, 260 * (.85 + .15 * u), { az: 70, el: 6, look: lookOf(i, 0), num: JERSEY[i], fem: heroFem(), mirror: lh, team: ME.c1, bat: i === 0 && Save.d.bat ? BATS[Save.d.bat].c : null });
+    Puppet.draw('hero', 'nstand', G.t, 176, 488, 260 * (.85 + .15 * u), { az: 90, el: 6, look: myLook(i), num: JERSEY[i], fem: heroFem(), mirror: lh, team: ME.c1, bat: i === 0 && Save.d.bat ? BATS[Save.d.bat].c : null });
     if (editChip(322, 218, 150, 52)) ed('num');
     T('#' + JERSEY[i], 334, 245, 38, '#ffd23f', 'left');
     if (editChip(322, 276, 350, 42)) ed('name');
@@ -468,3 +468,11 @@ function drawScorecard(F, potm, t) {
   ctx.restore();
   return Btn(360, H - 62, 300, 76, 'CLOSE', { c: '#8a6bff', tc: '#fff', fs: 28, in: clamp((t - .2) / .3, 0, 1) });
 }
+
+/* 3D UI art (assets/ui3d.webp, rendered by build/ui3d/icons.py): draw piece n centred at (x, y), size px across. False if not loaded. */
+function ui3d(n, x, y, size) {
+  const U = window.UI3D, im = Art.img.ui3d, r = U && U.r[n]; if (!r || !im || !im.complete || !im.naturalWidth) return false;
+  const k = size / Math.max(r[2], r[3]); ctx.drawImage(im, r[0], r[1], r[2], r[3], x - r[2] * k / 2, y - r[3] * k / 2, r[2] * k, r[3] * k); return true;
+}
+/* an icon function (x, y, c, s) that draws the 3D piece, or the old line icon if the art is missing */
+function ico3(n, fb, size) { return (x, y, c, s = 1) => { if (!ui3d(n, x, y, size * s)) fb(x, y, c, s); }; }

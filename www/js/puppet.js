@@ -168,10 +168,22 @@ const Puppet = {
       const pts = []; for (let i = 0; i <= N; i++) { const u = i / N - .5, x = bx + sx * u * .2 - fx * .04 + Math.sin(flow * .7) * .03 * fx, y = by + sy * u * .2 - fy * .04 + Math.sin(flow * .7) * .03 * fy, z = bz - .36 - (i % 2 ? .05 : 0) + Math.sin(flow + i) * .025; pts.push([X(x, y, z) - fx * 0, Y(x, y, z)]); }
       const l = [X(bx + sx * .17, by + sy * .17, bz), Y(bx + sx * .17, by + sy * .17, bz)], r = [X(bx - sx * .17, by - sy * .17, bz), Y(bx - sx * .17, by - sy * .17, bz)];
       items.push(Object.assign([D(bx, by, bz) - .01, null], { fn: () => {
-        const c = look.skin || '#eef6ff', g = ctx.createLinearGradient(0, l[1], 0, pts[0][1] + .1 * hpx); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,.15)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(r[0], r[1]); ctx.lineTo(l[0], l[1]);
-        for (let i = N; i >= 0; i--) { const q = pts[i], pr = pts[Math.min(N, i + 1)]; ctx.quadraticCurveTo(pr[0], pr[1] + .03 * hpx, q[0], q[1]); }
-        ctx.closePath(); ctx.fill();
+        const c = look.skin || '#eef6ff', x0 = Math.min(l[0], r[0], pts[0][0], pts[N][0]), x1 = Math.max(l[0], r[0], pts[0][0], pts[N][0]), w = x1 - x0 || 1, yb = Math.max(...pts.map(q => q[1]));
+        const shape = () => { ctx.beginPath(); ctx.moveTo(r[0], r[1]); ctx.lineTo(l[0], l[1]); for (let i = N; i >= 0; i--) { const q = pts[i], pr = pts[Math.min(N, i + 1)]; ctx.quadraticCurveTo(pr[0], pr[1] + .03 * hpx, q[0], q[1]); } ctx.closePath(); };
+        const g = ctx.createLinearGradient(x0, 0, x1, 0);           // round: dark at the sides, a soft highlight just left of centre
+        g.addColorStop(0, shade(c, -.42)); g.addColorStop(.22, shade(c, -.12)); g.addColorStop(.42, '#ffffff'); g.addColorStop(.62, c); g.addColorStop(.86, shade(c, -.25)); g.addColorStop(1, shade(c, -.5));
+        ctx.save(); shape(); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+        const yt = Math.min(l[1], r[1]);
+        for (let f = 0; f < 5; f++) {                               // cloth folds running down, turning slowly round the body
+          const a = t * .9 + f * TAU / 5, front = Math.cos(a); if (front < -.1) continue;
+          const fx0 = x0 + w * (.5 + .46 * Math.sin(a)), sw = Math.sin(t * 2 + f) * w * .06;
+          ctx.strokeStyle = `rgba(60,80,120,${.22 * (front + .1)})`; ctx.lineWidth = Math.max(1, w * .05 * (front + .2));
+          ctx.beginPath(); ctx.moveTo(fx0, yt + (yb - yt) * .15); ctx.quadraticCurveTo(fx0 + sw, yt + (yb - yt) * .6, fx0 - sw * .5, yb + 2); ctx.stroke();
+        }
+        const vg = ctx.createLinearGradient(0, yt, 0, yb); vg.addColorStop(0, 'rgba(20,30,60,.18)'); vg.addColorStop(.25, 'rgba(20,30,60,0)'); vg.addColorStop(.8, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(200,240,255,.35)');
+        ctx.fillStyle = vg; ctx.fillRect(x0, yt, w, yb - yt + 4);    // shade under the shirt, a glow on the hem
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; shape(); ctx.stroke();
         const gx = X(bx, by, 0), gy = Y(bx, by, 0), gl = ctx.createRadialGradient(gx, gy, 1, gx, gy, .2 * hpx); gl.addColorStop(0, 'rgba(170,255,210,.4)'); gl.addColorStop(1, 'rgba(170,255,210,0)');
         ctx.save(); ctx.translate(gx, gy); ctx.scale(1, .3); ctx.translate(-gx, -gy); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, .2 * hpx, 0, TAU); ctx.fill(); ctx.restore();   // a soft glow on the grass
       } }));
@@ -311,6 +323,41 @@ const Puppet = {
           ctx.fillStyle = '#e8dcc0'; for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(x + k * .03 * hpx - .012 * hpx, y - .02 * hpx); ctx.lineTo(x + k * .03 * hpx, y - .075 * hpx); ctx.lineTo(x + k * .03 * hpx + .012 * hpx, y - .02 * hpx); ctx.fill(); } }); }
     }
   },
+  /* How a creature moves (2026-12-10, the user: "some characters should hover, not run ... robots smooth ... Toyland
+     jumping ... only humans do the hand movements, the others their own actions"). Running and walking become a float
+     (ghosts, vampires, the jelly aliens), a glide on thrusters (robots) or a hop (teddies); cheering and moping become each
+     kind's own act: a ghost spins up, a vampire swoops, a robot jets up and spins, a teddy bounces, a jelly wobbles, a rock
+     beast stomps. Batting, bowling, throwing and catching keep the shared moves. Returns the pose to use and a body motion
+     (x, y offset in heights, a lean, a squash) applied round the feet. */
+  gait(sp, clip, t, rig) {
+    const m = { x: 0, y: 0, r: 0, sx: 1, sy: 1 }, still = rig.clips.stand ? 'stand' : rig.clips.nstand ? 'nstand' : null;
+    const loco = /^(run|runb|walk)$/.test(clip), cele = /^(cheer|emo_|victory)/.test(clip), sad = /^sad/.test(clip);
+    const S = Math.sin, k = t * TAU, flip = u => { const c = Math.cos(u * TAU); return (c < 0 ? -1 : 1) * (.3 + .7 * Math.abs(c)); };   // a spin: never thinner than a third
+    if (sp === 'ghost' || sp === 'vamp' || sp === 'zib') {               // floaters
+      m.y = -.05 + S(t * 2.4) * .02;
+      if (loco) { m.clip = still; m.t = 0; m.y = -.09 + S(k * .9) * .025; m.r = .1 * (clip === 'runb' ? -1 : 1); }
+      else if (cele) { m.clip = still; m.t = 0; const u = t % 1.6 / 1.6;
+        if (sp === 'ghost') { m.y = -.12 - S(u * Math.PI) * .18; m.sx = flip(u); }                                  // spins up and round
+        else if (sp === 'vamp') { m.y = -.1 - S(u * Math.PI) * .22; m.r = S(u * TAU) * .25; m.sy = 1 + S(u * TAU * 2) * .04; }   // swoops up and round
+        else { m.y = -.08 - Math.abs(S(k * .9)) * .1; m.sx = 1 + S(k * 1.8) * .1; m.sy = 1 - S(k * 1.8) * .1; } }   // a happy wobble up
+      else if (sad) { m.clip = still; m.t = 0; m.y = -.02 + S(t * 1.2) * .01; m.r = .12; m.sy = .94; }
+      if (sp === 'zib') m.y *= .6;
+    } else if (sp === 'bolt' || sp === 'forge') {                       // robots: smooth glides on thrusters
+      m.y = sp === 'forge' ? 0 : S(t * 3) * .008;
+      if (loco) { m.clip = still; m.t = 0; m.r = .08 * (clip === 'runb' ? -1 : 1); m.y = -.03 + S(k * 1.4) * .006; }
+      else if (cele) { m.clip = still; m.t = 0; const u = t % 1.4 / 1.4; m.y = -S(u * Math.PI) * .2; m.sx = flip(u); }   // jets up and spins
+      else if (sad) { m.clip = still; m.t = 0; m.r = .1; m.sy = .95 + S(t * 8) * .01; }   // powers down
+    } else if (sp === 'teddy') {                                          // teddies hop everywhere
+      if (loco) { m.clip = still; m.t = 0; const h = Math.abs(S(k * 1.3)); m.y = -h * .12; m.sy = .9 + h * .14; m.sx = 1.08 - h * .1; m.r = .06 * (clip === 'runb' ? -1 : 1); }
+      else if (cele) { m.clip = still; m.t = 0; const h = Math.abs(S(k * 1.1)); m.y = -h * .26; m.sy = .86 + h * .2; m.sx = 1.12 - h * .14; m.r = S(k * .55) * .14; }
+      else if (sad) { m.clip = still; m.t = 0; m.sy = .9; m.y = .01; m.r = S(t * 1.5) * .04; }
+    } else if (sp === 'rokk') {                                           // rock beasts stomp
+      if (cele) { m.clip = still; m.t = 0; const u = t % .9 / .9; m.y = -S(u * Math.PI) * .1; m.sy = u > .85 ? .92 : 1; m.sx = u > .85 ? 1.06 : 1; }
+      else if (sad) { m.clip = still; m.t = 0; m.sy = .92; }
+    }
+    if (!m.clip) delete m.clip;
+    return m;
+  },
   /* Draw a character. (X, Y): where its root stands on screen. hpx: pixels per unit of its height (cap top to floor).
      o.az / o.el: camera around the character (az 90 = facing the camera, 0 = facing screen right, -90 = facing away, 180 = screen left)
      o.team: kit colour   o.mirror: flip left to right (left-arm bowler)   o.bat: bat blade colour or null   o.alpha, o.rot, o.sx, o.sy
@@ -320,9 +367,9 @@ const Puppet = {
     o = o || {}; if (rigName === 'hero' && o.fem && RIG.heroine) rigName = 'heroine';
     const AL = o.look && o.look.sp && window.ALIENS && Art.img.aliens ? ALIENS.sp[o.look.sp + (o.look.v || '')] || ALIENS.sp[o.look.sp] : null;   // aliens keep their own look whoever you play as (one of four heads)
     if (!o.asIs && !AL && typeof heroFem === 'function' && heroFem() && RIG[this.WOMEN[rigName]]) rigName = this.WOMEN[rigName];
-    const rig = RIG[rigName], c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait;
-    if (AL && o.look.sp === 'bolt') t = Math.floor(t * 12) / 12;
-    else if (AL && o.look.sp === 'forge') t = Math.floor(t * 10) / 10;   // the heavy foundry robots, ten poses a second   // a robot moves in little mechanical steps, twelve poses a second
+    const rig = RIG[rigName]; let c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait;
+    const mot = AL ? this.gait(o.look.sp, clipName, t, rig) : null;      // creatures move their own way (no human running or arm-waving)
+    if (mot && mot.clip) { clipName = mot.clip; c = rig.clips[clipName] || c; t = mot.t; }
     let F = this.sample(c, t);
     let mem = null;
     if (o.st && !o.mix) {                                   // o.st: an object that remembers this character's last clip, so a change of clip blends over 0.25 s
@@ -401,7 +448,8 @@ const Puppet = {
     if (o.rot) ctx.rotate(o.rot);
     if (o.mirror || o.sx || o.sy) ctx.scale((o.mirror ? -1 : 1) * (o.sx || 1), o.sy || 1);
     if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
-    if (AL && o.look.sp === 'ghost') { ctx.globalAlpha *= .86; ctx.translate(0, Math.sin(G.t * 2.2 + X * .01) * .025 * hpx - .04 * hpx); }   // a ghost: a little see-through, floating up and down
+    if (AL && o.look.sp === 'ghost') ctx.globalAlpha *= .88;                // a ghost: a little see-through
+    if (mot) { ctx.translate(mot.x * hpx, mot.y * hpx); if (mot.r) ctx.rotate(mot.r); if (mot.sx !== 1 || mot.sy !== 1) ctx.scale(mot.sx, mot.sy); }
     let bat = null, ball = null;
     if (c.bat && rig.bat) {                                 // the bat: the shop render, laid from the bottom hand to the toe, thinner when seen edge-on
       const bi = 63, gx = px(bi), gy = py(bi), tx = gx + (-sa * F[66] + ca * F[67]) * this.BAT_LEN * hpx, ty = gy + (se * ca * F[66] + se * sa * F[67] - ce * F[68]) * this.BAT_LEN * hpx;

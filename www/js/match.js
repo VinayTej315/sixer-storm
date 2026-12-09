@@ -118,7 +118,7 @@ class Match {
     this.field = []; this.newOver(); this.setPhase('intro');
     Sfx.crowd(.05); Sfx.music('match');
   }
-  nb(i) { return { n: NAMES[i % NAMES.length], r: 0, b: 0, look: lookOf(i, 0), e: i, lh: i === 0 ? !!Save.d.lefty : i % 4 === 2, num: JERSEY[i % 11], sq: i % 11, o: i, fem: heroFem() }; }   // look: skin and hair; e: his own celebration; lh: left-handed
+  nb(i) { return { n: NAMES[i % NAMES.length], r: 0, b: 0, look: myLook(i), e: i, lh: i === 0 ? !!Save.d.lefty : i % 4 === 2, num: JERSEY[i % 11], sq: i % 11, o: i, fem: heroFem() }; }   // look: skin and hair; e: his own celebration; lh: left-handed
   get hand() { const b = this.bt && this.bt[this.si]; return b && b.lh ? -1 : 1; }   // 1 right-handed striker, -1 left-handed: his off side is the other side of the field
   get d() { return this.cfg.mode === 'smash' ? Math.min(2, Math.floor(this.balls / 6) * .22) : this.cfg.d; }
   /* who is batting and who is fielding. A batting match: you bat, the rivals field. BowlMatch flips these. */
@@ -159,7 +159,8 @@ class Match {
     return { c: e.c, t, k: E.io(clamp(Math.min(t, d - t) / .3, 0, 1)) };
   }
   emote(who, c, delay, dur) { this.emos = this.emos || {}; if (this.emoteNow(who)) return; this.emos[who] = { c, at: G.t + (delay || 0), dur }; }
-  emoteOK() { const ph = this.ph; return this.view < .5 && !this.tutOpen && (ph === 'walk' || ph === 'aim' || (ph === 'result' && !this.outB)); }
+  emoteOK() { return false; }
+  emoteOK0() { const ph = this.ph; return this.view < .5 && !this.tutOpen && (ph === 'walk' || ph === 'aim' || (ph === 'result' && !this.outB)); }
   /* the emote button (and its menu): true when it took this tap */
   emoteInput() {
     if (!this.emoteOK()) { this.emoOpen = false; return false; }
@@ -387,6 +388,10 @@ class Match {
     this.hs = .05; this.shake = q ? 6 : 4; Sfx.hit(q); buzz(q === 2 ? 30 : 14);   // a perfect hit plays like any other: no slow motion, no extra hit-stop or shake (2026-12-08)
     if (q === 2) {
       this.st.p++; this.streak++; if (this.streak === 3 && !this.bowling) this.toast('ON FIRE!', '3 PERFECT HITS IN A ROW', '#ff7a3d');
+      if (this.streak >= 2 && this.humanBat) {                // perfect after perfect: a bonus that grows with the streak (storm bar, and coins at the end)
+        const b = Math.min(4, this.streak - 1), sm = this.sm; this.chargeStorm(b * .1); this.pBonus = (this.pBonus || 0) + b * 5;
+        this.pop('PERFECT x' + this.streak + '  BONUS +' + (Math.round((this.sm - sm) * 100) || b * 5), 360, Math.max(520, G.H * .42), 30, '#ffe36b', 1.1);
+      }
       if (!this.bowling && Daily.on(this)) { Daily.add('perfect'); if (this.streak === 3) Daily.add('fire'); }
     } else this.streak = 0;
     const bx = P.x(bp.x, bp.z), by = P.y(bp.y, bp.z);
@@ -935,7 +940,7 @@ class Match {
     items.sort((p, q) => q[0] - p[0]).forEach(i => i[1]());
     if (this.stkAt && G.t - this.stkAt < 2.2 && this._emA.batter && this.view < .5) {      // who is on strike now
       const e = G.t - this.stkAt, al = clamp(e / .2, 0, 1) * clamp((2.2 - e) / .3, 0, 1), sb = this.bt[this.si], p = this._emA.batter, lab = '#' + sb.num + '  ' + sb.n + '  ON STRIKE';
-      ctx.save(); ctx.globalAlpha = al; ctx.font = `italic 900 17px ${FONT}`; const w = ctx.measureText(lab).width + 30, x = clamp(p.x, w / 2 + 8, 712 - w / 2), y = p.y - 26 - (1 - E.out(clamp(e / .25, 0, 1))) * 14;
+      ctx.save(); ctx.globalAlpha = al; ctx.font = `italic 900 17px ${FONT}`; const w = ctx.measureText(lab).width + 30, x = 360, y = 168 - (1 - E.out(clamp(e / .25, 0, 1))) * 14;
       ctx.fillStyle = 'rgba(10,14,40,.82)'; rr(x - w / 2, y - 16, w, 32, 16); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); T(lab, x, y + 1, 17, '#ffd23f'); ctx.restore();
     }
     this.drawEmoteBubbles();
@@ -992,7 +997,8 @@ class Match {
     const tl = h.ev.t + h.path.land.tl, t = this.hT, k = E.io(clamp((t - .3) / .6, 0, 1)) * (1 - E.io(clamp((t - tl - .7) / .8, 0, 1)));
     if (k <= .001) return null;
     const H = G.H, bx = TD.x(this.bp.x), by = TD.y(this.bp.z) - this.bp.y * TD.k * .8;
-    return { z: 1 + .8 * k, fx: lerp(360, bx, k), fy: lerp(H * .5, by, k), ax: 360, ay: lerp(H * .5, H * .44, k) };
+    const z = 1 + .8 * k, ay = lerp(H * .5, H * .44, k);       // follow the ball, but never past the edge of the drawn ground (beyond it is blank)
+    return { z, fx: clamp(lerp(360, bx, k), 360 / z, 720 - 360 / z), fy: clamp(lerp(H * .5, by, k), ay / z, H - (H - ay) / z), ax: 360, ay };
   }
   drawTop() {
     const bc = this.ballCam();

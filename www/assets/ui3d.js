@@ -1,0 +1,3 @@
+'use strict';
+/* 3D UI art (build/ui3d/icons.py): the logo, mode and bar icons, card badges. r: name -> [x, y, w, h] in ui3d.webp */
+window.UI3D = {"img": "ui3d.webp", "r": {"logo": [0, 0, 701, 440], "globe": [0, 440, 192, 192], "trophy": [192, 440, 192, 192], "quick": [384, 440, 192, 192], "target": [576, 440, 192, 192], "flame": [0, 632, 192, 192], "players": [192, 632, 192, 192], "squad": [384, 632, 192, 192], "cards": [576, 632, 192, 192], "bat": [0, 824, 192, 192], "records": [192, 824, 192, 192], "help": [384, 824, 192, 192], "badge_p": [576, 824, 192, 192], "badge_n": [0, 1016, 192, 192]}};

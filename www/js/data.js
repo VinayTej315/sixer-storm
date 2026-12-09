@@ -21,6 +21,7 @@ const NAMES = ['A. VERMA', 'R. KHANNA', 'S. IYER', 'K. MEHTA', 'D. RAO', 'J. SIN
 const SKINS = [null, '#f0c4a2', '#d49a6e', '#b07650', '#875234', '#5a3622'];
 const HAIRS = [null, '#1b1512', '#3a2418', '#6a4024', '#8c3d1d', '#b8894c'];
 const LOOKS = [[0, 0], [2, 1], [4, 1], [1, 5], [3, 2], [5, 1], [1, 4], [3, 3], [2, 2], [4, 0], [5, 2], [1, 1]];
+function myLook(i) { const a = Save.d.av; return a && typeof a.k === 'number' && PLANETS[a.k] ? alienLook(PLANETS[a.k], a.v + i) : lookOf(i, 0); }   // avatar.js
 function lookOf(i, salt) {
   const L = LOOKS.length, l = LOOKS[(((i * 7 + (salt || 0)) % L) + L) % L];
   return l[0] || l[1] ? { skin: SKINS[l[0]], hair: HAIRS[l[1]], k: l[0] + '.' + l[1] } : null;

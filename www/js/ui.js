@@ -10,10 +10,12 @@ function coinPill(x, y) {
 }
 function backBtn() { return Btn(70, 60, 96, 72, '‹', { c: '#8a6bff', tc: '#fff', fs: 56 }); }
 function menuBG(s) {
-  layout(); G.onResize = () => { layout(); s.bg = buildPerspBG('night', TEAMS[7]); }; G.onResize(); Sfx.crowd(.025); Sfx.music('menu');
+  layout(); s.world = typeof myWorld === 'function' ? myWorld() : null; const w = s.world;            // your character's world (avatar.js)
+  G.onResize = () => { layout(); s.bg = w ? buildPerspBG(w.tod || 'night', w) : buildPerspBG('night', TEAMS[7]); }; G.onResize(); Sfx.crowd(.025); Sfx.music('menu');
 }
 function drawMenuBG(s) {
-  blit(s.bg); const g = ctx.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, 'rgba(10,12,48,.6)'); g.addColorStop(1, 'rgba(8,8,34,.93)');
+  blit(s.bg); const g = ctx.createLinearGradient(0, 0, 0, G.H), w = s.world;
+  if (w) { const c = hexRGB(w.c2); g.addColorStop(0, `rgba(${c},.45)`); g.addColorStop(1, `rgba(${c},.94)`); } else { g.addColorStop(0, 'rgba(10,12,48,.6)'); g.addColorStop(1, 'rgba(8,8,34,.93)'); }
   ctx.fillStyle = g; ctx.fillRect(0, 0, 720, G.H);
 }
 function header(title) { T(title, 380, 62, 46, '#fff', 'center', { sh: 1, max: 380 }); coinPill(516, 150); }
@@ -72,6 +74,10 @@ function mkMatch(cfg) { return cfg.bowl ? new BowlMatch(cfg) : new Match(cfg); }
 function drawLogo(cx, ly, t, s) {
   const u1 = E.bounce(clamp(t / .62, 0, 1)), u2 = E.back(clamp((t - .25) / .45, 0, 1)), size = 108, y = ly - (1 - u1) * (ly + 160);
   const glow = ctx.createRadialGradient(cx, ly + 40, 20, cx, ly + 40, 320); glow.addColorStop(0, 'rgba(80,140,255,.3)'); glow.addColorStop(1, 'rgba(80,140,255,0)'); ctx.fillStyle = glow; ctx.fillRect(0, ly - 250, 720, 560);
+  if (Art.img.ui3d && window.UI3D) {                        // the 3D logo (build/ui3d/icons.py): drops in, settles, a flash when the storm strikes
+    const fl = s.bolt ? Math.max(0, 1 - (G.t - s.bolt.at) / .5) : 0, sc = (.7 + .3 * u1) * (1 + fl * .04);
+    ctx.save(); ctx.translate(cx - 8, y + 78); ctx.scale(sc, sc); if (ui3d('logo', 0, 0, 350)) { ctx.restore(); return; } ctx.restore();
+  }
   ctx.font = `italic 900 ${size}px ${FONT}`; const W = ctx.measureText('SIXER').width, x0 = cx - W / 2, xX = x0 + ctx.measureText('SI').width + ctx.measureText('X').width / 2;
   T('SIXER', cx + 4, y + 9, size, '#0b0826', 'center', { st: '#0b0826', sw: 24 });                    // a deep drop shadow
   const g = ctx.createLinearGradient(0, y - size * .48, 0, y + size * .42);
@@ -111,7 +117,7 @@ class Menu {
     else for (const t0 of [.25, 1.3]) if (u > t0 && u < t0 + .8) toss = (u - t0) / .8;
     groundShadow(x, y, hk * .2, .3);
     Puppet.ballAt = null;
-    Puppet.draw(rig, clip, ct, x, y, hk, { az: 112, el: 8, team: ME.c1, asIs: 1, st: this.mateSt || (this.mateSt = {}), noBall: toss >= 0 });
+    Puppet.draw(rig, clip, ct, x, y, hk, { az: 112, el: 8, team: ME.c1, asIs: 1, look: Save.d.av && typeof Save.d.av.k === 'number' ? myLook(1) : undefined, st: this.mateSt || (this.mateSt = {}), noBall: toss >= 0 });
     const r = Math.max(2, .033 * hk), bp = Puppet.ballAt;
     if (toss >= 0 && bp) drawBall(bp[0], bp[1] - hk * 1.7 * toss * (1 - toss), r, true);            // up, and back into her hand
     if (bp && clip !== 'pickup') this.mateBall = bp.slice();
@@ -121,13 +127,13 @@ class Menu {
   constructor() { menuBG(this); stormInit(this); this.help = false; this.defFocus = 2; this.at = G.t; }   // focus: missions, sound, then PLAY
   back() { if (this.dp) { this.dp = 0; return; } if (!this.help) return false; this.help = false; }
   frame(dt) {
-    const H = G.H, t = G.t - this.at - .12; drawMenuBG(this); drawStorm(this, H, dt);
+    const H = G.H, t = G.t - this.at - .12; drawMenuBG(this); if (this.world) drawWorldAir(this.world, H); else drawStorm(this, H, dt);
     /* layout from the bottom up: the bar of extras, two rows of modes, the career card, then the hero under the logo */
-    const navY = H - 54, rowY = navY - 136, playY = rowY - 132, ly = Math.max(118, H * .1);   /* bottom up: extras bar, the row of modes, PLAY, the hero, the logo */
+    const navY = H - 50, g2 = navY - 104, g1 = g2 - 102, playY = g1 - 112, ly = Math.max(118, H * .1);   /* bottom up: extras bar, two rows of mode cards, PLAY, the hero, the logo */   /* bottom up: extras bar, the row of modes, PLAY, the hero, the logo */
     drawLogo(360, ly, t, this);
     /* The hero plays the game's signature moment on a loop: bat on his shoulder, tosses the ball, then thrusts the bat to the
        sky and the storm strikes it. */
-    const hy = playY - 76, hh = clamp(hy - (ly + 150), 170, 390), uh = E.back(clamp((t - .4) / .5, 0, 1));
+    const hy = playY - 76, hh = clamp(hy - (ly + 190), 170, 390), uh = E.back(clamp((t - .4) / .5, 0, 1));
     if (uh > 0) {
       const C = RIG.hero.clips.home, u = Math.max(0, t - .9) % C.dur, since = u - C.marks.strike, hx = 372, hp = hh * .9;
       const tip = this.tip || [hx - hp * .2, hy - hp * 1.25], tipX = tip[0], tipY = tip[1];   // where the bat's toe was last frame
@@ -154,7 +160,7 @@ class Menu {
       const sw = this.swapAt ? clamp((G.t - this.swapAt) / .42, 0, 1) : 1, pop = sw < 1 ? 1 - .22 * Math.sin(sw * Math.PI) * (1 - sw) : 1;   // switching player: a squash and a pop
       const hk = hp * (.45 + .55 * uh) * pop, toss = u > C.marks.toss && u < C.marks.catch;      // the ball goes up from the free hand and drops back into it
       Puppet.tip = null; const M = C.marks, ex = u < M.toss ? undefined : u < M.catch ? 0 : u < M.strike - .35 ? 2 : u < M.strike + .9 ? 3 : u < M.strike + 2 ? 4 : u < C.dur - .5 ? 2 : undefined;   // his face follows the moment: focus on the toss, a grin, a roar into the strike, a laugh, then a smile
-      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: Save.d.bat ? BATS[Save.d.bat].c : null, st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), sx: 2 - pop, expr: ex, ballK: -.06 });
+      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: Save.d.bat ? BATS[Save.d.bat].c : null, st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), look: myLook(0), sx: 2 - pop, expr: ex, ballK: -.06 });
       if (sw < 1) { const g = ctx.createRadialGradient(hx, hy - hh * .5, 8, hx, hy - hh * .5, hh * .8); g.addColorStop(0, `rgba(255,255,255,${.75 * (1 - sw)})`); g.addColorStop(1, 'rgba(160,210,255,0)'); ctx.fillStyle = g; ctx.fillRect(hx - hh, hy - hh * 1.4, hh * 2, hh * 1.6); }
       if (toss && Puppet.ballAt) { const k = (u - C.marks.toss) / (C.marks.catch - C.marks.toss); drawBall(Puppet.ballAt[0], Puppet.ballAt[1] - hk * .42 * 4 * k * (1 - k), Math.max(2, .031 * hk), true); }
       if (Puppet.tip && since > -.05 && since < 1.1) this.tip = Puppet.tip;   // the strike and its sparks follow the bat
@@ -187,40 +193,39 @@ class Menu {
     const sub = C.done ? 'SEASON ' + C.s + ' COMPLETE  ·  START THE NEXT' : C.r >= 5 ? 'CAREER  ·  SEASON ' + C.s + '  ·  THE FINAL' : 'CAREER  ·  SEASON ' + C.s + '  ·  ROUND ' + (C.r + 1) + ' OF 5';
     if (Btn(360, playY, 600, 112, 'PLAY', { sub, fs: 52, sfs: 16, in: cu, pulse: 1, r: 34 })) G.go(() => new Career());
     if (!Save.d.careerSeen && cu > .7) newDot(632, playY - 54);
-    // the other modes: a row of round buttons
+    // the modes: six clear cards, each says what it is
+    const galSt = ts + Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0), cupNow = Save.d.cup;
     const modes = [
-      ['TOUR', icoGlobe, '#5dd6ff', '★ ' + (ts + Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0)) + '/' + (36 + GAL_STAGES.length * 3), () => new TourHub(), !Save.d.galSeen],
-      ['QUICK MATCH', icoBolt, '#ffd23f', 'BAT & BOWL', () => new Quick('full')],
-      ['CHALLENGES', icoTarget, '#ff8fb0', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3, () => new Challenges(), !Save.d.chalSeen],
-      ['SUPER SMASH', icoFlame, '#ff6b5a', 'BEST ' + Save.d.best, () => new Match(smashCfg())],
-      ['MULTIPLAYER', icoPlayers, '#b48cff', '2 PLAYERS', () => new Multi(), !Save.d.mpSeen]];
+      ['TOUR', 'TEAMS ON EARTH & IN SPACE', ico3('globe', icoGlobe, 78), '#5dd6ff', () => new TourHub(), !Save.d.galSeen],
+      ['TOURNAMENTS', cupNow ? 'CUP IN PROGRESS' : 'WIN CUPS & BIG PRIZES', ico3('trophy', icoTrophy, 78), '#ffd23f', () => new CupScene()],
+      ['QUICK MATCH', 'ONE FAST GAME', ico3('quick', icoBolt, 78), '#7dffd8', () => new Quick('full')],
+      ['CHALLENGES', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3 + '  HIT THE TARGETS', ico3('target', icoTarget, 74), '#ff8fb0', () => new Challenges(), !Save.d.chalSeen],
+      ['SUPER SMASH', 'NO LIMIT  ·  BEST ' + Save.d.best, ico3('flame', icoFlame, 80), '#ff6b5a', () => new Match(smashCfg())],
+      ['2 PLAYERS', 'PLAY WITH A FRIEND', ico3('players', icoPlayers, 80), '#b48cff', () => new Multi(), !Save.d.mpSeen]];
     modes.forEach((m, i) => {
-      const x = 72 + i * 144, u = bin(1 + i);                 // five modes across
-      if (u > 0) {
-        ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8); ctx.translate(0, (1 - E.out(u)) * 24);
-        const g = ctx.createRadialGradient(x, rowY - 12, 6, x, rowY, 50); g.addColorStop(0, 'rgba(46,58,132,.95)'); g.addColorStop(1, 'rgba(14,18,52,.95)');
-        circ(x, rowY + 5, 45, 'rgba(0,0,0,.3)'); circ(x, rowY, 45, g); ctx.strokeStyle = m[2]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, rowY, 44, 0, TAU); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, rowY, 38, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-        m[1](x, rowY, m[2], 1);
-        T(m[0], x, rowY + 64, 13, '#fff', 'center', { it: false, w: 900, max: 94 }); T(m[3], x, rowY + 83, 11, '#9fb0ff', 'center', { it: false, w: 800, max: 94 });
-        ctx.restore();
-        if (m[5] && u > .7) newDot(x + 30, rowY - 40);
-      }
-      if (u > .7 ? Hot(x, rowY + 18, 100, 140, 40) : (G.bi++, false)) G.go(m[4]);
+      const x = 124 + (i % 3) * 236, y = i < 3 ? g1 : g2, u = bin(1 + i);
+      if (Tile(x, y, 226, 92, '', null, { in: u, accent: m[3], r: 22 })) G.go(m[4]);
+      if (u <= 0) return;
+      ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8);
+      m[2](x - 76, y, m[3], 1);
+      T(m[0], x - 44, y - 14, 19, '#fff', 'left', { max: 150 });
+      T(m[1], x - 44, y + 17, 11, m[3], 'left', { it: false, w: 900, max: 150 });
+      ctx.restore();
+      if (m[5] && u > .7) newDot(x + 100, y - 38);
     });
-    // the extras: a slim bar of four
-    const nu = bin(6);
+    // the extras: a slim bar
+    const nu = bin(7);
     if (nu > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, nu * 1.8); ctx.fillStyle = 'rgba(6,9,30,.82)'; rr(18, navY - 38, 684, 76, 38); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
-    [['SQUAD', icoHelmet, () => new Squad()], ['CARDS', icoCards, () => new CardsScene()], ['BATS', icoBat, () => new Shop()], ['RECORDS', icoChart, () => new RecordsScene()], ['HOW TO PLAY', icoHelp, null]].forEach((m, i) => {
+    [['CARDS', ico3('cards', icoCards, 74), () => new CardsScene()], ['BATS', ico3('bat', icoBat, 78), () => new Shop()], ['SQUAD', ico3('squad', icoHelmet, 74), () => new Squad()], ['RECORDS', ico3('records', icoChart, 74), () => new RecordsScene()], ['HOW TO PLAY', ico3('help', icoHelp, 70), null]].forEach((m, i) => {
       if (Tile(88 + i * 136, navY, 130, 70, m[0], m[1], { flat: 1, accent: '#cfd6ff', in: nu, iy: -10, ly: 20, fs: 13, is: .72 })) {
         if (m[2]) G.go(m[2]); else { this.help = true; this.helpAt = G.t; this.helpPg = 0; G.focus = 1; }
       }
     });
-    // switch player: the male hero or Storm Striker #7 (your whole XI bats as the one you pick)
-    const hy2 = playY - 76, hh2 = clamp(hy2 - (ly + 150), 170, 390), sy = hy2 - hh2 * .46;
-    if (Tile(84, sy, 92, 92, '', (x, y, c) => icoSwap(x, 0, c, 1), { in: stag(t - .9, 0, 0, .3), r: 46, accent: '#ffd23f' })) { Save.d.hero = heroFem() ? 'm' : 'f'; Save.save(); Sfx.click(); buzz(20); this.swapAt = G.t; }
-    if (t > 1.1) { ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1); T('SWITCH', 84, sy + 64, 15, '#fff', 'center', { it: false, w: 900 }); T('PLAYER', 84, sy + 83, 12, '#9fb0ff', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1; }
-    if (!Save.d.heroSeen && t > 1.2) { newDot(118, sy - 42); if (this.swapAt) { Save.d.heroSeen = 1; Save.save(); } }
+    // CHOOSE YOUR PLAYER: boy, girl, aliens, ghosts, teddies, robots (avatar.js)
+    const hy2 = playY - 76, hh2 = clamp(hy2 - (ly + 190), 170, 390), sy = hy2 - hh2 * .46;
+    if (Tile(84, sy, 92, 92, '', (x, y, c) => icoSwap(x, 0, c, 1), { in: stag(t - .9, 0, 0, .3), r: 46, accent: '#ffd23f' })) G.go(() => new AvatarPick());
+    if (!Save.d.av && t > 1.2) newDot(118, sy - 42);
+    if (t > 1.1) { ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1); T('CHOOSE YOUR', 84, sy + 64, 13, '#fff', 'center', { it: false, w: 900 }); T('PLAYER', 84, sy + 83, 13, '#9fb0ff', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1; }
     // the DAILY STORM: today's challenge, the same for everyone (storm.js), opposite the switch
     const ds = dsPeek(Daily.key(new Date())), du = stag(t - .95, 0, 0, .3);
     if (Tile(636, sy, 92, 92, '', (x, y) => { if (!ds.tries) { const q = (G.t * 1.2) % 1; ctx.strokeStyle = `rgba(127,208,255,${.7 * (1 - q)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, 0, 40 + q * 14, 0, TAU); ctx.stroke(); } stormIcon(x, 0, .4, '#ffd23f'); }, { in: du, r: 46, accent: '#7fd0ff' })) G.go(() => new DailyMatch(dailyCfg(dailyDef())));
@@ -282,43 +287,62 @@ class Tour {
 /* GALACTIC TOUR: a planet to a row. On the left the home side (their alien in front of the planet, its name, the team);
    on the right its three matches, each opening when the one before is won. */
 class GalacticTour {
-  constructor(pg) { menuBG(this); let n = 0; while (n < GAL_STAGES.length - 1 && Save.d.gal[n] > 0) n++; this.pg = pg === undefined ? (Save.d.galPg || 0) : pg; this.defFocus = 3; this.at = G.t; if (!Save.d.galSeen) { Save.d.galSeen = 1; Save.save(); } }
+  /* One world at a time (2026-12-10, the user: "open one at a time on screen"): its home ground and its players up top,
+     its three matches below; arrows (or a swipe) to the next world. pg: which world (PLANETS index). */
+  constructor(pg) {
+    menuBG(this); let n = 0; while (n < GAL_STAGES.length - 1 && Save.d.gal[n] > 0) n++;
+    this.pg = clamp(pg === undefined ? (Save.d.galW === undefined ? Math.min(PLANETS.length - 1, Math.floor(n / 3)) : Save.d.galW) : pg, 0, PLANETS.length - 1);
+    this.defFocus = 1; this.at = G.t; this.swAt = -9; this.dir = 1; if (!Save.d.galSeen) { Save.d.galSeen = 1; Save.save(); }
+  }
   back() { G.go(() => new TourHub()); }
+  turn(d) { const n = clamp(this.pg + d, 0, PLANETS.length - 1); if (n === this.pg) return; this.pg = n; this.dir = d; this.swAt = G.t; Save.d.galW = n; Sfx.click(); }
   frame() {
-    const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('GALACTIC TOUR');
-    /* two pages (2026-12-10): the alien planets, and the themed worlds (vampires, ghosts, teddies, robots), each world open from the start */
-    ['ALIEN PLANETS', 'SPOOKY & TOY WORLDS'].forEach((s, i) => { if (Btn(200 + i * 320, 206, 300, 56, s, { c: this.pg === i ? '#7dffd8' : '#3a4380', tc: this.pg === i ? '#141033' : '#fff', fs: 19, in: stag(t, i, .05, .25) })) { this.pg = i; Save.d.galPg = i; this.at = G.t; } });
-    const rows = PLANETS.map((p, r) => [p, r]).filter(([p]) => (p.world || 0) === this.pg), top = 244, rh = Math.min(330, (H - top - 24) / rows.length), gal = Save.d.gal;
-    rows.forEach(([p, r], ri) => {
-      const y0 = top + ri * rh, cy = y0 + rh / 2, u = E.out(stag(t, r, .1, .4));
-      if (u > 0) {
-        ctx.save(); ctx.globalAlpha = u; ctx.translate((1 - u) * -120, 0);
-        const pr = Math.min(64, rh * .22), px = 120, py = cy - 22;
-        const g = ctx.createRadialGradient(px - pr * .35, py - pr * .4, pr * .1, px, py, pr); g.addColorStop(0, '#ffffff'); g.addColorStop(.25, p.col); g.addColorStop(1, p.c2);
-        circ(px, py, pr * 1.3, 'rgba(255,255,255,.05)'); circ(px, py, pr, g);
-        ctx.strokeStyle = p.c1; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(px, py, pr * 1.5, pr * .36, -.3, .15 * Math.PI, .95 * Math.PI, true); ctx.stroke();
-        alienHead(p.sp, px, py + pr * .42 + Math.sin(G.t * 2 + r) * 3, pr * 1.55);
-        T(p.pn, px, cy + pr + 8, 15, p.col, 'center', { it: false, w: 900, max: 210 }); T(p.n, px, cy + pr + 28, 12, '#c3ccff', 'center', { it: false, w: 800, max: 210 });
-        ctx.restore();
-      }
-      for (let c = 0; c < 3; c++) {
-        const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = unlockAll() || i === 0 || gal[i - 1] > 0 || (p.world && c === 0), w = 150, h = rh - 40, x = 300 + c * 160, y = cy;
-        const uc = stag(t - .1, ri * 3 + c, .04, .32); if (uc <= 0) { if (open) G.bi++; continue; }
-        popAt(x, y, .6 + .4 * E.back(uc), uc * 2, () => {
-          panel(x - w / 2, y - h / 2, w, h, 20, open ? '#2a3580' : '#1c2040', open ? '#161d55' : '#131632', st ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.14)');
-          if (open && !st) { ctx.strokeStyle = `rgba(125,255,216,${.55 + Math.sin(G.t * 5) * .35})`; ctx.lineWidth = 5; rr(x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 23); ctx.stroke(); }   // the next match glows
-          const a0 = ctx.globalAlpha; if (!open) ctx.globalAlpha = a0 * .4;
-          T('MATCH ' + (c + 1), x, y - h / 2 + 26, 15, p.col, 'center', { it: false, w: 900 });
-          T('' + s.target, x, y - h * .12, 46, '#fff', 'center'); T('TO WIN', x, y + h * .06, 13, '#9fb0ff', 'center', { it: false, w: 800 });
-          T(s.overs + ' OV  ·  ' + s.wk + ' WK', x, y + h * .2, 14, '#c3ccff', 'center', { it: false, w: 800 });
-          for (let k = 0; k < 3; k++) star(x - 36 + k * 36, y + h / 2 - 26, 14, k < st ? '#ffd23f' : 'rgba(255,255,255,.14)', k < st ? '#a06a00' : null);
-          ctx.globalAlpha = a0;
-          if (!open) { const ly = y + h / 2 - 26; ctx.fillStyle = '#1c2040'; rr(x - 50, ly - 22, 100, 44, 10); ctx.fill(); ctx.fillStyle = '#cfd6ff'; rr(x - 13, ly - 5, 26, 20, 5); ctx.fill(); ctx.strokeStyle = '#cfd6ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, ly - 7, 8, Math.PI, 0); ctx.stroke(); }
-          else if (uc < .7) G.bi++;
-          else if (Hot(x, y, w, h - 10, 20)) G.go(() => new Match(galCfg(i)));
-        });
-      }
-    });
+    const H = G.H, t = G.t - this.at - .1, p = PLANETS[this.pg], r = this.pg, gal = Save.d.gal; drawMenuBG(this); if (backBtn()) this.back(); header('GALACTIC TOUR');
+    const sw = Input.swipe; if (sw && Math.abs(sw.dx) > Math.abs(sw.dy) * 1.4 && Math.abs(sw.dx) > 50) { this.turn(sw.dx < 0 ? 1 : -1); Input.swipe = null; }
+    const su = E.out(clamp((G.t - this.swAt) / .35, 0, 1)), slide = (1 - su) * this.dir * 260, fa = Math.min(1, su * 1.5);
+    // the world: its home ground, its name, four of its players
+    const sx = 36, sy = 150, sw2 = 648, sh = Math.min(560, H * .44), im = Art.img['pl_' + p.planet];
+    ctx.save(); ctx.globalAlpha = fa; ctx.translate(slide, 0);
+    ctx.save(); rr(sx, sy, sw2, sh, 28); ctx.clip();
+    if (im) { const k = Math.max(sw2 / im.width, sh / im.height) * 1.05; ctx.drawImage(im, 360 - im.width * k / 2, sy + sh * .52 - im.height * k * .42, im.width * k, im.height * k); }
+    else { ctx.fillStyle = p.c2; ctx.fillRect(sx, sy, sw2, sh); }
+    const g = ctx.createLinearGradient(0, sy, 0, sy + sh); g.addColorStop(0, 'rgba(6,8,30,.55)'); g.addColorStop(.3, 'rgba(6,8,30,0)'); g.addColorStop(.75, 'rgba(6,8,30,0)'); g.addColorStop(1, 'rgba(6,8,30,.8)');
+    ctx.fillStyle = g; ctx.fillRect(sx, sy, sw2, sh);
+    for (let v = 0; v < 4; v++) {                                  // four of the side, front on, each moving its own way
+      const x = 360 + (v - 1.5) * 150, y = sy + sh - 36 - (v === 1 || v === 2 ? 10 : 0);
+      groundShadow(x, y, 46, .35);
+      Puppet.draw('player', v % 2 ? 'stand' : 'cheer', G.t * .9 + v * .7, x, y, sh * .42, { az: 90, el: 8, team: p.c1, look: alienLook(p, v), asIs: 1 });
+    }
+    ctx.restore();
+    ctx.strokeStyle = p.col; ctx.lineWidth = 3; rr(sx, sy, sw2, sh, 28); ctx.stroke();
+    T(p.pn, 360, sy + 44, 36, '#fff', 'center', { st: '#141033', sw: 5, max: 600 });
+    T(p.n, 360, sy + 80, 17, p.col, 'center', { it: false, w: 900, max: 600 });
+    ctx.restore();
+    // arrows and dots
+    if (r > 0 && Btn(64, sy + sh / 2, 76, 96, '<', { c: 'rgba(20,26,70,.9)', tc: '#fff', fs: 40, r: 24 })) this.turn(-1);
+    if (r < PLANETS.length - 1 && Btn(656, sy + sh / 2, 76, 96, '>', { c: 'rgba(20,26,70,.9)', tc: '#fff', fs: 40, r: 24, pulse: 1 })) this.turn(1);
+    const dy = sy + sh + 26;
+    PLANETS.forEach((q, i) => circ(360 + (i - (PLANETS.length - 1) / 2) * 26, dy, i === r ? 8 : 5, i === r ? q.col : 'rgba(255,255,255,.3)'));
+    T('WORLD ' + (r + 1) + ' OF ' + PLANETS.length, 360, dy + 26, 13, '#9fb0ff', 'center', { it: false, w: 800 });
+    // its three matches
+    const top = dy + 60, h = Math.min(250, H - top - 30), w = 200;
+    for (let c = 0; c < 3; c++) {
+      const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = unlockAll() || i === 0 || gal[i - 1] > 0 || (p.world && c === 0), x = 360 + (c - 1) * 216, y = top + h / 2;
+      const uc = Math.min(stag(t - .1, c, .06, .32), su); if (uc <= 0) { if (open) G.bi++; continue; }
+      popAt(x, y, .6 + .4 * E.back(uc), uc * 2, () => {
+        panel(x - w / 2, y - h / 2, w, h, 20, open ? '#2a3580' : '#1c2040', open ? '#161d55' : '#131632', st ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.14)');
+        if (open && !st) { ctx.strokeStyle = `rgba(125,255,216,${.55 + Math.sin(G.t * 5) * .35})`; ctx.lineWidth = 5; rr(x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 23); ctx.stroke(); }   // the next match glows
+        const a0 = ctx.globalAlpha; if (!open) ctx.globalAlpha = a0 * .4;
+        T('MATCH ' + (c + 1), x, y - h / 2 + 28, 17, p.col, 'center', { it: false, w: 900 });
+        T('' + s.target, x, y - h * .1, 52, '#fff', 'center'); T('RUNS TO WIN', x, y + h * .08, 13, '#9fb0ff', 'center', { it: false, w: 800 });
+        T(s.overs + ' OVERS  ·  ' + s.wk + ' WICKETS', x, y + h * .2, 13, '#c3ccff', 'center', { it: false, w: 800, max: w - 16 });
+        for (let k = 0; k < 3; k++) star(x - 40 + k * 40, y + h / 2 - 30, 15, k < st ? '#ffd23f' : 'rgba(255,255,255,.14)', k < st ? '#a06a00' : null);
+        ctx.globalAlpha = a0;
+        if (!open) { const ly = y + h / 2 - 30; ctx.fillStyle = '#1c2040'; rr(x - 50, ly - 22, 100, 44, 10); ctx.fill(); ctx.fillStyle = '#cfd6ff'; rr(x - 13, ly - 5, 26, 20, 5); ctx.fill(); ctx.strokeStyle = '#cfd6ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, ly - 7, 8, Math.PI, 0); ctx.stroke(); }
+        else if (uc < .7) G.bi++;
+        else if (Hot(x, y, w, h - 10, 20)) { Save.d.galW = r; G.go(() => new Match(galCfg(i))); }
+      });
+    }
   }
 }
 
@@ -397,6 +421,7 @@ class ResultScene {
     else if (c.mode === 'smash') { this.newBest = m.runs > Save.d.best; if (this.newBest) Save.d.best = m.runs; coins += Math.floor(m.runs / 2); }
     if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', galaxy: 'GALACTIC TOUR', quick: 'PRACTICE', cup: 'TOURNAMENT' }[c.mode] || 'MATCH');
     if (m.won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); } if (!m.bowling) { Save.d.sixes += m.st.s; Save.d.tut2 = 1; }
+    coins += m.pBonus || 0;                                       // perfect-streak bonus (match.js)
     if (m.cardCoins) coins = Math.round(coins * (1 + m.cardCoins));
     this.rew = (typeof Cards !== 'undefined') ? Cards.reward(m) : null;            // cards.js: a pack (and a ticket) for a win
     this.coins = coins; Save.d.coins += coins; Save.save(); G.onResize = null; Sfx.crowd(.03);

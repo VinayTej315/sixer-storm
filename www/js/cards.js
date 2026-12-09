@@ -142,8 +142,10 @@ function drawCard(x, y, w, h, c, o = {}) {
   T(own ? c.n : '???', x + w / 2, y + h * .79, 20 * k, '#fff', 'center', { max: w - 24 * k });
   T(c.tm.n, x + w / 2, y + h * .855, 11 * k, c.tm.col || '#9fb0ff', 'center', { it: false, w: 800, max: w - 24 * k });
   T(CARD_PERK[c.perk](Cards.perkV(c, Math.max(1, Cards.lv(c.id)))), x + w / 2, y + h * .92, 12 * k, c.prem ? '#ffd23f' : '#9fe3ff', 'center', { it: false, w: 900, max: w - 24 * k });
-  ctx.fillStyle = c.prem ? '#ffd23f' : '#cfd6ff'; rr(x + 12 * k, y + 12 * k, (c.prem ? 82 : 70) * k, 22 * k, 11 * k); ctx.fill();
-  T(c.prem ? 'PREMIUM' : 'NORMAL', x + (c.prem ? 53 : 47) * k, y + 23 * k, 11 * k, '#141033', 'center', { it: false, w: 900 });
+  if (ui3d(c.prem ? 'badge_p' : 'badge_n', x + 32 * k, y + 32 * k, 52 * k)) {          // the 3D crest (premium) or emblem (normal)
+    T(c.prem ? 'PREMIUM' : 'NORMAL', x + 60 * k, y + 32 * k, 12 * k, c.prem ? '#ffe27a' : '#e4e9ff', 'left', { it: false, w: 900, st: '#141033', sw: 3 * k });
+  } else { ctx.fillStyle = c.prem ? '#ffd23f' : '#cfd6ff'; rr(x + 12 * k, y + 12 * k, (c.prem ? 82 : 70) * k, 22 * k, 11 * k); ctx.fill();
+    T(c.prem ? 'PREMIUM' : 'NORMAL', x + (c.prem ? 53 : 47) * k, y + 23 * k, 11 * k, '#141033', 'center', { it: false, w: 900 }); }
   if (n > 1) { circ(x + w - 24 * k, y + 24 * k, 15 * k, '#ff4f79'); T('x' + n, x + w - 24 * k, y + 25 * k, 12 * k, '#fff', 'center', { it: false, w: 900 }); }
   if (own) for (let i = 0; i < 5; i++) star(x + w / 2 - 36 * k + i * 18 * k, y + h * .69, 7 * k, i < Cards.lv(c.id) ? '#ffd23f' : 'rgba(255,255,255,.25)');
   if (o.on) { ctx.strokeStyle = '#5dff9b'; ctx.lineWidth = 5; rr(x - 4, y - 4, w + 8, h + 8, 18 * k); ctx.stroke(); ctx.fillStyle = '#5dff9b'; rr(x + w / 2 - 44 * k, y - 14 * k, 88 * k, 24 * k, 12 * k); ctx.fill(); T('EQUIPPED', x + w / 2, y - 2 * k, 11 * k, '#141033', 'center', { it: false, w: 900 }); }
