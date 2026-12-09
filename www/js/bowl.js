@@ -99,7 +99,7 @@ class BowlMatch extends Match {
   choose(i) {                                               // bowler for this over (index into BOWLERS)
     if (i === this.lastB) { Sfx.miss(); buzz(30); this.restAt = G.t; return; }   // bowled the last over: resting
     const b = BOWLERS[i], s = this.spells[i];
-    this.newOver(b.spin, b.arm); this.bi = i; this.bowlF.look = lookOf(i + 1, 3); this.bowlF.e = i; this.card = 0; this.pickI = i; Sfx.click(); buzz(10);
+    this.newOver(b.spin, b.arm); this.bi = i; this.bowlF.look = myLook(i + 1, 3); this.bowlF.e = i; this.card = 0; this.pickI = i; Sfx.click(); buzz(10);
     this.toast(b.n + ' TO BOWL', b.d + (s.b ? '  ·  ' + Math.floor(s.b / 6) + ' OV  ' + s.r + ' RUNS  ' + s.w + ' WKT' : ''), ME.c1);
     this.walkDur = .5; this.setPhase('walk');
   }
@@ -455,7 +455,7 @@ class BowlMatch extends Match {
         panel(x - 150, cy - 150, 300, 300, 24, sel && !rest ? '#33419a' : '#232c63', sel && !rest ? '#1b2466' : '#141a40');
         const gl = ctx.createRadialGradient(x, cy - 50, 10, x, cy - 50, 110); gl.addColorStop(0, b.c + '55'); gl.addColorStop(1, b.c + '00'); ctx.fillStyle = gl; ctx.fillRect(x - 150, cy - 150, 300, 200);
         groundShadow(x, cy + 30, 36, .3);                   // each bowler is his own man: the rig of the player art, in your kit
-        Puppet.draw('player', sel ? 'ready' : 'stand', G.t + i * 1.3, x, cy + 30, 136, { az: 90, el: 6, team: ME.c1, look: lookOf(i + 1, 3), mirror: b.arm === 'L' });
+        Puppet.draw('player', sel ? 'ready' : 'stand', G.t + i * 1.3, x, cy + 30, 136, { az: 90, el: 6, team: ME.c1, look: myLook(i + 1, 3), mirror: b.arm === 'L' });
         T(b.k, x, cy + 62, 34, b.c, 'center', { st: '#141033', sw: 5 });
         T(b.n + '  ·  ' + b.d, x, cy + 96, 14, '#fff', 'center', { it: false, w: 800, max: 276 });
         T(sp.b ? Math.floor(sp.b / 6) + '.' + sp.b % 6 + ' OV  ·  ' + sp.r + ' RUNS  ·  ' + sp.w + ' WKT' : 'FRESH', x, cy + 124, 14, sp.w ? '#ffd23f' : '#cfd6ff', 'center', { it: false, w: 800, max: 270 });

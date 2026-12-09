@@ -8,7 +8,7 @@
    yours, round by round. A win is 2 points; ties on points go to net run rate. Saved in Save.d.cup. */
 const CUPS_DEF = {
   world: { n: 'WORLD CUP', col: '#5dd6ff', size: 5, aliens: 0, legs: 1, top: 4, prize: 400 },
-  galaxy: { n: 'GALACTIC CUP', col: '#7dffd8', size: 0, aliens: 5, legs: 1, top: 4, prize: 500 },
+  galaxy: { n: 'GALACTIC CUP', col: '#7dffd8', size: 0, aliens: 5, legs: 1, top: 4, prize: 500, kinds: 1 },
   universe: { n: 'UNIVERSE CUP', col: '#ffd23f', size: 4, aliens: 3, legs: 1, top: 4, prize: 700 },
   get weekly() { return Cup.weekDef(); }
 };
@@ -18,7 +18,7 @@ const WEEKLY = [
   { n: 'METEOR WEEKLY', col: '#ff8a5c', size: 3, aliens: 2, legs: 1, top: 2 },
   { n: 'COMET CLASH', col: '#5ec8ff', size: 7, aliens: 0, legs: 1, top: 4 },
   { n: 'NEBULA NIGHTS', col: '#c08bff', size: 2, aliens: 3, legs: 1, top: 4 },
-  { n: 'SUPERNOVA SERIES', col: '#ff4f79', size: 5, aliens: 2, legs: 1, top: 4 }
+  { n: 'SUPERNOVA SERIES', col: '#ff4f79', size: 5, aliens: 2, legs: 1, top: 4, kinds: 1 }
 ];
 const CUP_OVERS = 3;
 const Cup = {
@@ -33,8 +33,13 @@ const Cup = {
   power(id) { return id === 'me' ? .5 : id[0] === 'P' ? .45 + +id.slice(1) * .07 : .15 + +id.slice(1) / 11 * .8; },   // how strong a side is (0..1)
   /* a fresh tournament: its sides, and the league fixtures round by round (the circle method; you play every round) */
   start(k) {
-    const def = Object.assign({}, CUPS_DEF[k]), earth = TEAMS.map((t, i) => 'E' + i).sort(() => Math.random() - .5).slice(0, def.size);
-    const ids = ['me'].concat(earth, PLANETS.map((p, i) => 'P' + i).sort(() => Math.random() - .5).slice(0, def.aliens)), n = ids.length, rot = ids.slice(1), rounds = [];
+    const def = Object.assign({}, CUPS_DEF[k]);
+    if (def.kinds) {                                           // one side of every kind (2026-12-10, the user): you as the kind you picked, one human side, each creature side
+      const mw = Save.d.av && typeof Save.d.av.k === 'number' ? Save.d.av.k : -1; def.size = mw >= 0 ? 1 : 0; def.aliens = PLANETS.length - (mw >= 0 ? 1 : 0);
+      def.skip = mw >= 0 ? 'P' + mw : null;
+    }
+    const earth = TEAMS.map((t, i) => 'E' + i).sort(() => Math.random() - .5).slice(0, def.size);
+    const ids = ['me'].concat(earth, PLANETS.map((p, i) => 'P' + i).filter(id => id !== def.skip).sort(() => Math.random() - .5).slice(0, def.aliens)), n = ids.length, rot = ids.slice(1), rounds = [];
     for (let leg = 0; leg < def.legs; leg++) for (let r = 0; r < n - 1; r++) {
       const row = ['me'].concat(rot.slice(r).concat(rot.slice(0, r))), round = [];
       for (let i = 0; i < n / 2; i++) round.push([row[i], row[n - 1 - i]]);
@@ -151,9 +156,9 @@ class CupScene {
       if (Tile(360, y, 620, h, '', null, { in: u, accent: d.col, r: 28 })) { if (Cards.d.tix >= cost) { Cards.d.tix -= cost; Cup.start(k); Sfx.click(); } else { Sfx.miss(); this.need = G.t; } }
       if (u <= 0) return; ctx.save(); ctx.globalAlpha = clamp(u * 1.8, 0, 1);
       T(d.n, 360, y - h * .18, 40, '#fff', 'center', { max: 560 });
-      const sides = d.size + d.aliens + 1;
+      const sides = d.kinds ? PLANETS.length + 1 : d.size + d.aliens + 1;
       T(sides + ' TEAMS  ·  ' + (d.legs > 1 ? 'DOUBLE LEAGUE' : 'LEAGUE') + '  ·  ' + (d.top === 4 ? 'SEMIS + FINAL' : 'FINAL'), 360, y + h * .05, 17, '#9fb0ff', 'center', { it: false, w: 800, max: 560 });
-      T(d.weekly ? 'THIS WEEK ONLY  ·  ENDS IN ' + Cup.weekLeft() : k === 'world' ? "EARTH'S BEST SIDES" : k === 'galaxy' ? 'ALIENS, VAMPIRES, GHOSTS, TEDDIES, ROBOTS' : 'EARTH AND THE ALIENS TOGETHER', 360, y + h * .2, 17, d.col, 'center', { it: false, w: 800, max: 560 });
+      T(d.weekly ? 'THIS WEEK ONLY  ·  ENDS IN ' + Cup.weekLeft() : k === 'world' ? "EARTH'S BEST SIDES" : d.kinds ? 'ONE TEAM OF EVERY KIND  ·  YOU PLAY AS YOURS' : 'EARTH AND THE ALIENS TOGETHER', 360, y + h * .2, 17, d.col, 'center', { it: false, w: 800, max: 560 });
       if (d.weekly) { ctx.fillStyle = d.col; rr(560, y - h / 2 + 14, 96, 30, 15); ctx.fill(); T('WEEKLY', 608, y - h / 2 + 29, 16, '#141033', 'center', { it: false, w: 900 }); }
       ticketIcon(560, y + h * .36, .8); T('' + cost, 584, y + h * .36, 18, '#ff8fb0', 'left', { it: false, w: 900 });
       T('WIN IT: +' + d.prize + ' COINS' + (d.weekly && Save.d.wkWon === d.wk ? '  (WON THIS WEEK)' : ''), 360, y + h * .36, 18, '#ffd23f', 'center', { it: false, w: 900 });

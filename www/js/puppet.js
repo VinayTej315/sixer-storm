@@ -483,7 +483,7 @@ const Puppet = {
       const p = it[1];
       ctx.save(); ctx.translate(it[2], it[3]); ctx.rotate(it[4]); ctx.scale(it[6], it[7]); ctx.rotate(-it[5]);
       ctx.drawImage(it[10] || img, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]);
-      if ((it[8] === 'torso' || it[8] === 'chest') && it[9] === 'back' && rig.num) this.shirtNumber(it[8] === 'chest' ? rig.numC : rig.num, o, (it[7] < 0) !== !!o.mirror);   // his number on his back
+      if ((it[8] === 'torso' || it[8] === 'chest') && it[9] === 'back' && rig.num && !AL) this.shirtNumber(it[8] === 'chest' ? rig.numC : rig.num, o, (it[7] < 0) !== !!o.mirror);   // his number on his back
       ctx.restore();
     }
     extras(); if (ball) drawBall(ball.x, ball.y, Math.max(2, .031 * hpx), o.red !== false, true);

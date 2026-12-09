@@ -681,7 +681,7 @@ class Match {
   /* ---------- scorecard ---------- */
   figName(bc) { return (this.alienSide ? this.cfg.opp.names : RIVALS)[7 + Math.floor(bc / 6) % 4]; }
   get alienSide() { return !!(this.cfg.opp.sp && !this.cfg.bowl); }   // Galactic Tour: the fielding side are aliens
-  fLook(i) { return this.alienSide ? alienLook(this.cfg.opp, i) : lookOf(i, this.fsalt); }   // the rivals' bowlers take an over each in turn
+  fLook(i) { return this.bowling ? myLook(i, this.fsalt) : this.alienSide ? alienLook(this.cfg.opp, i) : lookOf(i, this.fsalt); }   // you field: your side, as the player you picked   // the rivals' bowlers take an over each in turn
   fig(o, bc) {                                               // the bowler's figures for this ball (bc: legal balls before it)
     const n = this.figName(bc === undefined ? this.balls : bc), f = this.bfig[n] || (this.bfig[n] = { b: 0, r: 0, w: 0 });
     if (!o.wide && !o.nb) f.b++; f.r += (o.wide ? 1 : 0) + (o.nb ? 1 : 0) + (o.runs || 0); if (o.wk && o.wk !== 'RUN OUT') f.w++;
