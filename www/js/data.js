@@ -49,7 +49,10 @@ const GAL_STAGES = [
   { overs: 3, wk: 3, target: 42, d: .9 }, { overs: 4, wk: 4, target: 54, d: 1.1 }, { overs: 4, wk: 4, target: 60, d: 1.3 },
   { overs: 4, wk: 4, target: 64, d: 1.5 }, { overs: 5, wk: 4, target: 80, d: 1.7 }, { overs: 5, wk: 4, target: 88, d: 1.9 }
 ];
-function alienLook(t) { return { sp: t.sp, skin: t.skin, k: 'a.' + t.sp }; }
+/* four looks per species (2026-12-09): each player gets one by his place in the side (v = i % 4), with its own head
+   (assets/aliens.js: zib, zib1..zib3, ...) and skin colour */
+const ALIEN_VAR = { zib: ['#55e3c2', '#f080b8', '#9ae04a', '#5c9ef8'], bolt: ['#e9edf5', '#d4dbe8', '#f2d27a', '#d85050'], rokk: ['#f08848', '#9a58c8', '#55a855', '#6aa6ea'] };
+function alienLook(t, i = 0) { const v = ((i % 4) + 4) % 4; return { sp: t.sp, v, skin: (ALIEN_VAR[t.sp] || [])[v] || t.skin, k: 'a.' + t.sp + v }; }
 const CUPS =['ROOKIE CUP', 'CITY LEAGUE', 'NATIONAL TROPHY', 'WORLD FINALS'];
 // d = difficulty 0..2
 const STAGES = [

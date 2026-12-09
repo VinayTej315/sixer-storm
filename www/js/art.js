@@ -180,6 +180,7 @@ function tdMan(x, y, o) { fig(x, y + 4, 15.5, Object.assign({ h: 2.5 }, o)); }
 /* ---------- batter (cut-out rig) ----------
    Shots by direction: phi 0 is straight, positive is the off side. */
 function shotFor(phi, loft) {                               // the off side and straight (2026-12-08): each region has its own shot
+  if (Math.abs(phi) > SCOOP_PHI) return 'scoop'; if (phi < -2.15) return 'sweep';      // behind the wicket (2026-12-09): straight back over the keeper, or swept fine
   if (phi > 1.9) return loft ? 'upper' : 'late'; if (phi > 1.0) return loft ? 'upper' : 'cut';
   if (phi > .6) return loft ? 'loftcover' : 'cover'; if (phi > .25) return loft ? 'loftcover' : 'offdrive';
   if (phi >= -.3) return loft ? 'loft' : 'drive'; if (phi > -1.0) return loft ? 'pull' : 'flick'; if (phi > -1.9) return 'pull';
@@ -190,7 +191,10 @@ function shotFor(phi, loft) {                               // the off side and 
 function batterClip(m) {
   const ph = m.ph, sw = m.sw, C = RIG.hero.clips, b = m.bt && m.bt[m.si], e = b ? b.e || 0 : 0;
   const idle = P.cam ? 'wait' : 'ready';                    // from behind he waits between balls in his ready stance (knees bent, bat out by the stumps), not standing up
-  if (ph === 'end') { if (m.inningsBreak) return [idle, G.t]; if (m.batWon) return ['victory', m.pt]; const L = EMOTES.hero.sad; return [L[e % L.length], m.pt]; }
+  if (ph === 'end') { if (m.inningsBreak) return [idle, G.t]; if (m.batWon) {                                          // the win: the 3D batter's own six and four celebrations, one after the other (smooth, no cut-out arms hidden by the helmet)
+    const fem = !!(b && b.fem), c3 = (m.pt % 4) < 2 ? 'cele_six' : 'cele_four';
+    if (!(b && b.look && b.look.sp) && Bat3D.has(c3, fem, !!P.cam) && Bat3D.ok(fem, !!P.cam)) return [c3, m.pt % 2];
+    return ['victory', m.pt]; } const L = EMOTES.hero.sad; return [L[e % L.length], m.pt]; }
   if (m.outB && ph === 'result') return ['bowled', m.pt];   // head drops, still facing down the pitch, then he walks off
   const em = m.emoteNow && m.emoteNow('batter'); if (em) return [em.c, em.t];   // an emote between balls
   if (sw) { const miss = m.tfb && m.tfb.q === 'miss'; return [shotFor(sw.phi * (m.hand || 1), (m.hit ? m.hit.loft : m.loft) && !miss), miss ? sw.t * .9 : sw.t + .02]; }   // a hit starts at the moment of contact (shots named from the striker's side)
@@ -202,12 +206,12 @@ function batterClip(m) {
 }
 /* The striker, from behind (batting) or from the bowler's end. He stands side-on: the camera is by his right shoulder, a
    little behind his back, or looks at his left side from the far end. */
-const BAT_LOCK = new Set(['stance', 'wait', 'ready', 'backlift', 'drive', 'offdrive', 'cover', 'loftcover', 'cut', 'late', 'upper', 'pull', 'flick', 'glance', 'loft', 'bowled', 'duck', 'leave', 'cele_six', 'cele_four']);
+const BAT_LOCK = new Set(['stance', 'wait', 'ready', 'backlift', 'drive', 'offdrive', 'cover', 'loftcover', 'cut', 'late', 'upper', 'pull', 'flick', 'glance', 'loft', 'sweep', 'scoop', 'bowled', 'duck', 'leave', 'cele_six', 'cele_four']);
 const BAT_CELE = { cele_six: 'cheer_two', cele_four: 'cheer' };   // the 3D batter's celebrations, and the puppet's own cheer if his frames aren't there
 /* squash and stretch for the batter's shots (height scale; the width keeps his volume): he sinks as the bat comes down,
    is back to size at contact and stretches up through the follow-through, then settles */
-const SHOT_CLIPS = new Set(['drive', 'offdrive', 'cover', 'loftcover', 'cut', 'late', 'upper', 'pull', 'flick', 'glance', 'loft']);
-const SHOT_ALT = { offdrive: 'cover', loftcover: 'loft', upper: 'cut' };   // the nearest older shot, for a set that lacks the new ones (the cut-out puppet, the bowler's-end frames)
+const SHOT_CLIPS = new Set(['drive', 'offdrive', 'cover', 'loftcover', 'cut', 'late', 'upper', 'pull', 'flick', 'glance', 'loft', 'sweep', 'scoop']);
+const SHOT_ALT = { offdrive: 'cover', loftcover: 'loft', upper: 'cut', sweep: 'glance', scoop: 'glance' };   // the nearest older shot, for a set that lacks the new ones (the cut-out puppet, the bowler's-end frames)
 function batSquash(clip, t) {
   if (clip === 'backlift') return 1 - .03 * clamp(t / .3, 0, 1);
   if (!SHOT_CLIPS.has(clip)) return 1;
@@ -227,11 +231,12 @@ function drawBatterRig(m) {
   const hd = m.hand || 1;                                    // a left-hander stands on the other side of the stumps: the mirror image
   let X = P.x((cam ? -.82 : BAT_STAND) * hd, z), Y = P.y(0, z), alpha = 1, az = cam ? 152 : -38, k = 1, cl = batterClip(m);   // from behind, a little to the leg side: his back to us, legs apart, bat beside his back leg
   const away = cam ? 1 : -1, b = m.bt && m.bt[m.si];        // which way is off the field on screen; who is batting
+  const al3 = !!(b && b.look && b.look.sp);                  // an alien batter: always the cut-out body (the 3D batter frames are human)
   let walkLock, walkM;
   const leaving = m.outB && ph === 'result' && m.pt > BAT_OUT_WAIT && (m.outIdx === undefined || m.outIdx === m.si), arriving = m.entT !== undefined && m.entT < batEntry(m);
   const em0 = !leaving && !arriving && m.emoteNow && m.emoteNow('batter'), em = em0 && !BAT_CELE[em0.c] ? em0 : null;
   if (em) az = lerp(az, cam ? 108 : 72, em.k);              // turns to the camera to emote (a celebration he plays from behind, his back still to us)
-  if (em0 && BAT_CELE[em0.c] && (!Bat3D.has(em0.c, !!(b && b.fem), !!cam) || !Bat3D.ok(!!(b && b.fem), !!cam))) cl = [BAT_CELE[em0.c], em0.t];
+  if (em0 && BAT_CELE[em0.c] && (al3 || !Bat3D.has(em0.c, !!(b && b.fem), !!cam) || !Bat3D.ok(!!(b && b.fem), !!cam))) cl = [BAT_CELE[em0.c], em0.t];
   if (leaving) {                                             // out: he stands a moment, then walks straight off the side of the screen: a right-hander to the right, a left-hander to the left
     const w = m.pt - BAT_OUT_WAIT, d = w < .35 ? BAT_WALK * w * w / .7 : BAT_WALK * (w - .175);
     X += hd * d; if (X > 720 + BAT_OFF || X < -BAT_OFF) return;
@@ -246,9 +251,9 @@ function drawBatterRig(m) {
   const lock = walkLock || (!cam && !em && BAT_LOCK.has(cl[0]) ? 'back' : undefined);   // batting from behind: his back view throughout, no flips; side-on walking
   const sq = batSquash(cl[0], cl[1]);                       // squash into the shot, stretch on the follow-through
   const fem = !!(b && b.fem);
-  if (SHOT_ALT[cl[0]] && !(lock === 'back' && Bat3D.has(cl[0], fem) && Bat3D.ok(fem))) cl = [SHOT_ALT[cl[0]], cl[1]];
-  const v3 = cam && !walkLock && !em && BAT_LOCK.has(cl[0]) && Bat3D.has(cl[0], fem, true) && Bat3D.ok(fem, true);   // from the bowler's end: the 3D batter's stick-style set
-  if (v3 || (lock === 'back' && Bat3D.has(cl[0], fem) && Bat3D.ok(fem))) {     // from behind: the 3D batter (bat3d.js)
+  if (SHOT_ALT[cl[0]] && !(lock === 'back' && !al3 && Bat3D.has(cl[0], fem) && Bat3D.ok(fem))) cl = [SHOT_ALT[cl[0]], cl[1]];
+  const v3 = cam && !al3 && !walkLock && !em && BAT_LOCK.has(cl[0]) && Bat3D.has(cl[0], fem, true) && Bat3D.ok(fem, true);   // from the bowler's end: the 3D batter's stick-style set
+  if (v3 || (lock === 'back' && !al3 && Bat3D.has(cl[0], fem) && Bat3D.ok(fem))) {     // from behind: the 3D batter (bat3d.js)
     Bat3D.draw(cl[0], cl[1], X, Y, { v: v3, fem, team: m.bc, look: b ? b.look : null, num: b ? b.num : 7, bat: !m.bowling && Save.d.bat ? m.batI.c : null, mirror: hd < 0, alpha });
   } else
   Puppet.draw('hero', cl[0], cl[1], X, Y, hpx * k, { az, el: cam ? 11 : 21, lock, lockM: walkM, batFront: lock === 'back' && SHOT_CLIPS.has(cl[0]), sx: 1 / Math.sqrt(sq), sy: sq, team: m.bc, look: b ? b.look : null, num: b ? b.num : undefined, fem: !!(b && b.fem), alpha, mirror: hd < 0, st: m._bst || (m._bst = {}), bat: !m.bowling && Save.d.bat ? m.batI.c : null });

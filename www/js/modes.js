@@ -280,7 +280,7 @@ class Challenges {
     T('★ ' + tot + ' / ' + CHAL.length * 3, 360, 150, 22, '#ffd23f', 'center', { it: false, w: 900 });
     const y0 = 196, rh = Math.min(150, (H - y0 - 30) / 6), cw = 316;
     CHAL.forEach((c, i) => {
-      const x = 196 + (i % 2) * 328, y = y0 + Math.floor(i / 2) * rh + (rh - 12) / 2, st = S[i] || 0, open = i === 0 || (S[i - 1] || 0) > 0;
+      const x = 196 + (i % 2) * 328, y = y0 + Math.floor(i / 2) * rh + (rh - 12) / 2, st = S[i] || 0, open = unlockAll() || i === 0 || (S[i - 1] || 0) > 0;
       const hit = Tile(x, y, cw, rh - 12, '', null, { in: stag(t, i, .035, .28), dis: !open, lockX: cw / 2 - 30, lockY: 8, accent: c.bowl ? '#5dff9b' : '#ffd23f', r: 18 });
       ctx.save(); ctx.globalAlpha = clamp(stag(t, i, .035, .28) * 1.8, 0, 1) * (open ? 1 : .45);
       T((i + 1) + '. ' + c.n, x - cw / 2 + 18, y - (rh - 12) * .2, 19, '#fff', 'left', { it: false, w: 900, max: cw - 40 });

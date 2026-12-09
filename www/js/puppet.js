@@ -96,6 +96,138 @@ const Puppet = {
     }
     return v;
   },
+  /* What sets the Galactic Tour aliens apart below the neck (looks only, 2026-12-09), drawn as extra layers in depth with
+     the parts: Bolt-9 has no legs and rolls on a hover ball (a team-coloured band turning as he moves, a cyan glow
+     beneath); Rokk swings a spiked tail; Zib has a pair of see-through wings that flutter. */
+  alienBody(look, clip, F, items, q) {
+    const { hpx, ca, sa, ce, se } = q, sp = look.sp, t = G.t;
+    const X = (x, y, z) => (-sa * x + ca * y) * hpx, Y = (x, y, z) => (se * ca * x + se * sa * y - ce * z) * hpx, D = (x, y, z) => ce * ca * x + ce * sa * y + se * z;
+    const fl = Math.hypot(F[45], F[46]) || 1, fx = F[45] / fl, fy = F[46] / fl, sx = fy, sy = -fx;          // the pelvis' facing, and its right
+    const moving = /run|dive|walk|back|chase|throw|bowl/.test(clip);
+    if (sp === 'bolt') {
+      const ox = F[0], oy = F[1], oz = Math.max(.2, F[2] - .3), r = .15 * hpx, cx = X(ox, oy, oz), cy = Y(ox, oy, oz);
+      const gx = X(ox, oy, 0), gy = Y(ox, oy, 0), ptx = X(F[0], F[1], F[2]), pty = Y(F[0], F[1], F[2]);
+      const spin = t * (moving ? 9 : 1.4), bob = Math.sin(t * 3) * .012 * hpx;
+      items.push(Object.assign([D(F[0], F[1], F[2]) - .03, null], { fn: () => {
+        const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, r * 1.5); g.addColorStop(0, 'rgba(140,240,255,.75)'); g.addColorStop(1, 'rgba(140,240,255,0)');
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(1, .32); ctx.translate(-gx, -gy); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r * 1.5, 0, TAU); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = '#3a4152'; ctx.lineCap = 'round'; ctx.lineWidth = .075 * hpx; ctx.beginPath(); ctx.moveTo(ptx, pty); ctx.lineTo(cx, cy + bob - r * .6); ctx.stroke();   // the stalk
+        ctx.strokeStyle = '#8994a8'; ctx.lineWidth = .03 * hpx; ctx.beginPath(); ctx.moveTo(ptx, pty); ctx.lineTo(cx, cy + bob - r * .6); ctx.stroke();
+        const yb = cy + bob, b = ctx.createRadialGradient(cx - r * .4, yb - r * .45, r * .1, cx, yb, r);
+        b.addColorStop(0, '#ffffff'); b.addColorStop(.35, '#cfd6e4'); b.addColorStop(1, '#4b5468');
+        ctx.fillStyle = b; ctx.beginPath(); ctx.arc(cx, yb, r, 0, TAU); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, yb, r, 0, TAU); ctx.clip();                     // the band, rolling round as he goes
+        for (let k = 0; k < 3; k++) { const ph = ((spin / TAU + k / 3) % 1) * 2 - 1, yy = yb + ph * r, w = Math.sqrt(Math.max(0, 1 - ph * ph)) * r;
+          ctx.fillStyle = q.team || '#ffb34f'; ctx.globalAlpha *= .9; ctx.fillRect(cx - w, yy - r * .09, w * 2, r * .18); ctx.globalAlpha /= .9; }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(20,26,44,.55)'; ctx.lineWidth = Math.max(1.5, .012 * hpx); ctx.beginPath(); ctx.arc(cx, yb, r, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(160,245,255,.9)'; ctx.beginPath(); ctx.arc(cx, yb, r * .2, 0, TAU); ctx.fill();   // the glowing hub
+      } }));
+    } else if (sp === 'rokk') {
+      const bx = F[0] - fx * .08, by = F[1] - fy * .08, bz = F[2] - .04, sw = Math.sin(t * (moving ? 7 : 2.4)) * .1, n = 16, P = [];
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, back = .05 + .36 * u, z = bz - .2 * Math.sin(u * Math.PI * .8) + .16 * u * u, side = sw * u * u;
+        const x = bx - fx * back + sx * side, y = by - fy * back + sy * side; P.push([X(x, y, z), Y(x, y, z), (1 - u * .75) * .05 * hpx]);
+      }
+      items.push(Object.assign([D(bx, by, bz) - .02, null], { fn: () => {
+        for (const [c, e] of [['#7a3a1c', .012 * hpx], [look.skin || '#f08848', 0]]) { ctx.fillStyle = c; for (const p of P) { ctx.beginPath(); ctx.arc(p[0], p[1], p[2] + e, 0, TAU); ctx.fill(); } }
+        const a = P[n - 2], b = P[n], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = .07 * hpx;   // the spike at its tip
+        ctx.fillStyle = '#5b2a14'; ctx.beginPath(); ctx.moveTo(b[0] + Math.cos(ang) * L, b[1] + Math.sin(ang) * L);
+        ctx.lineTo(b[0] + Math.cos(ang + 1.9) * L * .5, b[1] + Math.sin(ang + 1.9) * L * .5); ctx.lineTo(b[0] + Math.cos(ang - 1.9) * L * .5, b[1] + Math.sin(ang - 1.9) * L * .5); ctx.fill();
+        ctx.fillStyle = '#5b2a14'; for (let i = 3; i < n - 1; i += 4) { const p = P[i]; ctx.beginPath(); ctx.arc(p[0], p[1] - p[2] * .9, p[2] * .35, 0, TAU); ctx.fill(); }   // ridge plates
+      } }));
+    } else if (sp === 'zib') {
+      const cf = Math.hypot(F[48], F[49]) || 1, cx3 = F[48] / cf, cy3 = F[49] / cf, rx = cy3, ry = -cx3;
+      const bx = F[3] * .4 + F[6] * .6 - cx3 * .07, by = F[4] * .4 + F[7] * .6 - cy3 * .07, bz = F[5] * .4 + F[8] * .6, flap = Math.sin(t * 24) * .35;
+      const sx0 = X(bx, by, bz), sy0 = Y(bx, by, bz);
+      const wing = (side, up, len) => { const a = .55 + flap, x = bx + rx * side * len * Math.cos(a) - cx3 * .1, y = by + ry * side * len * Math.cos(a) - cy3 * .1, z = bz + up + len * Math.sin(a) * .5; return [X(x, y, z), Y(x, y, z)]; };
+      items.push(Object.assign([D(bx, by, bz) - .03, null], { fn: () => {
+        ctx.save(); ctx.lineWidth = Math.max(1.2, .01 * hpx);
+        for (const side of [1, -1]) for (const [up, len, w] of [[.12, .3, .085], [-.02, .22, .06]]) {
+          const [tx, ty] = wing(side, up, len), mx = (sx0 + tx) / 2, my = (sy0 + ty) / 2, L = Math.hypot(tx - sx0, ty - sy0) / 2;
+          ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.atan2(ty - sy0, tx - sx0));
+          ctx.fillStyle = 'rgba(160,255,232,.38)'; ctx.strokeStyle = 'rgba(235,255,250,.85)'; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(2, L), w * hpx * .5, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(235,255,250,.5)'; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L * .8, 0); ctx.stroke(); ctx.restore();
+        }
+        ctx.restore();
+      } }));
+    }
+  },
+  /* Alien arms (2026-12-09: the user wants them not to move their hands like humans). Each arm runs shoulder - elbow -
+     hand on the rig's own joints (so the bat and ball stay in the hands), drawn as the species' own limb:
+     zib: a soft tentacle that ripples, with three little finger nubs; bolt: a metal rod arm with ball joints and a
+     pincer; rokk: a thick, tapering scaly arm with claws. The items are named uarm/larm so the back-view layering
+     (batting from behind) treats them like arms. */
+  alienArms(look, F, items, q) {
+    const { hpx, ca, sa, ce, se } = q, sp = look.sp, t = G.t, skin = look.skin || '#888';
+    const X = i => (-sa * F[i] + ca * F[i + 1]) * hpx, Y = i => (se * ca * F[i] + se * sa * F[i + 1] - ce * F[i + 2]) * hpx, D = i => ce * ca * F[i] + ce * sa * F[i + 1] + se * F[i + 2];
+    const dark = shade(skin, -.38), lite = shade(skin, .25);
+    for (const [s, sh] of [['r', 9], ['l', 18]]) {
+      const el = sh + 3, hd = sh + 6, P = [[X(sh), Y(sh)], [X(el), Y(el)], [X(hd), Y(hd)]], z = (D(sh) + D(hd)) / 2 + this.BIAS.uarm, side = s === 'r' ? 1 : -1;
+      const it = Object.assign([z, null, 0, 0, 0, 0, 1, 1, 'uarm' + s], { fn: () => {
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (sp === 'zib') {                                          // a tentacle: a curve through the joints, rippling sideways
+          const N = 14, pts = [];
+          for (let i = 0; i <= N; i++) {
+            const u = i / N, a = u < .5 ? P[0] : P[1], b = u < .5 ? P[1] : P[2], k = u < .5 ? u * 2 : u * 2 - 1;
+            let x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k);
+            const dx = P[2][0] - P[0][0], dy = P[2][1] - P[0][1], L = Math.hypot(dx, dy) || 1, w = Math.sin(u * Math.PI) * Math.sin(t * 6 + u * 5 + side) * .025 * hpx;
+            pts.push([x - dy / L * w, y + dx / L * w]);
+          }
+          for (const [c, wd] of [[dark, .075], [skin, .055], [lite, .02]]) {
+            ctx.strokeStyle = c; ctx.lineWidth = wd * hpx; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - (c === lite ? .012 * hpx : 0)) : ctx.moveTo(p[0], p[1] - (c === lite ? .012 * hpx : 0))); ctx.stroke();
+          }
+          const h = P[2]; for (let k = -1; k <= 1; k++) { const a = Math.atan2(P[2][1] - P[1][1], P[2][0] - P[1][0]) + k * .6; circ(h[0] + Math.cos(a) * .035 * hpx, h[1] + Math.sin(a) * .035 * hpx, .016 * hpx, skin); }
+          circ(h[0], h[1], .032 * hpx, skin);
+        } else if (sp === 'bolt') {                                  // a robot arm: rods, joints and a pincer
+          for (const [c, wd] of [['#2a2f3c', .06], ['#c9d0dd', .042]]) { ctx.strokeStyle = c; ctx.lineWidth = wd * hpx; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.lineTo(P[2][0], P[2][1]); ctx.stroke(); }
+          ctx.strokeStyle = q.team || '#ffb34f'; ctx.lineWidth = .016 * hpx; ctx.beginPath(); ctx.moveTo(lerp(P[0][0], P[1][0], .3), lerp(P[0][1], P[1][1], .3)); ctx.lineTo(lerp(P[0][0], P[1][0], .7), lerp(P[0][1], P[1][1], .7)); ctx.stroke();
+          for (const [p, r] of [[P[0], .045], [P[1], .036]]) { circ(p[0], p[1], r * hpx, '#2a2f3c'); circ(p[0], p[1], r * .62 * hpx, '#8a93a6'); }
+          const a = Math.atan2(P[2][1] - P[1][1], P[2][0] - P[1][0]), h = P[2], L = .05 * hpx;
+          ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = .02 * hpx;
+          for (const k of [-.55, .55]) { ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(h[0] + Math.cos(a + k) * L, h[1] + Math.sin(a + k) * L); ctx.lineTo(h[0] + Math.cos(a + k * .2) * L * 1.5, h[1] + Math.sin(a + k * .2) * L * 1.5); ctx.stroke(); }
+          circ(h[0], h[1], .03 * hpx, '#c9d0dd'); circ(h[0], h[1], .012 * hpx, 'rgba(120,230,255,.95)');
+        } else {                                                     // rokk: a thick tapering arm, scales and claws
+          for (const [c, w0, w1] of [[dark, .11, .085], [skin, .09, .068]]) {
+            ctx.fillStyle = c; ctx.strokeStyle = c;
+            for (let i = 0; i < 2; i++) { ctx.lineWidth = lerp(w0, w1, i) * hpx; ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke(); }
+          }
+          for (let i = 1; i < 5; i++) { const u = i / 5, a = u < .5 ? P[0] : P[1], b = u < .5 ? P[1] : P[2], k = u < .5 ? u * 2 : u * 2 - 1; circ(lerp(a[0], b[0], k) + .01 * hpx, lerp(a[1], b[1], k), .013 * hpx, dark); }
+          const a = Math.atan2(P[2][1] - P[1][1], P[2][0] - P[1][0]), h = P[2];
+          circ(h[0], h[1], .055 * hpx, skin);
+          ctx.fillStyle = '#f2e6c8';
+          for (const k of [-.5, 0, .5]) { const bx = h[0] + Math.cos(a + k) * .05 * hpx, by = h[1] + Math.sin(a + k) * .05 * hpx, tx = h[0] + Math.cos(a + k) * .09 * hpx, ty = h[1] + Math.sin(a + k) * .09 * hpx, n = a + k + Math.PI / 2;
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx + Math.cos(n) * .013 * hpx, by + Math.sin(n) * .013 * hpx); ctx.lineTo(bx - Math.cos(n) * .013 * hpx, by - Math.sin(n) * .013 * hpx); ctx.fill(); }
+        }
+        ctx.restore();
+      } });
+      items.push(it);
+    }
+  },
+  /* The kit, themed by species: a robot's glowing power core and shoulder bolts; a zib's glowing collar and belt; a
+     rokk's spiked shoulder pads. Drawn over the jersey on whichever side faces the camera. */
+  alienKit(look, F, items, q) {
+    const { hpx, ca, sa, ce, se } = q, sp = look.sp, t = G.t;
+    const X = (x, y, z) => (-sa * x + ca * y) * hpx, Y = (x, y, z) => (se * ca * x + se * sa * y - ce * z) * hpx, D = (x, y, z) => ce * ca * x + ce * sa * y + se * z;
+    const cf = Math.hypot(F[48], F[49]) || 1, fx = F[48] / cf, fy = F[49] / cf, front = D(fx, fy, 0) > 0;   // does his chest face us?
+    const mid = k => [F[3] + (F[6] - F[3]) * k, F[4] + (F[7] - F[4]) * k, F[5] + (F[8] - F[5]) * k];
+    const zT = D(F[3], F[4], F[5]) * .5 + D(F[6], F[7], F[8]) * .5 + .012;
+    const push = (z, fn) => items.push(Object.assign([z, null, 0, 0, 0, 0, 1, 1, 'kit'], { fn }));
+    if (sp === 'bolt') {
+      if (front) { const c = mid(.55), off = .09, x = X(c[0] + fx * off, c[1] + fy * off, c[2]), y = Y(c[0] + fx * off, c[1] + fy * off, c[2]), p = .7 + .3 * Math.sin(t * 4);
+        push(zT + .02, () => { circ(x, y, .05 * hpx, '#2a2f3c'); const g = ctx.createRadialGradient(x, y, 0, x, y, .07 * hpx); g.addColorStop(0, `rgba(170,245,255,${p})`); g.addColorStop(1, 'rgba(90,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - .07 * hpx, y - .07 * hpx, .14 * hpx, .14 * hpx); circ(x, y, .026 * hpx, `rgba(220,252,255,${p})`); }); }
+      for (const sh of [9, 18]) { const x = X(F[sh], F[sh + 1], F[sh + 2] + .02), y = Y(F[sh], F[sh + 1], F[sh + 2] + .02); push(D(F[sh], F[sh + 1], F[sh + 2]) + .05, () => { circ(x, y, .04 * hpx, '#5a6274'); circ(x - .01 * hpx, y - .01 * hpx, .016 * hpx, '#c9d0dd'); }); }
+    } else if (sp === 'zib') {
+      const n = mid(.92), x = X(n[0], n[1], n[2]), y = Y(n[0], n[1], n[2]), p = .55 + .35 * Math.sin(t * 3);
+      push(zT + .03, () => { ctx.save(); ctx.strokeStyle = `rgba(125,255,216,${p})`; ctx.lineWidth = .022 * hpx; ctx.shadowColor = '#7dffd8'; ctx.shadowBlur = .04 * hpx; ctx.beginPath(); ctx.ellipse(x, y, .08 * hpx, .025 * hpx, 0, 0, TAU); ctx.stroke(); ctx.restore(); });
+      if (front) { const b = mid(.08), bx = X(b[0] + fx * .08, b[1] + fy * .08, b[2]), by = Y(b[0] + fx * .08, b[1] + fy * .08, b[2]);
+        push(zT + .02, () => { ctx.save(); ctx.fillStyle = `rgba(125,255,216,${p})`; ctx.shadowColor = '#7dffd8'; ctx.shadowBlur = .03 * hpx; ctx.beginPath(); ctx.arc(bx, by, .022 * hpx, 0, TAU); ctx.fill(); ctx.restore(); }); }
+    } else {
+      for (const sh of [9, 18]) { const x = X(F[sh], F[sh + 1], F[sh + 2] + .03), y = Y(F[sh], F[sh + 1], F[sh + 2] + .03);
+        push(D(F[sh], F[sh + 1], F[sh + 2]) + .05, () => { ctx.fillStyle = '#4a3a30'; ctx.beginPath(); ctx.ellipse(x, y, .06 * hpx, .035 * hpx, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#e8dcc0'; for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(x + k * .03 * hpx - .012 * hpx, y - .02 * hpx); ctx.lineTo(x + k * .03 * hpx, y - .075 * hpx); ctx.lineTo(x + k * .03 * hpx + .012 * hpx, y - .02 * hpx); ctx.fill(); } }); }
+    }
+  },
   /* Draw a character. (X, Y): where its root stands on screen. hpx: pixels per unit of its height (cap top to floor).
      o.az / o.el: camera around the character (az 90 = facing the camera, 0 = facing screen right, -90 = facing away, 180 = screen left)
      o.team: kit colour   o.mirror: flip left to right (left-arm bowler)   o.bat: bat blade colour or null   o.alpha, o.rot, o.sx, o.sy
@@ -103,9 +235,11 @@ const Puppet = {
      o.look.sp: a Galactic Tour alien (data.js PLANETS): the body as drawn, its own head from assets/aliens.js in place of his */
   draw(rigName, clipName, t, X, Y, hpx, o) {
     o = o || {}; if (rigName === 'hero' && o.fem && RIG.heroine) rigName = 'heroine';
-    const AL = o.look && o.look.sp && window.ALIENS && Art.img.aliens ? ALIENS.sp[o.look.sp] : null;   // aliens keep their own look whoever you play as
+    const AL = o.look && o.look.sp && window.ALIENS && Art.img.aliens ? ALIENS.sp[o.look.sp + (o.look.v || '')] || ALIENS.sp[o.look.sp] : null;   // aliens keep their own look whoever you play as (one of four heads)
     if (!o.asIs && !AL && typeof heroFem === 'function' && heroFem() && RIG[this.WOMEN[rigName]]) rigName = this.WOMEN[rigName];
-    const rig = RIG[rigName], c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait; let F = this.sample(c, t);
+    const rig = RIG[rigName], c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait;
+    if (AL && o.look.sp === 'bolt') t = Math.floor(t * 12) / 12;   // a robot moves in little mechanical steps, twelve poses a second
+    let F = this.sample(c, t);
     let mem = null;
     if (o.st && !o.mix) {                                   // o.st: an object that remembers this character's last clip, so a change of clip blends over 0.25 s
       const s = o.st._pz || (o.st._pz = {}); mem = s.vm || (s.vm = { T: {}, P: {}, H: {} });
@@ -126,6 +260,8 @@ const Puppet = {
     const vT = o.lock ? [o.lock, !!o.lockM] : this.view(F[48], F[49], ca, sa, 0, mem && mem.T), vP = o.lock ? [o.lock, !!o.lockM] : this.view(F[45], F[46], ca, sa, 0, mem && mem.P), vH = o.lock ? [o.lock, !!o.lockM] : this.view(F[51], F[52], ca, sa, 1, mem && mem.H);
     const part = (v, name, s, ia, ib, opt) => {
       const V = rig.views[v[0]] || rig.views.front, side = v[0] === 'side' && !!rig.views.side;   // the umpire has a front view only
+      if (AL && o.look.sp === 'bolt' && /^(uleg|lleg|foot)/.test(name)) return;   // the robot has no legs: he rolls on a hover ball
+      if (AL && /^(uarm|larm)/.test(name)) return;                               // nor human arms: alienArms draws tentacles, robot arms or clawed limbs
       const ah = AL && name === 'head', p = ah ? AL[v[0]] || AL.front : V.parts[(name === 'head' && ex >= 0 && v[0] === 'front' ? 'expr' + ex : name) + (s ? '_' + (side ? 'r' : s) : '')]; if (!p) return;
       const k = hpx / V.H * (ah ? AL.u / ALIENS.ppu : 1); let ax = px(ia), ay = py(ia), dx, dy;      // an alien head: its atlas pixels scaled to the rig's
       if (opt && opt.dir !== undefined) { dx = (-sa * F[opt.dir] + ca * F[opt.dir + 1]); dy = (se * ca * F[opt.dir] + se * sa * F[opt.dir + 1] - ce * F[opt.dir + 2]); } else { dx = px(ib) - ax; dy = py(ib) - ay; }
@@ -155,6 +291,7 @@ const Puppet = {
       part(vP, 'uleg', s, hj, hj + 3); part(vP, 'lleg', s, hj + 3, hj + 6);
       part(vP, 'foot', s, hj + 6, undefined, { dir: s === 'r' ? 57 : 60, min: .32, sideOnly: 1 });   // shoes seen from the front or back keep their drawn angle
     }
+    if (AL) { const q = { hpx, ca, sa, ce, se, team: o.team }; this.alienBody(o.look, clipName, F, items, q); this.alienArms(o.look, F, items, q); this.alienKit(o.look, F, items, q); }
     let backHands = null;
     if (o.lock === 'back') {                                 // seen from behind. In the stance his hands (and the bat) are behind his body; in a shot (o.batFront) the gloves and bat come in front of it
       const tz = (items.find(it => it[8] === 'torso' || it[8] === 'chest') || [0])[0], far = dz(9) < dz(18) ? 'r' : 'l';   // the arm on the far side of his body
@@ -195,8 +332,8 @@ const Puppet = {
     }
     this.ballAt = null;
     if (F[72]) {                                            // ball in hand: 1 = right hand, 2 = left (o.noBall hides it while the game draws it in flight)
-      const hb = F[72] > 1.5 ? 24 : 15, eb = hb - 3;
-      ball = { z: dz(hb) + .03, x: px(hb) + (px(hb) - px(eb)) * .18, y: py(hb) + (py(hb) - py(eb)) * .18 };
+      const hb = F[72] > 1.5 ? 24 : 15, eb = hb - 3;   // (o.ballK / o.ballZ: the home screen tucks it into the glove, fingers over it)
+      const bk = o.ballK !== undefined ? o.ballK : .18; ball = { z: dz(hb) + (o.ballZ !== undefined ? o.ballZ : .03), x: px(hb) + (px(hb) - px(eb)) * bk, y: py(hb) + (py(hb) - py(eb)) * bk };
       this.ballAt = [X + ball.x * (o.mirror ? -1 : 1) * (o.sx || 1), Y + ball.y * (o.sy || 1)];
       if (o.noBall) ball = null;
     }
@@ -208,6 +345,7 @@ const Puppet = {
     for (const it of items) {
       if (bat && bat.z <= it[0]) extras();
       if (ball && ball.z <= it[0]) { drawBall(ball.x, ball.y, Math.max(2, .031 * hpx), o.red !== false, true); ball = null; }
+      if (it.fn) { it.fn(); continue; }
       const p = it[1];
       ctx.save(); ctx.translate(it[2], it[3]); ctx.rotate(it[4]); ctx.scale(it[6], it[7]); ctx.rotate(-it[5]);
       ctx.drawImage(it[10] || img, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]);

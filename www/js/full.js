@@ -4,7 +4,7 @@
    or the pause menu: it is then played out ball by ball for you, from the two sides' strength. */
 
 /* F: one match = { overs, dl, opp, tod, first: 'bat' | 'bowl' (your first innings), sc: [innings 1, innings 2], win } */
-function newFull(ov, dl) { return { overs: ov, dl, opp: pick(TEAMS), tod: pick(['day', 'dusk', 'night']), sc: [], first: null }; }
+function newFull(ov, dl, opp) { return { overs: ov, dl, opp: opp || pick(TEAMS), tod: opp && opp.sp ? 'night' : pick(['day', 'dusk', 'night']), sc: [], first: null }; }
 /* WORLD TOUR: each stage is a full match against that stage's side, at its overs, wickets, strength (d) and time of day */
 function newTourFull(i) { const s = STAGES[i]; return { overs: s.overs, wk: s.wk, d: s.d, dl: Math.min(2, Math.round(s.d)), opp: TEAMS[i], tod: s.tod, sc: [], first: null, tour: i }; }
 const isTour = F => F.tour !== undefined;

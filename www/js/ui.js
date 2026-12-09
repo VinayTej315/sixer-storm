@@ -54,10 +54,10 @@ function helpPanel(y, t) {
 function tourCfg(i) { const s = STAGES[i]; return { mode: 'tour', stage: i, opp: TEAMS[i], overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: s.tod, title: `${CUPS[i / 3 | 0]}  ·  MATCH ${i % 3 + 1}` }; }
 /* Galactic Tour: three planets, three chases on each against the home side (data.js PLANETS) */
 function galCfg(i) { const s = GAL_STAGES[i], p = PLANETS[i / 3 | 0]; return { mode: 'galaxy', stage: i, opp: p, overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: 'night', title: p.pn + '  ·  MATCH ' + (i % 3 + 1) }; }
-function quickCfg(ov, dl) { return { mode: 'quick', dl, opp: pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 9.5, 12][dl] + rand(-2, 3)), d: [.2, 1, 1.8][dl], tod: pick(['day', 'dusk', 'night']), title: 'BATTING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }   // targets: lofts are earned, so fewer sixes
+function quickCfg(ov, dl, opp) { return { mode: 'quick', dl, opp: opp || pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 9.5, 12][dl] + rand(-2, 3)), d: [.2, 1, 1.8][dl], tod: opp && opp.sp ? 'night' : pick(['day', 'dusk', 'night']), title: 'BATTING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }   // targets: lofts are earned, so fewer sixes
 function smashCfg() { return { mode: 'smash', opp: pick(TEAMS), overs: 0, wk: 7, target: 0, d: 0, tod: 'night', title: 'SUPER SMASH' }; }   // beat your best: 7 wickets
 /* bowling: the rivals chase a total you defend */
-function bowlCfg(ov, dl) { return { mode: 'bowl', bowl: true, dl, view: Save.d.bview || 'bowler', opp: pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 10.5, 9.5][dl] + rand(-1, 2)), d: [.4, 1, 1.8][dl], tod: pick(['day', 'dusk', 'night']), title: 'BOWLING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }
+function bowlCfg(ov, dl, opp) { return { mode: 'bowl', bowl: true, dl, view: Save.d.bview || 'bowler', opp: opp || pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 10.5, 9.5][dl] + rand(-1, 2)), d: [.4, 1, 1.8][dl], tod: opp && opp.sp ? 'night' : pick(['day', 'dusk', 'night']), title: 'BOWLING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }
 /* LAST OVER: six balls, one target, and straight back in. Each win in a row makes the next chase a little bigger and
    the bowling a little better; a loss ends the streak. The storm meter starts half full. */
 function lastCfg() {
@@ -154,7 +154,7 @@ class Menu {
       const sw = this.swapAt ? clamp((G.t - this.swapAt) / .42, 0, 1) : 1, pop = sw < 1 ? 1 - .22 * Math.sin(sw * Math.PI) * (1 - sw) : 1;   // switching player: a squash and a pop
       const hk = hp * (.45 + .55 * uh) * pop, toss = u > C.marks.toss && u < C.marks.catch;      // the ball goes up from the free hand and drops back into it
       Puppet.tip = null; const M = C.marks, ex = u < M.toss ? undefined : u < M.catch ? 0 : u < M.strike - .35 ? 2 : u < M.strike + .9 ? 3 : u < M.strike + 2 ? 4 : u < C.dur - .5 ? 2 : undefined;   // his face follows the moment: focus on the toss, a grin, a roar into the strike, a laugh, then a smile
-      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: Save.d.bat ? BATS[Save.d.bat].c : null, st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), sx: 2 - pop, expr: ex });
+      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: Save.d.bat ? BATS[Save.d.bat].c : null, st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), sx: 2 - pop, expr: ex, ballK: -.06 });
       if (sw < 1) { const g = ctx.createRadialGradient(hx, hy - hh * .5, 8, hx, hy - hh * .5, hh * .8); g.addColorStop(0, `rgba(255,255,255,${.75 * (1 - sw)})`); g.addColorStop(1, 'rgba(160,210,255,0)'); ctx.fillStyle = g; ctx.fillRect(hx - hh, hy - hh * 1.4, hh * 2, hh * 1.6); }
       if (toss && Puppet.ballAt) { const k = (u - C.marks.toss) / (C.marks.catch - C.marks.toss); drawBall(Puppet.ballAt[0], Puppet.ballAt[1] - hk * .42 * 4 * k * (1 - k), Math.max(2, .031 * hk), true); }
       if (Puppet.tip && since > -.05 && since < 1.1) this.tip = Puppet.tip;   // the strike and its sparks follow the bat
@@ -189,15 +189,13 @@ class Menu {
     if (!Save.d.careerSeen && cu > .7) newDot(632, playY - 54);
     // the other modes: a row of round buttons
     const modes = [
-      ['WORLD TOUR', icoGlobe, '#5dd6ff', '★ ' + ts + '/36', () => new Tour()],
-      ['GALAXY', icoPlanet, '#7dffd8', '★ ' + Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0) + '/' + GAL_STAGES.length * 3, () => new GalacticTour(), !Save.d.galSeen],
+      ['TOUR', icoGlobe, '#5dd6ff', '★ ' + (ts + Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0)) + '/' + (36 + GAL_STAGES.length * 3), () => new TourHub(), !Save.d.galSeen],
       ['QUICK MATCH', icoBolt, '#ffd23f', 'BAT & BOWL', () => new Quick('full')],
       ['CHALLENGES', icoTarget, '#ff8fb0', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3, () => new Challenges(), !Save.d.chalSeen],
-      ['LAST OVER', icoStumps, '#5dff9b', Save.d.lastBest ? 'BEST STREAK ' + Save.d.lastBest : '6 BALLS', () => new Match(lastCfg()), !Save.d.lastBest],
       ['SUPER SMASH', icoFlame, '#ff6b5a', 'BEST ' + Save.d.best, () => new Match(smashCfg())],
       ['MULTIPLAYER', icoPlayers, '#b48cff', '2 PLAYERS', () => new Multi(), !Save.d.mpSeen]];
     modes.forEach((m, i) => {
-      const x = 54 + i * 102, u = bin(1 + i);                 // seven modes across
+      const x = 72 + i * 144, u = bin(1 + i);                 // five modes across
       if (u > 0) {
         ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8); ctx.translate(0, (1 - E.out(u)) * 24);
         const g = ctx.createRadialGradient(x, rowY - 12, 6, x, rowY, 50); g.addColorStop(0, 'rgba(46,58,132,.95)'); g.addColorStop(1, 'rgba(14,18,52,.95)');
@@ -232,14 +230,35 @@ class Menu {
   }
 }
 
+/* TOUR: both tours in one place, the World Tour (Earth's teams) and the Galactic Tour (the alien planets) */
+class TourHub {
+  constructor() { menuBG(this); this.defFocus = 1; this.at = G.t; }
+  back() { G.go(() => new Menu()); }
+  frame() {
+    const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('TOUR');
+    const ws = Object.values(Save.d.stars).reduce((a, b) => a + b, 0), gs = Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0);
+    const h = Math.min(330, (H - 260) / 3 - 20), y1 = 200 + h / 2, y2 = y1 + h + 30, y3 = y2 + h + 30, cu = Cup.get();
+    const card = (y, i, name, sub, stars, ico, col, make, isNew) => {
+      if (Tile(360, y, 620, h, '', null, { in: stag(t, i, .08, .3), accent: col, r: 30 })) G.go(make);
+      const u = clamp(stag(t, i, .08, .3) * 1.8, 0, 1); if (u <= 0) return;
+      ctx.save(); ctx.globalAlpha = u; ico(360, y - h * .16, col, 3);
+      T(name, 360, y + h * .14, 44, '#fff', 'center', { max: 560 }); T(sub, 360, y + h * .27, 17, '#9fb0ff', 'center', { it: false, w: 800, max: 560 });
+      T('★ ' + stars, 360, y + h * .38, 20, '#ffd23f', 'center', { it: false, w: 900 }); ctx.restore();
+      if (isNew && u > .7) newDot(610, y - h / 2 + 30);
+    };
+    card(y1, 0, 'WORLD TOUR', "12 MATCHES AGAINST EARTH'S TEAMS", ws + ' / 36', icoGlobe, '#5dd6ff', () => new Tour(), false);
+    card(y2, 1, 'GALACTIC TOUR', '9 MATCHES ON 3 ALIEN PLANETS', gs + ' / ' + GAL_STAGES.length * 3, icoPlanet, '#7dffd8', () => new GalacticTour(), !Save.d.galSeen);
+    card(y3, 2, 'TOURNAMENTS', 'WORLD CUP  ·  GALACTIC CUP  ·  UNIVERSE CUP', cu && !cu.done ? CUPS_DEF[cu.k].n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', icoTrophy, '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
+  }
+}
 class Tour {
   constructor() { menuBG(this); let n = 0; while (n < 11 && Save.d.stars[n] > 0) n++; this.defFocus = 1 + n; this.at = G.t; }
-  back() { G.go(() => new Menu()); }
+  back() { G.go(() => new TourHub()); }
   frame() {
     const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('WORLD TOUR');
     const top = 196, rh = Math.min(300, (H - top - 30) / 4);
     for (let i = 0; i < 12; i++) {
-      const r = i / 3 | 0, col = i % 3, x = 130 + col * 230, y = top + r * rh + rh / 2 + 14, s = STAGES[i], st = Save.d.stars[i] || 0, open = i === 0 || Save.d.stars[i - 1] > 0, w = 212, h = rh - 44;
+      const r = i / 3 | 0, col = i % 3, x = 130 + col * 230, y = top + r * rh + rh / 2 + 14, s = STAGES[i], st = Save.d.stars[i] || 0, open = unlockAll() || i === 0 || Save.d.stars[i - 1] > 0, w = 212, h = rh - 44;
       const u = stag(t, i, .04, .32);                         // cards deal out one after another
       if (col === 0) { ctx.globalAlpha = u; T(CUPS[r], 28, top + r * rh + 12, 20, '#ffd23f', 'left'); ctx.globalAlpha = 1; }
       if (u <= 0) { if (open) G.bi++; continue; }
@@ -264,7 +283,7 @@ class Tour {
    on the right its three matches, each opening when the one before is won. */
 class GalacticTour {
   constructor() { menuBG(this); let n = 0; while (n < GAL_STAGES.length - 1 && Save.d.gal[n] > 0) n++; this.defFocus = 1 + n; this.at = G.t; if (!Save.d.galSeen) { Save.d.galSeen = 1; Save.save(); } }
-  back() { G.go(() => new Menu()); }
+  back() { G.go(() => new TourHub()); }
   frame() {
     const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('GALACTIC TOUR');
     const top = 200, rh = Math.min(330, (H - top - 24) / 3), gal = Save.d.gal;
@@ -281,7 +300,7 @@ class GalacticTour {
         ctx.restore();
       }
       for (let c = 0; c < 3; c++) {
-        const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = i === 0 || gal[i - 1] > 0, w = 150, h = rh - 40, x = 300 + c * 160, y = cy;
+        const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = unlockAll() || i === 0 || gal[i - 1] > 0, w = 150, h = rh - 40, x = 300 + c * 160, y = cy;
         const uc = stag(t - .1, i, .04, .32); if (uc <= 0) { if (open) G.bi++; continue; }
         popAt(x, y, .6 + .4 * E.back(uc), uc * 2, () => {
           panel(x - w / 2, y - h / 2, w, h, 20, open ? '#2a3580' : '#1c2040', open ? '#161d55' : '#131632', st ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.14)');
@@ -303,22 +322,31 @@ class GalacticTour {
 
 /* Match setup. kind 'full': QUICK MATCH, both innings (toss next). 'bat' / 'bowl': practice, one innings. */
 class Quick {
-  constructor(kind) { menuBG(this); this.kind = kind === true ? 'bowl' : kind || 'full'; this.ov = 0; this.dl = 0; this.defFocus = 9; this.at = G.t; }
+  constructor(kind) { menuBG(this); this.kind = kind === true ? 'bowl' : kind || 'full'; this.ov = 0; this.dl = 0; this.op = Save.d.qOpp || 0; this.defFocus = 9; this.at = G.t; }
   back() { G.go(() => new Menu()); }
   frame() {
-    const H = G.H, k = this.kind, b = k === 'bowl', y = H * .22, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 470];   // row positions
+    const H = G.H, k = this.kind, b = k === 'bowl', y = H * .19, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 396, 482, 640];   // row positions
     drawMenuBG(this); if (backBtn()) this.back(); header(k === 'full' ? 'QUICK MATCH' : b ? 'BOWLING PRACTICE' : 'BATTING PRACTICE');
     const sub = k === 'full' ? 'YOU BAT AND BOWL  ·  SKIP AN INNINGS IF YOU LIKE' : b ? 'THEY CHASE YOUR TOTAL  ·  YOU BOWL EVERY BALL' : 'YOU BAT  ·  CHASE THE TARGET';
     ctx.globalAlpha = up; T(sub, 360, y - 44, 19, b ? '#5dff9b' : '#9fd0ff', 'center', { it: false, w: 800, max: 640 }); ctx.globalAlpha = 1;
     popAt(360, y + 300, .84 + .16 * E.back(up), up * 2, () => {
-      panel(50, y, 620, 380, 34);
-      T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff');
+      panel(50, y, 620, 550, 34);
+      T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff'); T('OPPONENT', 360, y + r[4], 28, '#9fb0ff');
+    });
+    // who you play: a team from Earth (picked at random) or one of the Galactic Tour's alien sides, in their own stadium
+    [null, ...PLANETS].forEach((p, i) => {
+      const x = 138 + i * 148, sel = this.op === i;
+      if (Btn(x, y + r[5], 136, 112, '', { c: sel ? (p ? p.c1 : '#5dd6ff') : '#4a5296', in: stag(t - .45, i, .06, .28), pulse: sel })) { this.op = i; Save.d.qOpp = i; }
+      if (stag(t - .45, i, .06, .28) > .6) {
+        if (p) alienHead(p.sp, x, y + r[5] - 14, 62); else icoGlobe(x, y + r[5] - 14, sel ? '#1b1440' : '#fff', .95);
+        T(p ? p.n.split(' ')[0] : 'EARTH', x, y + r[5] + 36, 15, sel ? '#1b1440' : '#fff', 'center', { it: false, w: 900, max: 124 });
+      }
     });
     [2, 3, 5].forEach((o, i) => { if (Btn(180 + i * 180, y + r[1], 160, 92, '' + o, { c: this.ov === i ? '#ffc21a' : '#4a5296', tc: this.ov === i ? '#1b1440' : '#fff', fs: 50, in: stag(t - .15, i, .06, .28), pulse: this.ov === i })) this.ov = i; });
     ['EASY', 'MEDIUM', 'HARD'].forEach((o, i) => { if (Btn(180 + i * 180, y + r[3], 166, 92, o, { c: this.dl === i ? ['#2fd67b', '#ffc21a', '#ff5d6e'][i] : '#4a5296', tc: this.dl === i ? '#1b1440' : '#fff', fs: 28, in: stag(t - .33, i, .06, .28), pulse: this.dl === i })) this.dl = i; });
-    if (Btn(360, y + r[4], 460, 120, k === 'full' ? 'TOSS' : b ? 'BOWL' : 'PLAY', { fs: 58, in: stag(t - .55, 0, 0, .32), pulse: 1 })) {
-      const ov = [2, 3, 5][this.ov], dl = this.dl;
-      G.go(() => k === 'full' ? new Toss(newFull(ov, dl)) : mkMatch(b ? bowlCfg(ov, dl) : quickCfg(ov, dl)));
+    if (Btn(360, y + r[6], 460, 120, k === 'full' ? 'TOSS' : b ? 'BOWL' : 'PLAY', { fs: 58, in: stag(t - .55, 0, 0, .32), pulse: 1 })) {
+      const ov = [2, 3, 5][this.ov], dl = this.dl, op = this.op ? PLANETS[this.op - 1] : null;
+      G.go(() => k === 'full' ? new Toss(newFull(ov, dl, op)) : mkMatch(b ? bowlCfg(ov, dl, op) : quickCfg(ov, dl, op)));
     }
   }
 }
@@ -362,9 +390,10 @@ class ResultScene {
       const left = m.total - m.balls, S = c.mode === 'galaxy' ? Save.d.gal : Save.d.stars; this.stars = 1 + (m.wk <= 1 ? 1 : 0) + (left >= Math.ceil(m.total * .15) ? 1 : 0);
       coins += c.mode === 'galaxy' ? 60 + c.stage * 15 : 40 + c.stage * 12; if (this.stars > (S[c.stage] || 0)) S[c.stage] = this.stars;
     } else if (c.mode === 'quick' && m.won) coins += 30 + c.dl * 25;
+    else if (c.mode === 'cup') { if (m.won) coins += 40; Cup.played(m); }
     else if (c.mode === 'last') { Save.d.lastSt = m.won ? (Save.d.lastSt || 0) + 1 : 0; if (m.won) coins += 15 + Math.min(Save.d.lastSt, 10) * 5; if (Save.d.lastSt > (Save.d.lastBest || 0)) Save.d.lastBest = Save.d.lastSt; }
     else if (c.mode === 'smash') { this.newBest = m.runs > Save.d.best; if (this.newBest) Save.d.best = m.runs; coins += Math.floor(m.runs / 2); }
-    if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', galaxy: 'GALACTIC TOUR', quick: 'PRACTICE' }[c.mode] || 'MATCH');
+    if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', galaxy: 'GALACTIC TOUR', quick: 'PRACTICE', cup: 'TOURNAMENT' }[c.mode] || 'MATCH');
     if (m.won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); } if (!m.bowling) { Save.d.sixes += m.st.s; Save.d.tut2 = 1; }
     this.coins = coins; Save.d.coins += coins; Save.save(); G.onResize = null; Sfx.crowd(.03);
   }
@@ -418,7 +447,10 @@ class ResultScene {
     }
     const by = Math.min(H - 150, y + 850), bin = i => stag(t - 1.15, i, .09, .32);
     const gx = c.mode === 'galaxy', nx = gx ? galCfg : tourCfg;
-    if ((c.mode === 'tour' || gx) && this.won && c.stage < (gx ? GAL_STAGES.length : 12) - 1) {
+    if (c.mode === 'cup') {                                  // a tournament: back to its table
+      if (Btn(360, by, 520, 110, 'CONTINUE', { in: bin(0), pulse: 1 })) G.go(() => new CupScene());
+      if (Btn(360, by + 112, 300, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(1) })) this.back();
+    } else if ((c.mode === 'tour' || gx) && this.won && c.stage < (gx ? GAL_STAGES.length : 12) - 1) {
       if (Btn(360, by, 520, 110, 'NEXT MATCH', { in: bin(0), pulse: 1 })) G.go(() => new Match(nx(c.stage + 1)));
       if (Btn(222, by + 112, 244, 80, 'REPLAY', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) G.go(() => new Match(nx(c.stage)));
       if (Btn(498, by + 112, 244, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(2) })) this.back();

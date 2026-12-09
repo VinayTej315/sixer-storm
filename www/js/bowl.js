@@ -68,7 +68,7 @@ class BowlMatch extends Match {
   }
   setPhase(p) {
     super.setPhase(p);
-    if (this.bowlCam && this._bgs) { if (p === 'runup') this.setCam(1); else if (p === 'walk' || p === 'pick' || p === 'aim' || p === 'end') this.setCam(0); }
+    if (this.bowlCam && this._bgs) { if (p === 'runup' || p === 'aim' || p === 'meter') this.setCam(1); else if (p === 'walk' || p === 'pick' || p === 'end') this.setCam(0); }   // aim from the bowler's end (user, 2026-12-09)
   }
   setView(v) { this.cfg.view = v; Save.d.bview = v; Save.save(); G.onResize(); this.lineUp(); }
   get fc() { return ME.c1; }
@@ -78,7 +78,7 @@ class BowlMatch extends Match {
   get fd() { return 1.15; }                                 // your fielders: steady
   get batWon() { return !this.won; }
   get emoWho() { return 'bowler'; }
-  nb(i) { return { n: RIVALS[i % RIVALS.length], r: 0, b: 0, look: lookOf(i, 5), e: i + 1, lh: i % 3 === 1, num: RIVAL_JERSEY[i % 11], o: i }; }   // about one in three bats left-handed
+  nb(i) { const A = this.cfg.opp.sp; return { n: (A ? this.cfg.opp.names : RIVALS)[i % 11], r: 0, b: 0, look: A ? alienLook(this.cfg.opp, i) : lookOf(i, 5), e: i + 1, lh: i % 3 === 1, num: RIVAL_JERSEY[i % 11], o: i }; }   // about one in three bats left-handed
   win() { return { pf: 45, gd: 100, ok: 175 }; }          // the AI batter's timing windows (its skill is in how far off it is)
   tutDone() { return Save.d.tutB; }
   tutPanel(y, t) { return bowlHelpPanel(y, t); }

@@ -40,8 +40,12 @@ def bat_from(top, toe):
     top = Vector(top); d = (Vector(toe) - top).normalized(); return tuple(top), tuple(d)
 
 
+TOL = [0.0]          # contacts shallower than this are let be (a pose's 'tol', set by apply; the drive's held finish, 2026-12-09)
+
+
 def apply(P):
     """set the rig and the bat to pose P"""
+    TOL[0] = P.get('tol', (0,))[0]
     for b in ('root', 'hips', 'chest', 'head'):
         PB[b].location = (0, 0, 0); PB[b].rotation_euler = (0, 0, 0)
     for b, v in P.get('rot', {}).items(): PB[b].rotation_euler = tuple(D(a) for a in v)
@@ -170,7 +174,7 @@ def check(S, report=False):
         dep, n, s = contact(S[a][1] and S[a], S[b])
         if a.startswith('thigh') and b.startswith('thigh'): continue   # they meet at the crotch by design
         if a.startswith('uarm') and s < .3 and b in ('trunk', 'seat'): continue
-        if dep + MARGIN > 0: out.append((a, b, how, dep + MARGIN, n, s))
+        if dep + MARGIN > TOL[0]: out.append((a, b, how, dep + MARGIN, n, s))
     return out
 
 
@@ -508,10 +512,74 @@ def stick_shots():
     HIT = _pose(READY, -12, -18, -6, 0, loc={'hips': (.03, -.04, -.005)}, ik_foot_r=BFc, bat_top=(.04, .24, .6), bat_dir=(.3, .93, .2), bat_back=(0, 0, 1), **EL_C)
     F1 = _pose(HIT, -18, -26, -6, 0, bat_top=(.07, .26, .63), bat_dir=(.5, .75, .43), bat_back=(0, 0, 1), **EL_C)
     S['upper'] = off_finish(DOWN_CUT, HIT, F1, -20, -30, (.08, .26, .66), (.55, .6, .58), cut=True)   # up over the slips, out where the camera sees it
+    v9_shots(S)
     return tune(S)
 
 
-LOW = ('glance', 'cut', 'late', 'upper')   # no extra lift at the top for these
+def held(keys, hold=.2):
+    """the finish held a moment (the batter posing for the camera) before the unwind: every key after the second finish
+    key moves later by hold"""
+    return [(t if j <= 5 else t + hold, P) for j, (t, P) in enumerate(keys)]
+
+
+def v9_shots(S):
+    """2026-12-09: the drives refined (a long stride, the head over the ball, the weight on a bent front knee, a high
+    finish out where the camera sees it, held), and two shots behind the wicket: the sweep (down on one knee, the bat
+    swept flat round to the leg side) and the scoop (crouched, the bat face up under the ball, flicked up over his
+    shoulder toward the keeper)."""
+    LOWW = dict(pole_knee_l=(-.5, .55, .2), pole_knee_r=(.4, .5, .1))
+    # straight drive: a long stride down the pitch, front knee bent, the bat through the line and up high toward the bowler
+    FF = (-.4, .05, .053)
+    DOWN = _pose(HIGH, 10, 8, -14, 12, loc={'hips': (-.06, -.06, -.015)}, ik_foot_l=tuple(Vector(FF).lerp(Vector(STANCE['ik_foot_l']), .35) + Vector((0, 0, .02))),
+                 bat_top=(-.08, .24, .52), bat_dir=(.4, .55, -.6), bat_back=(0, 1, 0), pole_elbow_l=(-.45, .4, .3), pole_elbow_r=(.4, .3, .1))
+    HIT = lean(_pose(READY, 24, 36, -20, 22, loc={'hips': (-.11, -.065, -.015)}, ik_foot_l=FF, ik_foot_l_rot=(0, 0, 15),
+                     bat_top=(-.34, .17, .37), bat_dir=(.2, .06, -1), bat_back=(1, 0, 0), **LOWW, **EL_HIT), 6, 12)
+    F1 = _pose(HIT, 28, 44, -16, 14, loc={'hips': (-.1, -.045, -.015)}, bat_top=(-.33, .17, .5), bat_dir=(-.9, .05, .42), bat_back=(0, 1, 0), **EL_F1)
+    # (v11, 2026-12-09, the user: the straight drive read as a leg-side shot from behind, its finish wrapped over the left
+    # shoulder. Posed in a lab (build/stick/pose_lab.py) from the game camera: the hands at shoulder height, the blade up
+    # and out past the helmet on the off side, the chest less turned, the free hand by the handle; the finish keeps
+    # contacts under 3 cm rather than the solver dragging the bat down into his chest to clear them.)
+    F1 = mk(F1, bat_top=(-.2, .24, .5), bat_dir=(-.45, .45, .77), tol=(.04, 0))
+    K = off_finish(DOWN, HIT, F1, 22, 28, (0, .33, .6), (.1, .6, .8), hand=(-.06, .29, .5))
+    for j in (4, 5):
+        P = K[j][1]; P['rot']['head'] = (-4, 46, 0); P.update(pole_elbow_l=(-.4, .35, .75), pole_elbow_r=(-.05, .55, .55), tol=(.07, 0))
+    S['drive'] = held(K)
+    # cover drive: the stride out toward cover, the head over the ball, the bat swung through the off side and on up to
+    # a high finish out over the front shoulder
+    FFc = (-.36, .15, .053)
+    DOWN = _pose(HIGH, 6, 4, -14, 12, loc={'hips': (-.06, -.06, -.015)}, ik_foot_l=tuple(Vector(FFc).lerp(Vector(STANCE['ik_foot_l']), .35) + Vector((0, 0, .02))),
+                 bat_top=(-.06, .26, .52), bat_dir=(.35, .65, -.55), bat_back=(0, 1, 0), pole_elbow_l=(-.45, .4, .3), pole_elbow_r=(.4, .3, .1))
+    HIT = lean(_pose(READY, 16, 26, -20, 22, loc={'hips': (-.1, -.1, -.015)}, ik_foot_l=FFc, ik_foot_l_rot=(0, 0, 32),
+                     bat_top=(-.3, .23, .37), bat_dir=(.18, .2, -1), bat_back=(.7, -.7, 0), **LOWW, **EL_HIT), 8, 16)
+    F1 = _pose(HIT, 18, 30, -16, 14, loc={'hips': (-.1, -.09, -.015)}, bat_top=(-.3, .26, .48), bat_dir=(-.72, .42, .55), bat_back=(0, 1, 0), **EL_F1)
+    S['cover'] = held(off_finish(DOWN, HIT, F1, 28, 46, (-.27, .17, .74), (-.62, .02, .78), hand=(-.27, .14, .52)))
+    # sweep: down on the back knee, the front leg bent out in front, the bat swept flat and low round to the leg side
+    FFs = (-.34, .08, .053); BKs = (.2, .05, .053)
+    LOWK = dict(pole_knee_l=(-.6, .5, .3), pole_knee_r=(.1, .7, -.4))
+    DOWN = _pose(HIGH, 8, 4, -16, 14, loc={'hips': (-.05, -.09, -.015)}, ik_foot_l=tuple(Vector(FFs).lerp(Vector(STANCE['ik_foot_l']), .4)), ik_foot_r=BKs, ik_foot_r_rot=(40, 0, -10),
+                 bat_top=(-.08, .26, .45), bat_dir=(.2, .7, -.68), bat_back=(0, 0, 1), **LOWK, pole_elbow_l=(-.45, .45, .3), pole_elbow_r=(.4, .35, .1))
+    HIT = _pose(READY, 6, 10, -18, 24, loc={'hips': (-.08, -.22, -.015)}, ik_foot_l=FFs, ik_foot_l_rot=(0, 0, 20), ik_foot_r=BKs, ik_foot_r_rot=(70, 0, -10),
+                bat_top=(-.3, .22, .24), bat_dir=(-.55, .25, -.3), bat_back=(0, 0, 1), **LOWK, pole_elbow_l=(-.5, .55, .2), pole_elbow_r=(.2, .6, .1))
+    F1 = _pose(HIT, 26, 42, -22, 22, bat_top=(-.26, .12, .26), bat_dir=(-.35, -.85, -.15), bat_back=(0, 0, 1), pole_elbow_l=(-.5, .4, .2), pole_elbow_r=(-.1, .6, .1))
+    FIN = _pose(HIT, 36, 56, -20, 18, bat_top=(-.2, .05, .32), bat_dir=(.25, -.9, .3), bat_back=(0, 0, 1), pole_elbow_l=(-.5, .2, .4), pole_elbow_r=(-.1, .5, .2))
+    RISE = _pose(READY, 18, 24, -12, 8, loc={'hips': (-.04, -.08, -.015)}, ik_foot_l=tuple(Vector(FFs).lerp(Vector(READY['ik_foot_l']), .5)), ik_foot_r=BKs, ik_foot_r_rot=(20, 0, -8),
+                 bat_top=(-.14, .14, .42), bat_dir=(-.2, -.2, -.96), bat_back=(1, 0, 0))
+    S['sweep'] = [(0, HIGH), (.07, DOWN), (.13, HIT), (.19, F1), (.3, FIN), (.52, mk(FIN, bat_top=(-.2, .05, .33))), (.72, RISE), (.95, READY)]
+    # scoop: crouched low on the front knee, the bat held out face up under the ball, then flicked up over his right
+    # shoulder toward the keeper, his head ducking under it
+    FFk = (-.3, .03, .053)
+    DOWN = _pose(HIGH, 4, 0, -16, 14, loc={'hips': (-.04, -.08, -.015)}, ik_foot_l=tuple(Vector(FFk).lerp(Vector(STANCE['ik_foot_l']), .4)),
+                 bat_top=(-.06, .26, .45), bat_dir=(.0, .6, -.8), bat_back=(0, 0, 1), pole_elbow_l=(-.45, .45, .3), pole_elbow_r=(.4, .35, .1))
+    HIT = _pose(READY, 4, 6, -16, 28, loc={'hips': (-.07, -.18, -.015)}, ik_foot_l=FFk, ik_foot_l_rot=(0, 0, 10), **LOWW,
+                bat_top=(-.26, .24, .3), bat_dir=(-.9, .1, -.2), bat_back=(0, 0, -1), pole_elbow_l=(-.5, .6, .1), pole_elbow_r=(.2, .6, .0))
+    F1 = _pose(HIT, 2, 2, -26, 30, bat_top=(-.2, .24, .38), bat_dir=(-.55, .1, .8), bat_back=(1, 0, 0), pole_elbow_l=(-.5, .5, .3), pole_elbow_r=(.3, .5, .2))
+    FIN = _pose(HIT, -4, -8, -20, 24, bat_top=(-.2, .2, .42), bat_dir=(-.35, -.12, .93), bat_back=(1, 0, 0), pole_elbow_l=(-.45, .35, .5), pole_elbow_r=(.45, .4, .4))
+    RISE = _pose(READY, 4, 4, -12, 8, loc={'hips': (-.03, -.07, -.015)}, ik_foot_l=tuple(Vector(FFk).lerp(Vector(READY['ik_foot_l']), .5)),
+                 bat_top=(.0, .2, .48), bat_dir=(.45, .25, -.86), bat_back=(1, 0, 0))
+    S['scoop'] = [(0, HIGH), (.07, DOWN), (.13, HIT), (.2, F1), (.3, FIN), (.5, mk(FIN, bat_top=(-.2, .2, .43))), (.7, RISE), (.92, READY)]
+
+
+LOW = ('glance', 'cut', 'late', 'upper', 'sweep', 'scoop')   # no extra lift at the top for these
 def tune(S):
     """2026-12-04 pass: snappier after contact (contact stays at 0.13 s), the hands and elbows further out from his chest
     (the forearms were pressed into it), the high finishes higher with more turn, the weight into the longer stride"""
@@ -602,6 +670,9 @@ def sample(keys, t):
     ts = [k[0] for k in keys]; Fs = [flatten(k[1]) for k in keys]
     for k in Fs[0]:
         for F in Fs: F.setdefault(k, Fs[0][k])
+    for F0 in Fs:                                               # keys only some poses carry (tol): nought in the others
+        for k in F0:
+            for F in Fs: F.setdefault(k, Vector([0] * len(F0[k])))
     if t <= ts[0]: return unflatten(Fs[0])
     if t >= ts[-1]: return unflatten(Fs[-1])
     i = max(j for j in range(len(ts) - 1) if ts[j] <= t)

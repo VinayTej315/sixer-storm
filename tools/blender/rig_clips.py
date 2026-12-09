@@ -207,17 +207,22 @@ _VB = dict(hip=(0, 0, -.06), pel=(18, 0, 0), che=(10, 0, 0), hed=(-6, 0, 0), AR=
            AL=(-.18, .3, -.88), el=(-1, -.3, 0), fr=(.09, 0, 0), fl=(-.09, 0, 0), fpr=0, fpl=0, kr=(.2, 1, 0), kl=(-.2, 1, 0))
 _UP = dict(AR=(.2, .15, .96), bat1=((.12, .08, .99), 0))
 _DN = dict(AR=(.42, .32, .55), bat1=((.4, .3, .86), 0))
-# victory: a crouch, a leap with the bat thrust up, lands, arms flung wide to the crowd, then pumps the bat twice
-BAT['victory'] = dict(fps=30, dur=2.4, loop=True, box=BBOX, keys=[
+# victory (2026-12-09, v2): the wave read badly from behind (the free hand went behind his helmet). Now a crouch and a
+# leap into a wide V, bat and free fist thrust up and OUT to the sides (clear of the head from every camera), a landing,
+# then he holds the V and turns his chest to the crowd on one side and then the other, the bat raised to each.
+_VA = dict(AR=(.85, -.1, .52), er=(1, -.2, .3), bat1=((.68, -.1, .73), 0), AL=(-.86, -.1, .5), el=(-1, -.2, .3))
+BAT['victory'] = dict(fps=30, dur=3.4, loop=True, box=BBOX, keys=[
     (0, _VB),
-    (.24, dict(hip=(0, 0, .13), pel=(-4, 0, 0), che=(-10, 0, 0), hed=(-22, 0, 0), AR=(.22, .08, .97), bat1=((.15, .05, .99), 0), AL=(-.3, .12, .94),
-               fr=(.08, -.02, .07), fl=(-.08, .02, .1), fpr=30, fpl=30)),
-    (.42, dict(hip=(0, 0, .15), fr=(.08, -.03, .09), fl=(-.08, .03, .11))),
-    (.6, dict(hip=(0, 0, -.05), pel=(10, 0, 0), che=(0, 0, 0), fr=(.1, 0, 0), fl=(-.1, 0, 0), fpr=0, fpl=0)),
-    (.9, dict(hip=(0, 0, 0), pel=(-2, 0, 0), che=(-10, 0, 0), hed=(-14, 0, 0), AR=(.75, .2, .62), bat1=((.6, .2, .77), 0), AL=(-.78, .2, .58))),
-    (1.25, dict(_UP, AL=(-.4, .35, .25), el=(-1, -.2, -.6), hip=(0, 0, .012), hed=(-18, 0, 0))),
-    (1.45, dict(_DN, hip=(0, 0, -.01))), (1.65, dict(_UP, hip=(0, 0, .012))), (1.85, dict(_DN, hip=(0, 0, -.01))),
-    (2.4, _VB)])
+    (.2, dict(hip=(0, 0, -.11), pel=(24, 0, 0), che=(16, 0, 0), hed=(-10, 0, 0), kr=(.2, 1, 0), kl=(-.2, 1, 0), AR=(.3, .3, -.6), AL=(-.3, .3, -.6))),
+    (.42, dict(_VA, hip=(0, 0, .15), pel=(-4, 0, 0), che=(-12, 0, 0), hed=(-22, 0, 0), fr=(.08, -.02, .08), fl=(-.08, .02, .1), fpr=30, fpl=30)),
+    (.6, dict(hip=(0, 0, .16), fr=(.08, -.03, .09), fl=(-.08, .03, .11))),
+    (.8, dict(hip=(0, 0, -.06), pel=(10, 0, 0), che=(2, 0, 0), fr=(.11, 0, 0), fl=(-.11, 0, 0), fpr=0, fpl=0, kr=(.2, 1, 0), kl=(-.2, 1, 0))),
+    (1.05, dict(_VA, hip=(0, 0, 0), pel=(-2, 0, 0), che=(-8, 0, 0), hed=(-18, 0, 0))),
+    (1.6, dict(_VA, pel=(-2, 14, 0), che=(-8, 16, 0), hed=(-16, 12, 0))),
+    (1.9, dict(_VA, pel=(-2, 14, 0), che=(-8, 16, 0), hed=(-16, 12, 0))),
+    (2.5, dict(_VA, pel=(-2, -14, 0), che=(-8, -16, 0), hed=(-16, -12, 0))),
+    (2.8, dict(_VA, pel=(-2, -14, 0), che=(-8, -16, 0), hed=(-16, -12, 0))),
+    (3.4, _VB)])
 # emotes the player can send between balls (and that rivals send back)
 _BD = dict(AR=(.12, .14, -.97), er=(1, -.3, 0), bat1=((.06, .2, -.97), 0))
 BAT.update({

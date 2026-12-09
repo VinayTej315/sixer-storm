@@ -1,5 +1,6 @@
 'use strict';
 const RUN_T = 2;                                 // hit-clock seconds per run
+const SCOOP_PHI = 2.75;                          // a swipe straight back (|phi| past this): the scoop over the keeper
 const VIEW_T = .5;                               // seconds the move between the field camera and the overhead view takes
 /* ---------- the storm ----------
    The storm bar is the batter's one power mechanic (there is no separate loft). Batting: perfect and good timing, and
@@ -10,7 +11,10 @@ const VIEW_T = .5;                               // seconds the move between the
    the storm over is the batter's free over: fewer ways out, more runs. Anything less than good is an ordinary shot.
    Bowling: dot balls and wickets charge it; when full the next three balls are STORM BALLS the batter can barely read. */
 const STORM_BAT = 6, STORM_BOWL = 3, STORM_COINS = 5;
-const STORM_GAIN = { perfect: .19, good: .09, six: .12, four: .12, dot: .12, wkt: .25 };
+const STORM_GAIN = { dot: .12, wkt: .25 };                 // bowling: what a dot ball and a wicket add to the bar
+/* batting (2026-12-09): the bar is 100 points and starts at 0; each hit adds its points, boundaries add nothing extra.
+   Late 1-2, good 5-10, perfect 10-20. A wicket empties it (and ends a storm over) for the new batter. */
+const STORM_HIT = [[.01, .02], [.05, .10], [.10, .20]];
 /* a fork of lightning from (x0, y0) to (x1, y1): a wide soft glow, a bright body and a white core; it crackles (its
    kinks move every frame) */
 function stormBolt(x0, y0, x1, y1, w, sd, n) {
@@ -107,7 +111,7 @@ class Match {
     this.shake = 0; this.hs = 0; this.paused = false; this.tutOpen = false; this.cheerT = 0; this.trail = [];
     this.fw = []; this.fsp = [];                                          // fireworks: rockets and sparks
     this.toasts = []; this.impact = null; this.react = null; this.bumpAt = this.wkAt = this.ovAt = -9; this.dustT = 0; this.walkDur = .5;
-    this.sm = this.smV = cfg.sm0 !== undefined ? cfg.sm0 : cfg.bowl || cfg.mode === 'duel' ? 0 : .34; this.smAt = -9; this.storm = null; this.sky = null; this.skyA = 0;   // the storm meter (0..1) and a storm in progress
+    this.sm = this.smV = cfg.sm0 !== undefined ? cfg.sm0 : 0; this.smAt = -9; this.storm = null; this.sky = null; this.skyA = 0;   // the storm meter (0..1) and a storm in progress
     this.fsalt = 3 + Math.floor(Math.random() * 9); this.ust = {};    // the fielding side's faces; the umpire's clip memory
     this._stk = this.bt[this.si];
     this.field = []; this.newOver(); this.setPhase('intro');
@@ -127,9 +131,15 @@ class Match {
   chargeStorm(v) {
     if (!this.stormOn || this.storm || !(v > 0) || this.sm >= 1) return;
     const bat = this.humanBat, tip = bat ? 'stormTip' : 'stormTipB';
-    if (!Save.d[tip]) { Save.d[tip] = 1; Save.save(); this.toast('STORM BAR', bat ? 'CLEAN HITS AND BOUNDARIES CHARGE IT' : 'DOT BALLS AND WICKETS CHARGE IT', '#5ec8ff', 2.6); }
+    if (!Save.d[tip]) { Save.d[tip] = 1; Save.save(); this.toast('STORM BAR', bat ? 'LATE +1-2  GOOD +5-10  PERFECT +10-20' : 'DOT BALLS AND WICKETS CHARGE IT', '#5ec8ff', 2.6); }
     this.sm = Math.min(1, this.sm + v); this.smAt = G.t;
+    if (bat) this.pop('+' + Math.max(1, Math.round(v * 100)), 610, Math.max(560, G.H * .47) - 40, 30, '#7fd0ff', .8);   // the points this hit adds
     if (this.sm >= 1) { Sfx.star(); buzz(30); this.toast('STORM INCOMING!', bat ? 'STORM OVER: PERFECT = SIX, GOOD = FOUR' : 'THE NEXT 3 BALLS ARE STORM BALLS', '#7fd0ff', 2.6); }
+  }
+  /* a wicket: the bar empties for the new batter, and a storm over in progress ends */
+  stormReset() {
+    this.sm = 0;
+    if (this.storm && this.storm.k === 'bat') { this.storm = null; this.toast('THE STORM PASSES', this.stormCoins ? '+' + this.stormCoins + ' STORM COINS' : '', '#7fd0ff', 2); this.stormCoins = 0; }
   }
   startStorm() {
     const bat = this.humanBat; this.storm = { k: bat ? 'bat' : 'bowl', n: bat ? STORM_BAT : STORM_BOWL, at: G.t }; this.sm = 0; this.smV = 0;
@@ -328,7 +338,17 @@ class Match {
   /* ---------- batting ---------- */
   swing(s) {
     const age = Math.min(.05, (performance.now() - s.t) / 1000);
-    this.strike((this.bT - age - this.dl.T) * 1000, Math.atan2(this.cam ? -s.dx : s.dx, -s.dy));   // from behind the bowler, screen left is the off side
+    const dms = (this.bT - age - this.dl.T) * 1000; let phi = Math.atan2(this.cam ? -s.dx : s.dx, -s.dy);   // from behind the bowler, screen left is the off side
+    if (s.key && s.dy === 0 && phi > 1.3 && phi < 1.8) phi = this.offShot(dms);   // D / right arrow: one of three off-side shots, by the ball and the timing
+    this.strike(dms, phi);
+  }
+  /* the off-side key (2026-12-09, the user: two or three off-side shots for D, by timing and where the ball pitches):
+     late on it, or a short ball: the cut; a full ball: the cover drive or the off drive; a good length: any of the three */
+  offShot(dms) {
+    const zb = this.dl.zb, late = dms > 35, CUT = rand(1.15, 1.45), COVER = rand(.68, .9), OFF = rand(.32, .55);
+    if (late || zb > 8) return CUT;
+    if (zb < 5) return Math.random() < .55 ? COVER : OFF;
+    return [CUT, COVER, OFF][Math.floor(Math.random() * 3)];
   }
   edgeP(q) { return lerp(.02, .13, this.d / 2); }   // chance an "ok" contact is an edge to the keeper
   /* bat meets (or misses) ball. dms: timing error in ms (negative = early), phi: shot direction (0 straight, + off side) */
@@ -341,16 +361,25 @@ class Match {
     this.tfb = { dms, q: ['ok', 'good', 'perfect'][q], t: 0, ok: w.ok }; this.sw.t = .11;
     const bp = this.bp || this.delivPos(dl, this.bT);
     const st = this.humanBat && this.storm && this.storm.k === 'bat';
-    if (q === 0 && Math.random() < this.edgeP(q) * (st ? .5 : 1)) { Sfx.hit(0); this.hs = .05; this.streak = 0; this.outcome({ wk: 'CAUGHT BEHIND' }); return; }
+    if (q === 0 && !st && Math.random() < this.edgeP(q)) { Sfx.hit(0); this.hs = .05; this.streak = 0; this.outcome({ wk: 'CAUGHT BEHIND' }); return; }
     let Pw = [.45, .7, 1][q] * (1 + this.batI.pow) * (this.pwK || 1) * this.powSq(); if (dl.wide) Pw *= .85;
+    if (q === 0 && !(this.loft && !this.humanBat)) Pw *= .68;                       // a late (mistimed) push along the ground: a single, maybe two
     let loft = this.loft && !this.humanBat;   // only an AI batter chooses to loft; yours come with the storm
     if (loft && dl.type === 'YORKER') Pw *= .8;
     if (st && q === 2) { loft = true; Pw = Math.max(Pw, 1) * rand(1.04, 1.24); }   // perfect in a storm over: over the rope
     const sl = !!(st && q >= 1), s4 = st && q === 1;                                  // good: lofted over the ring, on to the rope
     const a = phi + clamp(dms / w.ok, -1, 1) * .4 + rand(-.05, .05) * (3 - q);
-    const path = s4 ? this.stormFour(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a) : this.buildPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, loft, Pw, q);
-    this.hit = { path, q, a, loft, ev: this.plan(path), done: false, shown: 0, s0: this.si, storm: sl };
-    if (this.humanBat) this.chargeStorm(q === 2 ? STORM_GAIN.perfect : q === 1 ? STORM_GAIN.good : 0);
+    const scoop = Math.abs(phi) > SCOOP_PHI && !(st && q === 2);   // the scoop: lifted over the keeper (perfect: one bounce over the rope; good: into the gap for runs)
+    if (scoop) loft = true;
+    const path = s4 ? this.stormFour(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a) : scoop ? this.scoopPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, q) : !loft && q ? this.groundShot(bp.x, Math.max(.6, bp.z), a, q, Pw / [.45, .7, 1][q])
+      : this.buildPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, loft, Pw, q);
+    let ev = this.plan(path); if (q === 0 && !loft && ev.runs > 1) ev.runs--;      // late off the bat: the batters are slow to start, one run fewer
+    if (st) {                                                                        // the storm over: never out, and only twos, fours and sixes
+      if (ev.type === 'catch') ev = this.fieldEv(ev.f, ev.p, ev.t + .9, 'drop');
+      if (ev.runs !== undefined) { ev.runs = 2; ev.total = Math.max(ev.total, 2 * RUN_T + .8); ev.end = Math.max(ev.end, 2 * RUN_T + .6); }
+    }
+    this.hit = { path, q, a, loft, ev, done: false, shown: 0, s0: this.si, storm: sl };
+    if (this.humanBat) this.chargeStorm(rand(...STORM_HIT[q]));
     this.startRuns(this.hit);
     this.hT = 0; this.hReal = 0; this.setPhase('hit');
     this.hs = .05; this.shake = q ? 6 : 4; Sfx.hit(q); buzz(q === 2 ? 30 : 14);   // a perfect hit plays like any other: no slow motion, no extra hit-stop or shake (2026-12-08)
@@ -361,6 +390,24 @@ class Match {
     const bx = P.x(bp.x, bp.z), by = P.y(bp.y, bp.z);
     this.impact = { x: bx, y: by, t: 0, q };
     for (let i = 0; i < 8 + q * 8; i++) { const an = rand(TAU), v = rand(120, 520); this.parts.push({ x: bx, y: by, vx: Math.cos(an) * v, vy: Math.sin(an) * v, g: 0, life: rand(.2, .45), c: q === 2 ? '#ffe36b' : '#ffffff', r: rand(2, 5) }); }
+  }
+  /* outside a storm over, a well-timed shot is along the ground (2026-12-09): PERFECT races away for four (pierces the
+     field: nobody stops it on the ground), GOOD runs on to near the rope, where a man in the deep cuts it off for two or
+     three; in a gap it trickles over for four. bk: the bat's and the batter's extra power */
+  groundShot(x, z, phi, q, bk) {
+    const sn = Math.sin(phi), cs = Math.cos(phi); let rope = 0;
+    while (rope < 120 && !outF(x + sn * rope, z + cs * rope)) rope += .5;
+    const D = q === 2 ? rope * rand(1.25, 1.5) : rope * rand(.8, 1.0) * Math.min(1.12, bk), drag = 5.5;
+    const p = this.buildPath(x, .3, z, phi, false, (Math.sqrt(2 * drag * D) - 10) / 27, q);
+    if (q === 2) p.thru = true; else p.deep = true; return p;
+  }
+  /* the scoop, over the keeper's head: PERFECT lands inside the rope and bounces over it (four), GOOD drops in the
+     deep for runs, a mistimed one balloons up for the fielders */
+  scoopPath(x, y, z, phi, q) {
+    if (q === 2) return this.stormFour(x, y, z, phi);
+    const sn = Math.sin(phi), cs = Math.cos(phi); let rope = 0;
+    while (rope < 120 && !outF(x + sn * rope, z + cs * rope)) rope += .5;
+    return this.buildPath(x, y, z, phi, true, rope * (q ? rand(.55, .75) : rand(.25, .4)) / 88, q, { hang: q ? 2.4 : 2.0 });
   }
   /* a storm four: high over the field, down just inside the rope and one bounce over it */
   stormFour(x, y, z, phi) {
@@ -399,7 +446,8 @@ class Match {
     const sf = path.storm;                                   // a storm four: nobody stops it on the ground; only a man right under it gets a hand to it
     for (const f of this.field) {
       f.it = null; f.chase = 0; const re = f.role === 'wk' ? .5 : .35, fs = sf ? sp * .3 : sp;
-      for (const p of pts) { if (p.y > 2.4 || (sf && p.b)) continue; const dist = Math.hypot(p.x - f.x, p.z - f.z); if (dist <= Math.max(0, p.t - re) * fs + .9) { f.it = p; break; } }
+      const ring = path.deep && f.role !== 'deep';          // a good shot beats the ring: only the men in the deep cut it off
+      for (const p of pts) { if (p.y > 2.4 || ((sf || path.thru || ring) && p.b)) continue; const dist = Math.hypot(p.x - f.x, p.z - f.z); if (dist <= Math.max(0, p.t - re) * fs + .9) { f.it = p; break; } }
       if (!f.it && path.end === 'stop') { const l = pts[pts.length - 1], dist = Math.hypot(l.x - f.x, l.z - f.z); f.it = { x: l.x, y: 0, z: l.z, b: true, t: Math.max(l.t, re + dist / sp) }; }
       if (f.it && (!best || f.it.t < best.it.t)) best = f;
     }
@@ -498,7 +546,7 @@ class Match {
     this.fig(o);
     const so = this.storm, legal = !o.wide && !o.nb;
     if (so && legal) so.n--;                                // a storm lasts so many legal balls
-    if (this.humanBat) this.chargeStorm(o.six ? STORM_GAIN.six : o.four ? STORM_GAIN.four : 0);
+    if (this.humanBat) { if (o.wk) this.stormReset(); }
     else this.chargeStorm(o.wk && o.wk !== 'RUN OUT' ? STORM_GAIN.wkt : legal && !o.wk && !(o.runs > 0) ? STORM_GAIN.dot : 0);
     const b = this.bt[this.si], reg = this.hit ? REGION(this.hit.a * 180 / Math.PI * this.hand) : '', land = o.six && this.hit && this.hit.path.land;
     if (o.wide) { this.runs++; this.ov.push('wd'); }
@@ -607,7 +655,7 @@ class Match {
   /* ---------- scorecard ---------- */
   figName(bc) { return (this.alienSide ? this.cfg.opp.names : RIVALS)[7 + Math.floor(bc / 6) % 4]; }
   get alienSide() { return !!(this.cfg.opp.sp && !this.cfg.bowl); }   // Galactic Tour: the fielding side are aliens
-  fLook(i) { return this.alienSide ? alienLook(this.cfg.opp) : lookOf(i, this.fsalt); }   // the rivals' bowlers take an over each in turn
+  fLook(i) { return this.alienSide ? alienLook(this.cfg.opp, i) : lookOf(i, this.fsalt); }   // the rivals' bowlers take an over each in turn
   fig(o, bc) {                                               // the bowler's figures for this ball (bc: legal balls before it)
     const n = this.figName(bc === undefined ? this.balls : bc), f = this.bfig[n] || (this.bfig[n] = { b: 0, r: 0, w: 0 });
     if (!o.wide && !o.nb) f.b++; f.r += (o.wide ? 1 : 0) + (o.nb ? 1 : 0) + (o.runs || 0); if (o.wk && o.wk !== 'RUN OUT') f.w++;
@@ -648,7 +696,7 @@ class Match {
       }
       if (p.z <= 0 && !this.chk) {
         this.chk = true;
-        if (Math.abs(p.x) < .15 && p.y < .76) {
+        if (Math.abs(p.x) < .15 && p.y < .76 && !(this.humanBat && this.storm && this.storm.k === 'bat')) {   // (never bowled in your storm over)
           this.stB = .001; Sfx.stumps(); const sx = P.x(0, 0), sy = P.y(.7, 0);
           for (let i = 0; i < 10; i++) this.parts.push({ x: sx, y: sy, vx: rand(-260, 260), vy: rand(-520, -120), g: 1100, life: .9, c: '#ffe9a8', r: rand(3, 6), cf: 1, ro: rand(6) });
           this.streak = 0; this.outcome({ wk: 'BOWLED' }); return;
@@ -929,7 +977,7 @@ class Match {
     if (bc) ctx.restore();
   }
   drawTop0() {
-    blit(this.bgT); const o = this.cfg.opp, h = this.hit; if (!h) return; const ev = h.ev, t = this.hT;
+    blit(this.bgT); drawLiveSurrounds(this.cfg.opp, this.cfg.tod, 360, TD.cy, TD.k); const o = this.cfg.opp, h = this.hit; if (!h) return; const ev = h.ev, t = this.hT;
     if (h.loft) { const l = h.path.pts.find(p => p.b); if (l && t < l.t) { const u = (G.t * 3) % 1; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(TD.x(l.x), TD.y(l.z), 8 + u * 12, 0, TAU); ctx.stroke(); } }
     const cast = [], lean = (f, a) => a === 'dive' || a === 'throw' ? (f.dx < 0 ? -1 : 1) : undefined;
     for (const f of this.field) {

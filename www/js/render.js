@@ -61,7 +61,8 @@ function buildPerspBG(todK, opp) {
 
 /* What lies round the stadium in the top view (seen when the ball-cam follows a six out of the ground): a ring road with
    car parks, trees, city blocks and floodlight masts; lit windows and street lights after dark. Same layout every time. */
-function drawSurrounds(todK, cx, cy, k) {
+function drawSurrounds(todK, cx, cy, k, opp) {
+  if (opp && opp.planet) return drawPlanetSurrounds(opp.planet, cx, cy, k);
   const night = todK === 'night', dusk = todK === 'dusk', R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(91237), rnd = (a, b) => a + (b - a) * R();
   const ell = (m, c, st, lw, dash) => { ctx.beginPath(); ctx.ellipse(cx, cy, (FLD.a + m) * k, (FLD.b + m) * k, 0, 0, TAU); if (c) { ctx.fillStyle = c; ctx.fill(); } if (st) { ctx.strokeStyle = st; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); } };
   const C = night ? { land: '#141b2e', park: '#1c2436', road: '#262d3f', line: 'rgba(255,220,120,.35)', tree: '#0f2a22', tree2: '#18402f', plaza: '#2a3146', roofs: ['#2b3247', '#323a52', '#262c40', '#3a4058'], car: ['#5a6a8a', '#7a3a3a', '#3a5a7a', '#8a8a96'] }
@@ -103,6 +104,115 @@ function drawSurrounds(todK, cx, cy, k) {
   }
   function tree(x, y, r) { ctx.fillStyle = 'rgba(0,0,0,.25)'; circ(x + 3, y + 4, r, 'rgba(0,0,0,.25)'); circ(x, y, r, C.tree); circ(x - r * .28, y - r * .3, r * .55, C.tree2); }
 }
+/* An alien planet round its stadium, in the top view (2026-12-09: the user saw an Earth city round the alien grounds).
+   glorp: a teal-and-violet jungle of glowing mushroom domes and goo pools; volt: a grey moon base of craters, domes,
+   solar arrays and a rail ring; magmor: black basalt split by rivers of lava, with volcano cones. Same layout every time. */
+function drawPlanetSurrounds(pl, cx, cy, k) {
+  const R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(55411), rnd = (a, b) => a + (b - a) * R();
+  const out = (x, y, m) => { const dx = (x - cx) / ((FLD.a + m) * k), dy = (y - cy) / ((FLD.b + m) * k); return dx * dx + dy * dy > 1; };
+  const ell = (m, c, st, lw, dash) => { ctx.beginPath(); ctx.ellipse(cx, cy, (FLD.a + m) * k, (FLD.b + m) * k, 0, 0, TAU); if (c) { ctx.fillStyle = c; ctx.fill(); } if (st) { ctx.strokeStyle = st; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); } };
+  const glow = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (pl === 'glorp') {
+    ctx.fillStyle = '#1d1440'; ctx.fillRect(0, 0, 720, G.H);
+    for (let i = 0; i < 260; i++) circ(rnd(-20, 740), rnd(-20, G.H + 20), rnd(14, 40), R() < .5 ? '#26195a' : '#1a3f52');   // mossy ground
+    for (let i = 0; i < 18; i++) {                            // goo pools
+      const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(18, 40); if (!out(x, y, 34)) continue;
+      ctx.fillStyle = '#2fd6b0'; ctx.beginPath(); ctx.ellipse(x, y, r, r * .7, rnd(0, 3), 0, TAU); ctx.fill(); glow(x, y, r * 1.6, 'rgba(90,255,210,.35)'); circ(x - r * .3, y - r * .2, r * .25, 'rgba(255,255,255,.35)');
+    }
+    for (let i = 0; i < 150; i++) {                           // mushroom domes
+      const x = rnd(-10, 730), y = rnd(-10, G.H + 10), r = rnd(8, 20), c = ['#a865e8', '#ff7ad9', '#7dffd8', '#ffd166'][Math.floor(R() * 4)]; if (!out(x, y, 33)) continue;
+      circ(x + 3, y + 4, r, 'rgba(0,0,0,.35)'); circ(x, y, r, c); circ(x - r * .3, y - r * .3, r * .35, 'rgba(255,255,255,.45)');
+      for (let j = 0; j < 3; j++) circ(x + rnd(-r, r) * .6, y + rnd(-r, r) * .6, r * .13, 'rgba(255,255,255,.7)');
+    }
+    ell(31, null, '#3b2a7a', 22); ell(31, null, 'rgba(125,255,216,.6)', 2, [6, 10]);   // a glowing path round the ground
+    ell(19.5, '#2c2160');
+  } else if (pl === 'volt') {
+    ctx.fillStyle = '#4a4f5c'; ctx.fillRect(0, 0, 720, G.H);
+    for (let i = 0; i < 220; i++) circ(rnd(-20, 740), rnd(-20, G.H + 20), rnd(10, 36), R() < .5 ? '#525867' : '#444955');   // dusty regolith
+    for (let i = 0; i < 40; i++) {                            // craters
+      const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(8, 34); if (!out(x, y, 33)) continue;
+      circ(x, y, r, '#3a3e49'); circ(x + r * .12, y + r * .12, r * .82, '#5a606f'); circ(x - r * .1, y - r * .1, r * .6, '#3f4350');
+    }
+    for (const a of VOLT_DOMES) {                             // base domes and their walkways
+      const x = cx + Math.cos(a) * (FLD.a + 48) * k, y = cy + Math.sin(a) * (FLD.b + 46) * k, r = rnd(26, 40);
+      ctx.strokeStyle = '#7d8596'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx + Math.cos(a) * (FLD.a + 31) * k, cy + Math.sin(a) * (FLD.b + 31) * k); ctx.stroke();
+      circ(x + 4, y + 5, r, 'rgba(0,0,0,.35)'); circ(x, y, r, '#c9d3e4'); circ(x, y, r * .78, '#9fb4d1'); circ(x - r * .3, y - r * .3, r * .3, 'rgba(255,255,255,.55)');
+      ctx.strokeStyle = 'rgba(60,80,110,.5)'; ctx.lineWidth = 1.5; for (let j = -2; j <= 2; j++) { ctx.beginPath(); ctx.ellipse(x, y, r * .78, r * .78 * Math.abs(j) / 3 + .1, 0, 0, TAU); ctx.stroke(); }
+    }
+    for (let i = 0; i < 26; i++) {                            // solar arrays
+      const x = rnd(0, 700), y = rnd(0, G.H); if (!out(x, y, 36)) continue;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rnd(-.3, .3)); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(4, 5, 54, 22); ctx.fillStyle = '#1f3d78'; ctx.fillRect(0, 0, 54, 22);
+      ctx.strokeStyle = '#6f9ae0'; ctx.lineWidth = 1; for (let j = 1; j < 6; j++) { ctx.beginPath(); ctx.moveTo(j * 9, 0); ctx.lineTo(j * 9, 22); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(54, 11); ctx.stroke(); ctx.restore();
+    }
+    ell(31, null, '#2c303b', 24); ell(31, null, 'rgba(159,227,255,.7)', 2, [4, 14]);   // the rail ring
+    ell(19.5, '#6c7384');
+  } else {
+    ctx.fillStyle = '#1c1210'; ctx.fillRect(0, 0, 720, G.H);
+    for (let i = 0; i < 240; i++) circ(rnd(-20, 740), rnd(-20, G.H + 20), rnd(12, 40), R() < .5 ? '#2a1a15' : '#22150f');   // basalt
+    ctx.lineCap = 'round';
+    for (let r = 0; r < 5; r++) {                             // rivers of lava, running in from the edges
+      let x = rnd(0, 720), y = R() < .5 ? -20 : G.H + 20, a = y < 0 ? rnd(1.2, 1.9) : rnd(-1.9, -1.2); const pts = [];
+      for (let j = 0; j < 40; j++) { pts.push([x, y]); a += rnd(-.35, .35); x += Math.cos(a) * 26; y += Math.sin(a) * 26; if (!out(x, y, 32)) break; }
+      for (const [w, c] of [[26, 'rgba(255,90,20,.25)'], [12, '#ff5a1a'], [5, '#ffd34a']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+    }
+    for (let i = 0; i < 16; i++) {                            // volcano cones
+      const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(30, 56); if (!out(x, y, 40)) continue;
+      circ(x + 6, y + 8, r, 'rgba(0,0,0,.4)'); circ(x, y, r, '#4a2a1c'); circ(x, y, r * .7, '#5e3522'); circ(x, y, r * .34, '#2a0e06'); circ(x, y, r * .24, '#ff6a20'); glow(x, y, r * .8, 'rgba(255,120,30,.45)');
+    }
+    for (let i = 0; i < 140; i++) {                           // boulders
+      const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(4, 11); if (!out(x, y, 33)) continue;
+      circ(x + 2, y + 3, r, 'rgba(0,0,0,.4)'); circ(x, y, r, '#3d2a22'); circ(x - r * .3, y - r * .3, r * .35, '#5a4034');
+    }
+    ell(31, null, '#2e1a12', 24); ell(31, null, 'rgba(255,150,70,.55)', 2, [8, 12]);
+    ell(19.5, '#3a241a');
+  }
+}
+const VOLT_DOMES = [.3, 1.2, 2.0, 2.9, 3.6, 4.5, 5.3, 6.0];
+/* What moves round the stadium in the top view, drawn every frame over the still background: cars on the ring road and
+   the roads out of town on Earth (lit windows flicking on and off after dark); on the planets, drifting glowing spores
+   (glorp), rovers on the rail ring and blinking dome beacons (volt), embers rising off the lava (magmor). */
+function drawLiveSurrounds(opp, todK, cx, cy, k) {
+  const t = G.t, pl = opp && opp.planet, night = todK === 'night' || todK === 'dusk';
+  const inside = (x, y, m) => { const dx = (x - cx) / ((FLD.a + m) * k), dy = (y - cy) / ((FLD.b + m) * k); return dx * dx + dy * dy < 1; };
+  const onRing = (u, m) => { const a = u * TAU; return [cx + Math.cos(a) * (FLD.a + m) * k, cy + Math.sin(a) * (FLD.b + m) * k, a]; };
+  const car = (x, y, a, c, w = 12, h = 6) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w, h);
+    ctx.fillStyle = c; rr(-w / 2, -h / 2, w, h, 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(w * .05, -h / 2 + 1, w * .25, h - 2);
+    if (night) { ctx.fillStyle = 'rgba(255,240,180,.95)'; ctx.fillRect(w / 2 - 1, -h / 2, 2, 2); ctx.fillRect(w / 2 - 1, h / 2 - 2, 2, 2); }
+    ctx.restore();
+  };
+  const spot = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (!pl) {
+    const cols = ['#e8483a', '#2f6bff', '#f4f4f4', '#26262e', '#f2c230', '#3aa86a'];
+    for (let i = 0; i < 16; i++) {                            // round the ring road, both ways
+      const dir = i % 2 ? 1 : -1, u = ((i * .0713 + t * .016 * dir) % 1 + 1) % 1, [x, y, a] = onRing(u, 31 + dir * 3.2);
+      car(x, y, a + Math.PI / 2 * dir, cols[i % cols.length]);
+    }
+    for (let r = 0; r < 4; r++) for (let j = 0; j < 4; j++) { // in and out along the four roads
+      const a = r * Math.PI / 2, u = (t * .07 + j / 4 + r * .17) % 1, away = j % 2, d = away ? u : 1 - u;
+      const sx = cx + Math.cos(a) * (FLD.a + 31) * k, sy = cy + Math.sin(a) * (FLD.b + 31) * k, side = away ? 5 : -5;
+      car(sx + Math.cos(a) * d * 700 - Math.sin(a) * side, sy + Math.sin(a) * d * 700 + Math.cos(a) * side, a + (away ? 0 : Math.PI), cols[(r * 4 + j) % cols.length]);
+    }
+    if (night) for (let i = 0; i < 40; i++) {                 // windows going on and off
+      const x = (i * 137) % 720, y = (i * 271) % G.H, tw = .5 + .5 * Math.sin(t * 1.7 + i * 7.3); if (tw < .75 || inside(x, y, 24)) continue;
+      ctx.fillStyle = `rgba(255,214,120,${(tw - .75) * 3.6})`; ctx.fillRect(x, y, 3, 2);
+    }
+  } else if (pl === 'glorp') {
+    for (let i = 0; i < 46; i++) {
+      const x = ((i * 97.3 + t * (6 + i % 5 * 3)) % 760) - 20, y = (((i * 211.7 - t * (10 + i % 4 * 4)) % (G.H + 40)) + G.H + 40) % (G.H + 40) - 20;
+      if (inside(x, y, 20)) continue; spot(x, y, 9, `rgba(160,255,225,${.45 + .4 * Math.sin(t * 3 + i)})`);
+    }
+  } else if (pl === 'volt') {
+    for (let i = 0; i < 6; i++) { const u = (i / 6 + t * .022) % 1, [x, y, a] = onRing(u, 31); car(x, y, a + Math.PI / 2, i % 2 ? '#ffb34f' : '#d7dde8', 20, 9); }   // rovers on the rail
+    VOLT_DOMES.forEach((a, i) => { if (((t * 1.3 + i * .37) % 1) < .18) spot(cx + Math.cos(a) * (FLD.a + 48) * k, cy + Math.sin(a) * (FLD.b + 46) * k, 26, 'rgba(255,90,90,.95)'); });
+  } else {
+    for (let i = 0; i < 60; i++) {
+      const life = (t * .35 + i * .137) % 1, x = (i * 151.7) % 720 + Math.sin(t + i) * 8, y = (i * 263.9) % G.H - life * 70;
+      if (inside(x, y, 20)) continue; ctx.fillStyle = `rgba(255,${150 + (i % 3) * 30},60,${(1 - life) * .9})`; ctx.fillRect(x, y, 3, 3);
+    }
+  }
+}
 /* the stadium's roof over the back of the stands, and the floodlight masts */
 function drawRoof(todK, cx, cy, k) {
   const lit = todK !== 'day';
@@ -125,7 +235,7 @@ function drawRoof(todK, cx, cy, k) {
 function buildTopBG(todK, opp) {
   const td = opp && opp.planet ? Object.assign({}, TOD[todK], { g1: opp.g[0], g2: opp.g[1], stand: opp.stand }) : TOD[todK], k = TD.k, cx = 360, cy = TD.cy;   // a planet's own grass and stands
   return layer(() => {
-    drawSurrounds(todK, cx, cy, k);                         // the city round the ground
+    drawSurrounds(todK, cx, cy, k, opp);                    // the city round the ground (or the planet's own land)
     const el = (m, c, st, lw) => { ctx.beginPath(); ctx.ellipse(cx, cy, (FLD.a + m) * k, (FLD.b + m) * k, 0, 0, TAU); if (c) { ctx.fillStyle = c; ctx.fill(); } if (st) { ctx.strokeStyle = st; ctx.lineWidth = lw; ctx.stroke(); } };
     el(15.3, '#dfe5fb'); el(13.8, td.stand);
     const pal = CROWD.concat([opp.c1, opp.c1, ME.c1, ME.c1]);

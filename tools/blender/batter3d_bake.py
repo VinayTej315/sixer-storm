@@ -38,6 +38,8 @@ if os.environ.get('STICK') and not CAM1:            # STICK=1: the stick-style s
     for s in ('drive', 'offdrive', 'cover', 'loft', 'loftcover', 'cut', 'upper'): PLAN[s] = [i / 30 for i in range(21)] + [.68]   # the off-side set (2026-12-08), 0.684 s
     for s in ('glance', 'late'): PLAN[s] = [i / 30 for i in range(19)]
     PLAN['backlift'] = [i / 30 for i in range(10)]; PLAN['leave'] = [i / 20 for i in range(20)]
+    for s in ('drive', 'cover'): PLAN[s] = [i / 30 for i in range(26)] + [.84]          # v9 (2026-12-09): the drives hold their finish, 0.84 s
+    PLAN['sweep'] = [i / 30 for i in range(23)] + [.77]; PLAN['scoop'] = [i / 30 for i in range(22)] + [.746]
 
 bpy.ops.wm.open_mainfile(filepath=os.environ.get('BLEND') or r'C:\GAME_DEV\2D cricket game\art\3d\Sixer_Storm_Batter_v3.blend')   # BLEND=<file> bakes a trial
 sc = bpy.context.scene; T = json.loads(sc['clips']); O = bpy.data.objects

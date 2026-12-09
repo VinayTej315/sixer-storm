@@ -50,6 +50,7 @@ const Save = {
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { } }
 };
 Save.load();
+const unlockAll = () => !!Save.d.unlockAll;          // every match and mode opened, without changing the stars won (2026-12-09)
 function buzz(ms) { try { if (Save.d.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
 
 /* ---------- audio (all synthesized) ---------- */
