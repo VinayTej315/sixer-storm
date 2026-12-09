@@ -41,17 +41,30 @@ const PLANETS = [
   { n: 'VOLT CIRCUITS', s: 'VC', c1: '#ffb34f', c2: '#1d2633', sp: 'bolt', skin: '#e9edf5', planet: 'volt', pn: 'MOON STATION VOLT', col: '#9fe3ff', g: ['#5d7fa0', '#557694'], stand: '#1b2238',
     names: ['BOLT-9', 'CORE-2', 'AXL-7', 'BYTE-4', 'VOLT-1', 'GEAR-5', 'KILO-3', 'OHM-8', 'ZAP-6', 'NUT-11', 'PIX-10'] },
   { n: 'MAGMOR RUMBLERS', s: 'MR', c1: '#3fc28e', c2: '#3a1206', sp: 'rokk', skin: '#f08848', planet: 'magmor', pn: 'PLANET MAGMOR', col: '#ffb070', g: ['#b8743a', '#a8682f'], stand: '#3a1610',
-    names: ['ROKK', 'GRUM', 'KRAG', 'THUD', 'BRAKK', 'MOGG', 'DRUZ', 'SKORR', 'VULK', 'GROTH', 'TOR'] }
+    names: ['ROKK', 'GRUM', 'KRAG', 'THUD', 'BRAKK', 'MOGG', 'DRUZ', 'SKORR', 'VULK', 'GROTH', 'TOR'] },
+  /* the themed worlds (2026-12-10, the user: "they can play with vampires, ghosts, teddy bears ..."): looks only, like the aliens.
+     world: 1 puts them on the tour's second page; tod: the light their ground is played in */
+  { n: 'NOCTURNE FANGS', s: 'NF', c1: '#b0122e', c2: '#160612', sp: 'vamp', skin: '#d8d4e6', planet: 'castle', pn: 'COUNT CASTLE', col: '#ff6b7f', g: ['#4a2a4a', '#43263f'], stand: '#2a1020', world: 1,
+    names: ['VLAD', 'DRAKE', 'NOX', 'MORT', 'SABLE', 'CRIMSON', 'FANG', 'LUNA', 'RAVEN', 'BRAM', 'ORLA'] },
+  { n: 'SPECTRAL SPOOKS', s: 'SS', c1: '#5fe0a8', c2: '#14232a', sp: 'ghost', skin: '#eef6ff', planet: 'manor', pn: 'GHOST MANOR', col: '#a6ffcf', g: ['#3d6a5c', '#375f53'], stand: '#16282a', world: 1,
+    names: ['BOO', 'WISP', 'MOANY', 'SHADE', 'MISTY', 'SPOOK', 'GLOOM', 'WAIL', 'ECHO', 'HAUNT', 'PHANTO'] },
+  { n: 'TEDDY TUMBLERS', s: 'TT', c1: '#ff7aa8', c2: '#5a3418', sp: 'teddy', skin: '#9a6234', planet: 'toyland', pn: 'TOYLAND', col: '#ffb3d1', g: ['#6fcf6f', '#64c064'], stand: '#5a2a50', world: 1, tod: 'day',
+    names: ['BUTTONS', 'FUZZ', 'HONEY', 'COCOA', 'PUDDING', 'BRUNO', 'MAPLE', 'NUTMEG', 'BISCUIT', 'PEBBLE', 'SNUGGLES'] },
+  { n: 'FOUNDRY TITANS', s: 'FT', c1: '#ffb020', c2: '#262426', sp: 'forge', skin: '#b85a28', planet: 'foundry', pn: 'THE ROBOT FOUNDRY', col: '#ffb84a', g: ['#8a6d4c', '#7e6344'], stand: '#2a2420', world: 1,
+    names: ['ANVIL', 'RIVET', 'PISTON', 'CRANK', 'SLAG', 'BELLOWS', 'TONGS', 'INGOT', 'WELD', 'GIRDER', 'SPROCKET'] }
 ];
 /* three matches on each planet, a little harder each time */
 const GAL_STAGES = [
   { overs: 2, wk: 3, target: 20, d: .3 }, { overs: 3, wk: 3, target: 32, d: .5 }, { overs: 3, wk: 3, target: 38, d: .7 },
   { overs: 3, wk: 3, target: 42, d: .9 }, { overs: 4, wk: 4, target: 54, d: 1.1 }, { overs: 4, wk: 4, target: 60, d: 1.3 },
-  { overs: 4, wk: 4, target: 64, d: 1.5 }, { overs: 5, wk: 4, target: 80, d: 1.7 }, { overs: 5, wk: 4, target: 88, d: 1.9 }
+  { overs: 4, wk: 4, target: 64, d: 1.5 }, { overs: 5, wk: 4, target: 80, d: 1.7 }, { overs: 5, wk: 4, target: 88, d: 1.9 },
+  // the themed worlds: each opens on its own, three matches climbing, each world a notch harder than the one before
+  ...[0, 1, 2, 3].flatMap(w => [{ overs: 2, wk: 3, target: 22 + w * 2, d: .4 + w * .15 }, { overs: 3, wk: 3, target: 34 + w * 3, d: .75 + w * .15 }, { overs: 3, wk: 3, target: 40 + w * 3, d: 1.05 + w * .15 }])
 ];
 /* four looks per species (2026-12-09): each player gets one by his place in the side (v = i % 4), with its own head
    (assets/aliens.js: zib, zib1..zib3, ...) and skin colour */
-const ALIEN_VAR = { zib: ['#55e3c2', '#f080b8', '#9ae04a', '#5c9ef8'], bolt: ['#e9edf5', '#d4dbe8', '#f2d27a', '#d85050'], rokk: ['#f08848', '#9a58c8', '#55a855', '#6aa6ea'] };
+const ALIEN_VAR = { zib: ['#55e3c2', '#f080b8', '#9ae04a', '#5c9ef8'], bolt: ['#e9edf5', '#d4dbe8', '#f2d27a', '#d85050'], rokk: ['#f08848', '#9a58c8', '#55a855', '#6aa6ea'],
+  vamp: ['#d8d4e6', '#c4d4f0', '#c8e0c0', '#f2d6dc'], ghost: ['#f2f7ff', '#c8ffe0', '#e0d4ff', '#c4e0ff'], teddy: ['#9a6234', '#f2eee2', '#f7a8bd', '#2a2a2e'], forge: ['#b85a28', '#9ca0a8', '#d07a40', '#3e6650'] };
 function alienLook(t, i = 0) { const v = ((i % 4) + 4) % 4; return { sp: t.sp, v, skin: (ALIEN_VAR[t.sp] || [])[v] || t.skin, k: 'a.' + t.sp + v }; }
 const CUPS =['ROOKIE CUP', 'CITY LEAGUE', 'NATIONAL TROPHY', 'WORLD FINALS'];
 // d = difficulty 0..2

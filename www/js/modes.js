@@ -29,6 +29,10 @@ function newDot(x, y) { const s = 1 + Math.sin(G.t * 5) * .08; ctx.save(); ctx.t
 
 /* ---------- icons: drawn at (x, y), about 30 px across times s, in colour c ---------- */
 function icoStyle(c, s, w) { ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = (w || 4) * s; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
+function icoCards(x, y, c, s = 1) {                                    // two cards fanned out
+  icoStyle(c, s, 3); for (const [dx, a] of [[-5, -.25], [5, .2]]) { ctx.save(); ctx.translate(x + dx * s, y); ctx.rotate(a); rr(-9 * s, -13 * s, 18 * s, 26 * s, 3 * s); ctx.stroke(); ctx.restore(); }
+  star(x + 5 * s, y, 5 * s, c);
+}
 function icoTrophy(x, y, c, s = 1) {
   icoStyle(c, s); ctx.beginPath(); ctx.moveTo(x - 13 * s, y - 15 * s); ctx.lineTo(x + 13 * s, y - 15 * s); ctx.quadraticCurveTo(x + 13 * s, y + 4 * s, x, y + 5 * s); ctx.quadraticCurveTo(x - 13 * s, y + 4 * s, x - 13 * s, y - 15 * s); ctx.fill();
   ctx.beginPath(); ctx.arc(x - 13 * s, y - 8 * s, 6 * s, Math.PI * .5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 13 * s, y - 8 * s, 6 * s, -Math.PI * .5, Math.PI * .5); ctx.stroke();

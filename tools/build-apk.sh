@@ -12,6 +12,7 @@ w() { cygpath -w "$1"; }
 
 rm -rf "$O"; mkdir -p "$O/gen" "$O/classes" "$O/dex" "$O/assets"
 cp -r "$ROOT/www" "$O/assets/www"
+rm -rf "$O/assets/www/_t" "$O/assets/www/_cap.html"   # the headless test harness stays out of the app
 
 echo "== resources"
 "$BT/aapt2.exe" compile --dir "$(w "$A/res")" -o "$(w "$O/res.zip")"

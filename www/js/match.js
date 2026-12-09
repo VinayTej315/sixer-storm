@@ -106,6 +106,7 @@ class Match {
     this.bt = [this.nb(0), this.nb(1)]; this.si = 0; this.nbi = 2;
     this.st = { f: 0, s: 0, p: 0 }; this.streak = 0;
     this.batI = BATS[Save.d.bat] || BATS[0];
+    if ((typeof Cards !== 'undefined')) Cards.boost(this);                 // the equipped card (cards.js): timing, power, storm or coins
     this.loft = false; this.bcard = []; this.bfig = {};   // bcard: batters out, in order; bfig: bowling figures by name          // lb: the loft bar, filled by perfect shots
     this.view = 0; this.viewT = 0; this.pops = []; this.parts = []; this.bn = null;
     this.shake = 0; this.hs = 0; this.paused = false; this.tutOpen = false; this.cheerT = 0; this.trail = [];
@@ -130,6 +131,7 @@ class Match {
   /* charge the storm meter (not while a storm is on); full, the storm breaks with the next ball */
   chargeStorm(v) {
     if (!this.stormOn || this.storm || !(v > 0) || this.sm >= 1) return;
+    if (this.humanBat && this.cardStorm) v *= 1 + this.cardStorm;
     const bat = this.humanBat, tip = bat ? 'stormTip' : 'stormTipB';
     if (!Save.d[tip]) { Save.d[tip] = 1; Save.save(); this.toast('STORM BAR', bat ? 'LATE +1-2  GOOD +5-10  PERFECT +10-20' : 'DOT BALLS AND WICKETS CHARGE IT', '#5ec8ff', 2.6); }
     this.sm = Math.min(1, this.sm + v); this.smAt = G.t;
@@ -570,6 +572,7 @@ class Match {
     this.ovAt = this.umpAt = G.t; this.lastO = o;
     this.sig = { c: o.wk ? 'out' : o.six ? 'six' : o.four ? 'four' : o.wide ? 'wide' : o.nb ? 'noball' : 'nod', at: G.t };   // the umpire's signal
     this.bn = Object.assign({ t: 0, sub: '', dur: 1.2, team: this.fc, mirror: this.bowl.arm === 'L', who: this.cutCast(b) }, this.present(o, reg));
+    this.cheerOn(o);
     if (so && so.k === 'bat' && o.six) { this.bn.title = 'STORM SIX!'; this.bn.col = '#9fe3ff'; if (this.cfg.mode !== 'duel') { this.bn.sub = '+' + STORM_COINS + ' COINS'; Save.d.coins += STORM_COINS; this.stormCoins += STORM_COINS; Sfx.coin(); } }
     if (so && so.k === 'bowl' && o.wk) this.bn.sub = 'STORM BALL!' + (this.bn.sub ? '  ·  ' + this.bn.sub : '');
     if (land) {                                              // how far it went
@@ -615,6 +618,7 @@ class Match {
     this.bn = null; this.viewT = 0; this.stB = 0; this.overDone = false; const c = this.cfg;
     if (this.balls >= 6 && !Save.d.tut2 && !this.bowling) { Save.d.tut2 = 1; Save.save(); }
     if (c.target && this.runs >= c.target) return this.finish(!this.bowling);
+    if (this.wk >= c.wk && this.balls < this.total && this.canRevive()) { this.setPhase('revive'); this.revAt = G.t; return; }
     if (this.wk >= c.wk || this.balls >= this.total) return this.finish(this.bowling);
     if (this.ov.filter(legalBall).length >= 6) {
       const rs = this.ov.reduce((a, v) => a + ballRuns(v), 0), ws = this.ov.filter(v => v === 'W').length;
@@ -643,8 +647,25 @@ class Match {
     const c = this.cfg, tie = !won && c.target && this.runs === c.target - 1;
     return { title: won ? 'VICTORY!' : c.mode === 'smash' ? 'GAME OVER' : tie ? 'SO CLOSE!' : 'DEFEAT', sub: won ? 'TARGET CHASED DOWN' : c.mode === 'smash' ? this.runs + ' RUNS' : 'FELL SHORT BY ' + (c.target - this.runs), col: won ? '#ffd23f' : '#ff4d5e', cut: won ? 'hero' : 'bowler' };
   }
+  /* all out with balls left: one more wicket for watching an ad (once a match; single-player chases, not duels or friends' challenges) */
+  canRevive() { const m = this.cfg.mode; return !this.bowling && !this.revived && !!this.cfg.target && !/duel|challenge|daily|full/.test(m || '') && !this.cfg.full && (typeof Ads !== 'undefined') && Ads.left() > 0; }
+  drawRevive() {
+    const H = G.H, u = E.back(clamp((G.t - this.revAt) / .35, 0, 1)), c = this.cfg;
+    ctx.fillStyle = `rgba(6,8,30,${.7 * Math.min(1, u)})`; ctx.fillRect(0, 0, 720, H);
+    popAt(360, H * .45, u, 1, () => {
+      panel(80, H * .45 - 220, 560, 440, 30);
+      T('ALL OUT!', 360, H * .45 - 160, 54, '#ff5d6e', 'center', { st: '#141033', sw: 4 });
+      T((c.target - this.runs) + ' MORE TO WIN  ·  ' + (this.total - this.balls) + ' BALLS LEFT', 360, H * .45 - 100, 20, '#fff', 'center', { it: false, w: 900, max: 520 });
+      T('WATCH A SHORT AD FOR ONE MORE WICKET', 360, H * .45 - 56, 17, '#9fb0ff', 'center', { it: false, w: 800, max: 520 });
+    });
+    if (u < .7) return;
+    if (Btn(360, H * .45 + 40, 440, 100, 'EXTRA WICKET', { pulse: 1, fs: 36, sub: 'WATCH AD', sfs: 15, c: '#5dff9b', tc: '#141033' }))
+      Ads.show('ONE MORE WICKET', () => { this.revived = true; this.cfg = Object.assign({}, this.cfg, { wk: this.cfg.wk + 1 }); this.toast('ONE MORE WICKET!', 'YOUR INNINGS GOES ON', '#5dff9b', 2.4); this.nextBall(); });
+    if (Btn(360, H * .45 + 150, 300, 70, 'NO THANKS', { c: '#4a5380', tc: '#fff', fs: 24 })) { this.revived = true; this.finish(this.bowling); }
+  }
   finish(won) {
     this.won = won; this.hit = null; this.viewT = 0;
+    if (won || this.cfg.mode !== 'smash') this.cheerOn({ win: this.bowling ? !won : !!won });
     this.bn = Object.assign({ t: 0, big: true, dur: 9, team: this.fc, img: this.heroImg, burst: won, shake: !won, mirror: this.bowl.arm === 'L', who: this.cutCast(this.bt[this.si]), vic: true }, this.endBanner(won));
     if (won) this.fireworks(10);
     this.react = { a: this.batWon ? 'sad' : 'cheer', at: G.t };
@@ -741,6 +762,7 @@ class Match {
     if (this.tutOpen !== this._wt) { this._wt = this.tutOpen; this.tutAt = G.t; }
     if (!this.paused && !this.tutOpen) {
       if (this.ph === 'intro') { if (this.introTap && this.introTap()) { } else if (Input.tap || Input.enter) { Input.tap = null; Input.enter = 0; Sfx.click(); if (!this.tutDone()) this.tutOpen = true; else this.begin(); } }
+      else if (this.ph === 'revive') { }
       else if (this.ph !== 'end') {
         if (inBox(Input.press, 668, 50, 90, 90)) { this.paused = true; G.focus = 0; Sfx.click(); Input.swipe = null; Input.press = null; Input.tap = null; }
         else if (!this.emoteInput()) this.input(LB);
@@ -762,10 +784,12 @@ class Match {
       else { ctx.save(); ctx.beginPath(); ctx.rect(0, 142, 720, H - 142); ctx.clip(); ctx.globalAlpha = 1 - E.io(Math.max(0, e)); blit(this.camShot); ctx.restore(); }
     }
     this.drawStormSky(dt);
+    this.drawSquad(dt);
     this.drawHUD(LB); this.drawEmoteUI();
     if (this.ph !== 'intro' && this.ph !== 'end') drawToasts(this);
     drawPops(this);
     drawBanner(this);
+    if (this.ph === 'revive') this.drawRevive();
     this.drawStormFx();
     this.drawMilestone();
     if (this.ph === 'intro') this.drawIntro();

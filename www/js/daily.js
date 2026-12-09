@@ -121,7 +121,7 @@ function drawDaily(s, H) {
       coin(470, ry + 30, 15); T('' + m.r, 494, ry + 31, 22, '#ffd23f', 'left');
       ctx.restore();
       if (m.c) { tickMark(560, ry + 72, 30, '#5dff9b'); G.bi++; }
-      else if (done) { if (Btn(560, ry + 72, 132, 54, 'CLAIM', { fs: 24, in: bin(i), pulse: 1 })) { Save.d.coins += m.r; m.c = 1; Save.save(); Sfx.coin(); buzz(20); } }
+      else if (done) { if (Btn(560, ry + 72, 132, 54, 'CLAIM', { fs: 24, in: bin(i), pulse: 1 })) { Save.d.coins += m.r; m.c = 1; if ((typeof Cards !== 'undefined')) { const cd = Cards.d; cd.packs.n++; cd.tix++; if (d.ms.every(q => q.c)) cd.packs.p++; } Save.save(); Sfx.coin(); buzz(20); } }
       else { T('PLAY TO', 560, ry + 62, 14, '#9fb0ff', 'center', { it: false, w: 800 }); T('COMPLETE', 560, ry + 82, 14, '#9fb0ff', 'center', { it: false, w: 800 }); G.bi++; }
     });
     if (Btn(360, y + 532, 260, 70, 'CLOSE', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(4) })) s.dp = 0;

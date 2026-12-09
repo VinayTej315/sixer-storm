@@ -147,6 +147,55 @@ function drawPlanetSurrounds(pl, cx, cy, k) {
     }
     ell(31, null, '#2c303b', 24); ell(31, null, 'rgba(159,227,255,.7)', 2, [4, 14]);   // the rail ring
     ell(19.5, '#6c7384');
+  } else if (pl === 'castle') {                              // Count Castle: dark heath, graveyard walls, a moat and gothic towers
+    ctx.fillStyle = '#1a0f1c'; ctx.fillRect(0, 0, 720, G.H);
+    for (let i = 0; i < 240; i++) circ(rnd(-20, 740), rnd(-20, G.H + 20), rnd(12, 40), R() < .5 ? '#22132a' : '#1c1020');
+    ell(44, null, 'rgba(120,10,30,.55)', 16);                                   // a blood-red moat
+    for (let i = 0; i < 14; i++) {                                              // towers: round tops with a pointed roof seen from above
+      const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(18, 32); if (!out(x, y, 48)) continue;
+      circ(x + 5, y + 7, r, 'rgba(0,0,0,.45)'); circ(x, y, r, '#3a2438');
+      for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; ctx.fillStyle = j % 2 ? '#4a2c48' : '#5a3458'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r * .82, a, a + TAU / 8); ctx.fill(); }
+      circ(x, y, r * .12, '#ffb84a'); glow(x, y, r * .9, 'rgba(255,170,60,.25)');
+    }
+    for (let i = 0; i < 70; i++) { const x = rnd(0, 720), y = rnd(0, G.H); if (!out(x, y, 36)) continue; ctx.fillStyle = '#5a4a58'; rr(x - 4, y - 6, 8, 11, 3); ctx.fill(); }   // gravestones
+    ell(31, null, '#2a1626', 22); ell(31, null, 'rgba(255,90,110,.5)', 2, [6, 10]);
+    ell(19.5, '#2c1a2a');
+  } else if (pl === 'manor') {                                // Ghost Manor: misty marsh, dead trees, tombstones, will-o'-wisp pools
+    ctx.fillStyle = '#0f1c1e'; ctx.fillRect(0, 0, 720, G.H);
+    for (let i = 0; i < 240; i++) circ(rnd(-20, 740), rnd(-20, G.H + 20), rnd(12, 40), R() < .5 ? '#14262a' : '#112022');
+    for (let i = 0; i < 14; i++) { const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(20, 44); if (!out(x, y, 36)) continue; ctx.fillStyle = '#1d3a36'; ctx.beginPath(); ctx.ellipse(x, y, r, r * .6, rnd(0, 3), 0, TAU); ctx.fill(); glow(x, y, r * 1.3, 'rgba(140,255,190,.18)'); }
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 40; i++) {                                              // bare trees from above: a dark trunk, crooked branches
+      const x = rnd(0, 720), y = rnd(0, G.H); if (!out(x, y, 36)) continue;
+      ctx.strokeStyle = '#2a2420'; for (let j = 0; j < 5; j++) { const a = rnd(0, TAU), L = rnd(10, 22); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke(); }
+      circ(x, y, 4, '#3a302a');
+    }
+    for (let i = 0; i < 90; i++) { const x = rnd(0, 720), y = rnd(0, G.H); if (!out(x, y, 34)) continue; ctx.fillStyle = '#6b7a78'; rr(x - 4, y - 6, 8, 11, 3); ctx.fill(); }
+    ell(31, null, '#16282a', 22); ell(31, null, 'rgba(170,255,200,.45)', 2, [3, 9]);
+    ell(19.5, '#1a2e2e');
+  } else if (pl === 'toyland') {                              // Toyland: a play-mat, scattered building blocks, balls and a toy train track
+    ctx.fillStyle = '#ffe3ef'; ctx.fillRect(0, 0, 720, G.H);
+    for (let y = 0; y < G.H; y += 60) for (let x = 0; x < 720; x += 60) if ((x + y) / 60 % 2 === 0) { ctx.fillStyle = '#ffd1e4'; ctx.fillRect(x, y, 60, 60); }
+    const cols = ['#ff6f7d', '#5aa9ff', '#ffd23f', '#6fdc8c', '#b88aff'];
+    for (let i = 0; i < 90; i++) {
+      const x = rnd(0, 720), y = rnd(0, G.H), s2 = rnd(14, 26), c = cols[Math.floor(R() * 5)]; if (!out(x, y, 36)) continue;
+      if (R() < .6) { ctx.save(); ctx.translate(x, y); ctx.rotate(rnd(0, 1.5)); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(-s2 / 2 + 3, -s2 / 2 + 4, s2, s2); ctx.fillStyle = c; rr(-s2 / 2, -s2 / 2, s2, s2, 4); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+      else { circ(x + 3, y + 4, s2 * .5, 'rgba(0,0,0,.18)'); circ(x, y, s2 * .5, c); circ(x - s2 * .15, y - s2 * .15, s2 * .15, 'rgba(255,255,255,.7)'); }
+    }
+    ell(31, null, '#a0704a', 22); ell(31, null, '#6b4a30', 3, [4, 8]);            // the train track
+    ell(19.5, '#ffc6dc');
+  } else if (pl === 'foundry') {                              // the Robot Foundry: steel plate floor, conveyor belts, molten-metal channels, chimneys
+    ctx.fillStyle = '#2b2a2e'; ctx.fillRect(0, 0, 720, G.H);
+    for (let y = 0; y < G.H; y += 48) for (let x = 0; x < 720; x += 48) { ctx.strokeStyle = '#1e1d21'; ctx.lineWidth = 2; ctx.strokeRect(x, y, 48, 48); circ(x + 5, y + 5, 2, '#46444a'); }
+    ctx.lineCap = 'butt';
+    for (let r = 0; r < 4; r++) {                                               // molten channels
+      let x = rnd(0, 720), y = R() < .5 ? -20 : G.H + 20; const dir = y < 0 ? 1 : -1, pts = [];
+      for (let j = 0; j < 40; j++) { pts.push([x, y]); if (j % 4 === 3) x += rnd(-60, 60); else y += dir * 30; if (!out(x, y, 34)) break; }
+      for (const [w, c] of [[18, 'rgba(255,120,20,.25)'], [9, '#ff7a1a'], [4, '#ffd34a']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+    }
+    for (let i = 0; i < 12; i++) { const x = rnd(0, 720), y = rnd(0, G.H), r = rnd(16, 26); if (!out(x, y, 40)) continue; circ(x + 5, y + 7, r, 'rgba(0,0,0,.45)'); circ(x, y, r, '#5a5258'); circ(x, y, r * .62, '#16141a'); glow(x, y, r * .7, 'rgba(255,140,40,.35)'); }   // chimney tops
+    ell(31, null, '#3c3a40', 24); ell(31, null, 'rgba(255,200,60,.7)', 3, [10, 10]);   // a hazard-striped conveyor ring
+    ell(19.5, '#38363c');
   } else {
     ctx.fillStyle = '#1c1210'; ctx.fillRect(0, 0, 720, G.H);
     for (let i = 0; i < 240; i++) circ(rnd(-20, 740), rnd(-20, G.H + 20), rnd(12, 40), R() < .5 ? '#2a1a15' : '#22150f');   // basalt
@@ -206,6 +255,28 @@ function drawLiveSurrounds(opp, todK, cx, cy, k) {
   } else if (pl === 'volt') {
     for (let i = 0; i < 6; i++) { const u = (i / 6 + t * .022) % 1, [x, y, a] = onRing(u, 31); car(x, y, a + Math.PI / 2, i % 2 ? '#ffb34f' : '#d7dde8', 20, 9); }   // rovers on the rail
     VOLT_DOMES.forEach((a, i) => { if (((t * 1.3 + i * .37) % 1) < .18) spot(cx + Math.cos(a) * (FLD.a + 48) * k, cy + Math.sin(a) * (FLD.b + 46) * k, 26, 'rgba(255,90,90,.95)'); });
+  } else if (pl === 'castle') {                              // bats flapping across
+    for (let i = 0; i < 14; i++) {
+      const x = ((i * 131 + t * (40 + i % 4 * 12)) % 820) - 50, y = (i * 197) % G.H + Math.sin(t * 2 + i) * 20, f = Math.sin(t * 16 + i) * 6;
+      if (inside(x, y, 20)) continue; ctx.fillStyle = 'rgba(10,4,10,.9)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 9, y - 3 - f); ctx.lineTo(x - 4, y + 1); ctx.lineTo(x, y + 3); ctx.lineTo(x + 4, y + 1); ctx.lineTo(x + 9, y - 3 - f); ctx.fill();
+    }
+  } else if (pl === 'manor') {                                // will-o'-wisps drifting
+    for (let i = 0; i < 30; i++) {
+      const x = (i * 157.3 + Math.sin(t * .4 + i) * 40) % 720, y = (i * 233.1 + Math.cos(t * .3 + i * 2) * 30) % G.H;
+      if (inside(x, y, 20)) continue; spot(x, y, 14, `rgba(170,255,210,${.3 + .3 * Math.sin(t * 2 + i)})`);
+    }
+  } else if (pl === 'toyland') {                              // a toy train round the track and balloons floating up
+    for (let i = 0; i < 5; i++) { const u = (t * .03 + i * .012) % 1, [x, y, a] = onRing(u, 31); car(x, y, a + Math.PI / 2, i ? ['#ff6f7d', '#5aa9ff', '#ffd23f', '#6fdc8c'][i % 4] : '#333', 16, 10); }
+    for (let i = 0; i < 12; i++) {
+      const life = (t * .06 + i * .083) % 1, x = (i * 173) % 720 + Math.sin(t + i) * 10, y = G.H + 20 - life * (G.H + 60);
+      if (inside(x, y, 20)) continue; ctx.strokeStyle = 'rgba(80,80,80,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + 9); ctx.lineTo(x, y + 22); ctx.stroke();
+      ctx.fillStyle = ['#ff6f7d', '#5aa9ff', '#ffd23f', '#6fdc8c', '#b88aff'][i % 5]; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, TAU); ctx.fill();
+    }
+  } else if (pl === 'foundry') {                              // sparks and smoke
+    for (let i = 0; i < 50; i++) {
+      const life = (t * .5 + i * .137) % 1, x = (i * 151.7) % 720 + Math.sin(t * 3 + i) * 12, y = (i * 263.9) % G.H - life * 50;
+      if (inside(x, y, 20)) continue; ctx.fillStyle = i % 3 ? `rgba(255,210,90,${1 - life})` : `rgba(120,110,110,${(1 - life) * .4})`; ctx.fillRect(x, y, i % 3 ? 2 : 8, i % 3 ? 2 : 8);
+    }
   } else {
     for (let i = 0; i < 60; i++) {
       const life = (t * .35 + i * .137) % 1, x = (i * 151.7) % 720 + Math.sin(t + i) * 8, y = (i * 263.9) % G.H - life * 70;

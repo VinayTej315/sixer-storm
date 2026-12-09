@@ -228,12 +228,14 @@ function chEncode(c) {
   const d = []; for (let i = 0; i < 45; i += 5) d.push(bits.slice(i, i + 5).reduce((a, b) => a * 2 + b, 0));
   const h = chHash(d); d.push(h >> 5, h & 31);
   const s = d.map(q => CH_ABC[q]).join('');
-  return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
+  return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8) + (c.stake !== undefined && c.stake !== null ? '-' + stakeEnc(c.stake) : '');
 }
 /* returns { seed, oi, dl, runs, wk, balls } or { err: why } */
 function chDecode(str) {
-  const s = String(str || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0').replace(/U/g, 'V');
+  let s = String(str || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0').replace(/U/g, 'V');
   if (!s) return { err: '' };
+  let stake = null;
+  if (s.length === 14) { stake = stakeDec(s.slice(11)); if (stake === null) return { err: 'THAT CODE IS NOT RIGHT  ·  CHECK FOR A TYPO' }; s = s.slice(0, 11); }
   if (s.length !== 11) return { err: s.length < 11 ? 'KEEP GOING: A CODE HAS 11 CHARACTERS' : 'TOO LONG: A CODE HAS 11 CHARACTERS' };
   const d = [...s].map(ch => CH_ABC.indexOf(ch)), h = chHash(d.slice(0, 9));
   if (d[9] !== h >> 5 || d[10] !== (h & 31)) return { err: 'THAT CODE IS NOT RIGHT  ·  CHECK FOR A TYPO' };
@@ -241,11 +243,11 @@ function chDecode(str) {
   const o = {}; let p = 0; for (const [k, n] of CH_FIELDS) { let v = 0; for (let i = 0; i < n; i++) v = v * 2 + bits[p++]; o[k] = v; }
   if (o.ver !== CH_VER) return { err: 'THIS CODE IS FROM ANOTHER VERSION OF THE GAME' };
   if (o.oi > 2 || o.dl > 2 || o.balls > CH_OVERS[o.oi] * 6 || o.wk > (CH_OVERS[o.oi] >= 5 ? 4 : 3)) return { err: 'THAT CODE IS NOT RIGHT  ·  CHECK FOR A TYPO' };
-  return o;
+  o.stake = stake; return o;
 }
 /* pull a code out of pasted text (a whole shared message works) */
 function chFind(text) {
-  const t = String(text || ''), m = t.match(/[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{3}(?![0-9A-Za-z])/g) || [];
+  const t = String(text || ''), m = t.match(/[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{3}(?:-[0-9A-Za-z]{3})?(?![0-9A-Za-z])/g) || [];
   for (const q of m) if (!chDecode(q).err) return q.toUpperCase();
   return t.trim().slice(0, 16);
 }
@@ -331,7 +333,9 @@ class ChallengeSetup {
     popAt(360, y + 300, .84 + .16 * E.back(up), up * 2, () => { panel(50, y, 620, 600, 34); T('OVERS', 360, y + 60, 28, '#9fb0ff'); T('DIFFICULTY', 360, y + 250, 28, '#9fb0ff'); });
     CH_OVERS.forEach((o, i) => { if (Btn(180 + i * 180, y + 140, 160, 100, '' + o, { c: this.ov === i ? '#ffc21a' : '#4a5296', tc: this.ov === i ? '#1b1440' : '#fff', fs: 50, in: stag(t - .15, i, .06, .28), pulse: this.ov === i })) this.ov = i; });
     CH_DIFF.forEach((o, i) => { if (Btn(180 + i * 180, y + 330, 166, 100, o, { c: this.dl === i ? ['#2fd67b', '#ffc21a', '#ff5d6e'][i] : '#4a5296', tc: this.dl === i ? '#1b1440' : '#fff', fs: 28, in: stag(t - .33, i, .06, .28), pulse: this.dl === i })) this.dl = i; });
-    if (Btn(360, y + 490, 460, 120, 'PLAY', { fs: 58, in: stag(t - .55, 0, 0, .32), pulse: 1 })) { const ch = { seed: Math.floor(Math.random() * 2097152), oi: this.ov, dl: this.dl, beat: null }; G.go(() => new ChallengeMatch(challengeCfg(ch))); }
+    const prem = (typeof Cards !== 'undefined') ? Cards.owned().filter(c => c.prem) : [], sk = this.sk === undefined ? -1 : this.sk;    // a premium card at stake: whoever beats your score wins a copy
+    if (prem.length && Btn(360, y + 640, 560, 74, sk < 0 ? 'STAKE A PREMIUM CARD?' : 'AT STAKE: ' + prem[sk].n, { c: sk < 0 ? '#4a5296' : '#ffc21a', tc: sk < 0 ? '#fff' : '#1b1440', fs: 22, sub: 'TAP TO CHANGE', sfs: 12, in: stag(t - .6, 0, 0, .3) })) this.sk = sk + 1 >= prem.length ? -1 : sk + 1;
+    if (Btn(360, y + 490, 460, 120, 'PLAY', { fs: 58, in: stag(t - .55, 0, 0, .32), pulse: 1 })) { const ch = { seed: Math.floor(Math.random() * 2097152), oi: this.ov, dl: this.dl, beat: null, stake: sk >= 0 ? prem[sk].id : null }; G.go(() => new ChallengeMatch(challengeCfg(ch))); }
   }
 }
 
@@ -340,9 +344,11 @@ class ChallengeResult {
     const c = m.cfg, ch = c.ch, b = ch.beat;
     this.m = m; this.c = c; this.t = 0; this.msg = ''; this.msgAt = -9;
     this.mine = { runs: m.runs, wk: m.wk, balls: m.balls };
-    this.code = chEncode(Object.assign({ seed: ch.seed, oi: ch.oi, dl: ch.dl }, this.mine));   // your score on this bowling: send it (or send it back)
+    this.code = chEncode(Object.assign({ seed: ch.seed, oi: ch.oi, dl: ch.dl, stake: b ? null : ch.stake }, this.mine));   // your score on this bowling: send it (or send it back)
     this.won = b ? m.runs > b.runs : null; this.tie = !!b && m.runs === b.runs;
-    this.coins = Math.floor(m.runs / 2) + (this.won ? 40 : 0); Save.d.coins += this.coins; Save.d.tut2 = 1; Save.save();
+    this.coins = Math.floor(m.runs / 2) + (this.won ? 40 : 0); Save.d.coins += this.coins; Save.d.tut2 = 1;
+    if (b && this.won && ch.stake !== null && ch.stake !== undefined && (typeof Cards !== 'undefined') && !ch.paid) { ch.paid = 1; Cards.add(ch.stake); this.wonCard = CARD_BY[ch.stake]; }   // you beat a card challenge: the card is yours
+    Save.save();
     this.text = 'Sixer Storm challenge! I made ' + m.runs + '/' + m.wk + ' in ' + ovsOf(m.balls) + ' overs (' + CH_DIFF[ch.dl].toLowerCase() + '). Can you beat it? Enter this code in Multiplayer: ' + this.code;
     G.onResize = null; Sfx.crowd(.03);
   }
@@ -359,7 +365,8 @@ class ChallengeResult {
     panel(50, y + 116, 620, 690, 34);
     T(Math.round(m.runs * E.out(clamp((t - .35) / .55, 0, 1))) + '/' + m.wk, 360, y + 194, 80, '#fff', 'center', { sh: 1 });
     T('YOUR SCORE  ·  ' + ovsOf(m.balls) + ' OVERS  ·  ' + CH_DIFF[c.dl], 360, y + 254, 19, '#9fb0ff', 'center', { it: false, w: 800 });
-    if (b) T('YOUR FRIEND MADE ' + b.runs + '/' + b.wk, 360, y + 292, 24, this.won ? '#5dff9b' : '#ffb347');
+    if (this.wonCard) T('YOU WON ' + this.wonCard.n + '! (PREMIUM CARD)', 360, y + 292, 24, '#ffd23f', 'center', { max: 580 });
+    else if (b) T('YOUR FRIEND MADE ' + b.runs + '/' + b.wk + (c.ch.stake !== null && c.ch.stake !== undefined ? '  ·  ' + CARD_BY[c.ch.stake].n + ' AT STAKE' : ''), 360, y + 292, 24, this.won ? '#5dff9b' : '#ffb347', 'center', { max: 580 });
     else T('NOW SEND THE CODE TO A FRIEND', 360, y + 292, 22, '#5dff9b');
     // the code, big enough to read out
     const uc = E.back(clamp((t - .6) / .34, 0, 1));
@@ -394,7 +401,7 @@ class CodeEntry {
     el.style.cssText = 'position:absolute;z-index:5;box-sizing:border-box;margin:0;padding:0 6px;text-align:center;text-transform:uppercase;font-weight:900;font-family:"Arial Black",Roboto,system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#0b1030;border:3px solid #ffd23f;border-radius:14px;outline:none;caret-color:#ffd23f;-webkit-user-select:text;user-select:text;touch-action:manipulation';
     el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); this.submit(); } else if (e.key === 'Escape') this.back(); });   // keep the game's own key handling out of the field
     el.addEventListener('keyup', e => e.stopPropagation());
-    el.addEventListener('input', () => { if (el.value.length > 13) el.value = chFind(el.value); });                     // a pasted message: keep just the code
+    el.addEventListener('input', () => { if (el.value.length > 17) el.value = chFind(el.value); });                     // a pasted message: keep just the code
     document.body.appendChild(el);
     if (G.kb) setTimeout(() => { if (this.el) this.el.focus(); }, 350);
   }
@@ -406,7 +413,7 @@ class CodeEntry {
     const o = chDecode(this.value);
     if (o.err !== undefined) { this.msg = o.err || 'TYPE THE CODE FIRST'; this.msgAt = G.t; Sfx.miss(); buzz(30); return; }
     this.last = this.value; Sfx.click();
-    this.leave(() => new ChallengeMatch(challengeCfg({ seed: o.seed, oi: o.oi, dl: o.dl, beat: { runs: o.runs, wk: o.wk, balls: o.balls } })));
+    this.leave(() => new ChallengeMatch(challengeCfg({ seed: o.seed, oi: o.oi, dl: o.dl, stake: o.stake, beat: { runs: o.runs, wk: o.wk, balls: o.balls } })));
   }
   paste() {
     const set = s => { if (this.el && s) { this.el.value = chFind(s); this.msg = ''; } else if (!s) { this.msg = 'NOTHING TO PASTE'; this.msgAt = G.t; } };

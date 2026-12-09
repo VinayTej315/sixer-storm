@@ -151,6 +151,45 @@ const Puppet = {
         }
         ctx.restore();
       } }));
+    } else if (sp === 'vamp') {                                      // a vampire's cape: from the shoulders, behind him, swaying as he moves
+      const sh = [[F[9], F[10], F[11]], [F[18], F[19], F[20]]], sw = Math.sin(t * (moving ? 8 : 2)) * (moving ? .08 : .03), L = .62;
+      const P = []; for (const [x, y, z] of sh) P.push([x - fx * .05, y - fy * .05, z]);
+      const hem = P.map(([x, y, z], i) => [x - fx * (.12 + (moving ? .16 : .02)) + sx * (i ? -1 : 1) * .1, y - fy * (.12 + (moving ? .16 : .02)) + sy * (i ? -1 : 1) * .1, Math.max(.08, z - L) + sw * (i ? 1 : -1)]);
+      const z = Math.min(D(...P[0]), D(...P[1])) - .05;
+      items.push(Object.assign([z, null], { fn: () => {
+        const pt = a => [X(...a), Y(...a)], a0 = pt(P[0]), a1 = pt(P[1]), b0 = pt(hem[0]), b1 = pt(hem[1]), mx = (b0[0] + b1[0]) / 2, my = (b0[1] + b1[1]) / 2;
+        ctx.fillStyle = '#120812'; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]);
+        for (let k = 1; k <= 4; k++) { const u = k / 4, x = lerp(b1[0], b0[0], u), y = lerp(b1[1], b0[1], u); ctx.lineTo(x - (b0[0] - b1[0]) / 8, y + (k % 2 ? .05 * hpx : 0)); }   // a scalloped hem
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#b0122e'; ctx.lineWidth = .025 * hpx; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.quadraticCurveTo(mx, my - .2 * hpx, a1[0], a1[1]); ctx.stroke();   // the red lining showing at the top
+      } }));
+    } else if (sp === 'ghost') {                                     // a ghost floats: no legs, a sheet tail rippling below the waist
+      const bx = F[0], by = F[1], bz = F[2] + .05, N = 7, flow = t * (moving ? 7 : 3);
+      const pts = []; for (let i = 0; i <= N; i++) { const u = i / N - .5, x = bx + sx * u * .2 - fx * .04 + Math.sin(flow * .7) * .03 * fx, y = by + sy * u * .2 - fy * .04 + Math.sin(flow * .7) * .03 * fy, z = bz - .36 - (i % 2 ? .05 : 0) + Math.sin(flow + i) * .025; pts.push([X(x, y, z) - fx * 0, Y(x, y, z)]); }
+      const l = [X(bx + sx * .17, by + sy * .17, bz), Y(bx + sx * .17, by + sy * .17, bz)], r = [X(bx - sx * .17, by - sy * .17, bz), Y(bx - sx * .17, by - sy * .17, bz)];
+      items.push(Object.assign([D(bx, by, bz) - .01, null], { fn: () => {
+        const c = look.skin || '#eef6ff', g = ctx.createLinearGradient(0, l[1], 0, pts[0][1] + .1 * hpx); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,.15)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(r[0], r[1]); ctx.lineTo(l[0], l[1]);
+        for (let i = N; i >= 0; i--) { const q = pts[i], pr = pts[Math.min(N, i + 1)]; ctx.quadraticCurveTo(pr[0], pr[1] + .03 * hpx, q[0], q[1]); }
+        ctx.closePath(); ctx.fill();
+        const gx = X(bx, by, 0), gy = Y(bx, by, 0), gl = ctx.createRadialGradient(gx, gy, 1, gx, gy, .2 * hpx); gl.addColorStop(0, 'rgba(170,255,210,.4)'); gl.addColorStop(1, 'rgba(170,255,210,0)');
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(1, .3); ctx.translate(-gx, -gy); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, .2 * hpx, 0, TAU); ctx.fill(); ctx.restore();   // a soft glow on the grass
+      } }));
+    } else if (sp === 'teddy') {                                     // a teddy's round little tail
+      const x = F[0] - fx * .14, y = F[1] - fy * .14, z = F[2] - .02;
+      items.push(Object.assign([D(x, y, z) - .02, null], { fn: () => { circ(X(x, y, z), Y(x, y, z), .055 * hpx, shade(look.skin || '#9a6234', -.15)); circ(X(x, y, z) - .015 * hpx, Y(x, y, z) - .015 * hpx, .03 * hpx, shade(look.skin || '#9a6234', .12)); } }));
+    } else if (sp === 'forge') {                                     // a foundry robot's backpack furnace: two exhaust stacks puffing smoke
+      const c = [F[3] * .3 + F[6] * .7 - (F[48] / (Math.hypot(F[48], F[49]) || 1)) * .14, F[4] * .3 + F[7] * .7 - (F[49] / (Math.hypot(F[48], F[49]) || 1)) * .14, F[5] * .3 + F[8] * .7];
+      const cf = Math.hypot(F[48], F[49]) || 1, rx = F[49] / cf, ry = -F[48] / cf;
+      items.push(Object.assign([D(...c) - .04, null], { fn: () => {
+        for (const sd of [-1, 1]) {
+          const x0 = c[0] + rx * sd * .09, y0 = c[1] + ry * sd * .09, bx = X(x0, y0, c[2]), byy = Y(x0, y0, c[2]), tx = X(x0, y0, c[2] + .32), ty = Y(x0, y0, c[2] + .32);
+          ctx.strokeStyle = '#2a2628'; ctx.lineCap = 'butt'; ctx.lineWidth = .06 * hpx; ctx.beginPath(); ctx.moveTo(bx, byy); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.strokeStyle = '#ffb020'; ctx.lineWidth = .065 * hpx; ctx.beginPath(); ctx.moveTo(lerp(bx, tx, .55), lerp(byy, ty, .55)); ctx.lineTo(lerp(bx, tx, .62), lerp(byy, ty, .62)); ctx.stroke();
+          circ(tx, ty, .03 * hpx, '#ff8a2a');
+          for (let k = 0; k < 3; k++) { const u = (t * .9 + k / 3 + (sd > 0 ? .5 : 0)) % 1; circ(tx + u * .05 * hpx, ty - u * .3 * hpx, (.025 + u * .05) * hpx, `rgba(110,100,100,${(1 - u) * .5})`); }
+        }
+      } }));
     }
   },
   /* Alien arms (2026-12-09: the user wants them not to move their hands like humans). Each arm runs shoulder - elbow -
@@ -187,6 +226,33 @@ const Puppet = {
           ctx.strokeStyle = '#2a2f3c'; ctx.lineWidth = .02 * hpx;
           for (const k of [-.55, .55]) { ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(h[0] + Math.cos(a + k) * L, h[1] + Math.sin(a + k) * L); ctx.lineTo(h[0] + Math.cos(a + k * .2) * L * 1.5, h[1] + Math.sin(a + k * .2) * L * 1.5); ctx.stroke(); }
           circ(h[0], h[1], .03 * hpx, '#c9d0dd'); circ(h[0], h[1], .012 * hpx, 'rgba(120,230,255,.95)');
+        } else if (sp === 'vamp') {                                  // a vampire: a black sleeve, a pale wrist and long pointed fingers
+          for (const [c, wd] of [['#06030a', .075], ['#1c0f22', .058]]) { ctx.strokeStyle = c; ctx.lineWidth = wd * hpx; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.lineTo(lerp(P[1][0], P[2][0], .75), lerp(P[1][1], P[2][1], .75)); ctx.stroke(); }
+          const cx2 = lerp(P[1][0], P[2][0], .75), cy2 = lerp(P[1][1], P[2][1], .75); ctx.strokeStyle = '#b0122e'; ctx.lineWidth = .07 * hpx; ctx.beginPath(); ctx.moveTo(cx2, cy2); ctx.lineTo(lerp(cx2, P[2][0], .15), lerp(cy2, P[2][1], .15)); ctx.stroke();   // a red cuff
+          ctx.strokeStyle = skin; ctx.lineWidth = .04 * hpx; ctx.beginPath(); ctx.moveTo(lerp(cx2, P[2][0], .1), lerp(cy2, P[2][1], .1)); ctx.lineTo(P[2][0], P[2][1]); ctx.stroke();
+          const a = Math.atan2(P[2][1] - P[1][1], P[2][0] - P[1][0]), h = P[2]; circ(h[0], h[1], .032 * hpx, skin);
+          ctx.strokeStyle = skin; ctx.lineWidth = .012 * hpx; for (const k of [-.5, -.15, .2, .55]) { ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(h[0] + Math.cos(a + k) * .075 * hpx, h[1] + Math.sin(a + k) * .075 * hpx); ctx.stroke(); }
+          ctx.fillStyle = '#3a0a14'; for (const k of [-.5, -.15, .2, .55]) circ(h[0] + Math.cos(a + k) * .078 * hpx, h[1] + Math.sin(a + k) * .078 * hpx, .007 * hpx, '#3a0a14');   // dark nails
+        } else if (sp === 'ghost') {                                 // a ghost: a soft wisp of sheet that trails and flutters
+          const N = 12, pts = [];
+          for (let i = 0; i <= N; i++) { const u = i / N, a = u < .5 ? P[0] : P[1], b = u < .5 ? P[1] : P[2], k = u < .5 ? u * 2 : u * 2 - 1, dx = P[2][0] - P[0][0], dy = P[2][1] - P[0][1], L = Math.hypot(dx, dy) || 1, w = Math.sin(u * Math.PI) * Math.sin(t * 4 + u * 4 + side) * .02 * hpx; pts.push([lerp(a[0], b[0], k) - dy / L * w, lerp(a[1], b[1], k) + dx / L * w]); }
+          for (const [c, wd] of [[shade(skin, -.12), .085], [skin, .068]]) { ctx.strokeStyle = c; ctx.lineWidth = wd * hpx; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+          const h = P[2], a = Math.atan2(P[2][1] - P[1][1], P[2][0] - P[1][0]); ctx.fillStyle = skin;
+          ctx.beginPath(); ctx.moveTo(h[0] + Math.cos(a - 1.3) * .045 * hpx, h[1] + Math.sin(a - 1.3) * .045 * hpx); ctx.quadraticCurveTo(h[0] + Math.cos(a) * .1 * hpx, h[1] + Math.sin(a) * .1 * hpx + Math.sin(t * 5 + side) * .02 * hpx, h[0] + Math.cos(a + 1.3) * .045 * hpx, h[1] + Math.sin(a + 1.3) * .045 * hpx); ctx.fill();   // a flowing sleeve end
+        } else if (sp === 'teddy') {                                 // a teddy: a short, round plush arm with a paw pad
+          for (const [c, w0] of [[dark, .12], [skin, .1]]) { ctx.strokeStyle = c; ctx.lineWidth = w0 * hpx; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.lineTo(P[2][0], P[2][1]); ctx.stroke(); }
+          ctx.strokeStyle = lite; ctx.lineWidth = .025 * hpx; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1] - .02 * hpx); ctx.lineTo(P[1][0], P[1][1] - .02 * hpx); ctx.stroke();
+          const h = P[2]; circ(h[0], h[1], .065 * hpx, skin); circ(h[0], h[1], .036 * hpx, look.sp === 'teddy' && look.v === 3 ? '#555' : '#f2d2b0');
+          ctx.setLineDash([.012 * hpx, .012 * hpx]); ctx.strokeStyle = dark; ctx.lineWidth = .006 * hpx; ctx.beginPath(); ctx.arc(h[0], h[1], .05 * hpx, 0, TAU); ctx.stroke(); ctx.setLineDash([]);   // a stitched seam
+        } else if (sp === 'forge') {                                 // a foundry robot: a heavy piston arm and a clamp
+          for (const [c, wd] of [['#1c1a1e', .095], [skin, .072]]) { ctx.strokeStyle = c; ctx.lineCap = 'butt'; ctx.lineWidth = wd * hpx; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.stroke(); }
+          ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = .04 * hpx; ctx.beginPath(); ctx.moveTo(P[1][0], P[1][1]); ctx.lineTo(P[2][0], P[2][1]); ctx.stroke();   // the polished piston rod
+          ctx.strokeStyle = '#1c1a1e'; ctx.lineWidth = .075 * hpx; ctx.beginPath(); ctx.moveTo(P[1][0], P[1][1]); ctx.lineTo(lerp(P[1][0], P[2][0], .45), lerp(P[1][1], P[2][1], .45)); ctx.stroke();
+          for (const [pp, r] of [[P[0], .055], [P[1], .045]]) { circ(pp[0], pp[1], r * hpx, '#1c1a1e'); circ(pp[0], pp[1], r * .55 * hpx, '#ffb020'); }
+          const a = Math.atan2(P[2][1] - P[1][1], P[2][0] - P[1][0]), h = P[2], L = .06 * hpx;
+          ctx.strokeStyle = '#1c1a1e'; ctx.lineWidth = .03 * hpx; ctx.lineCap = 'round';
+          for (const k of [-.7, .7]) { ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(h[0] + Math.cos(a + k) * L, h[1] + Math.sin(a + k) * L); ctx.lineTo(h[0] + Math.cos(a + k * .15) * L * 1.5, h[1] + Math.sin(a + k * .15) * L * 1.5); ctx.stroke(); }
+          circ(h[0], h[1], .04 * hpx, '#5a5458');
         } else {                                                     // rokk: a thick tapering arm, scales and claws
           for (const [c, w0, w1] of [[dark, .11, .085], [skin, .09, .068]]) {
             ctx.fillStyle = c; ctx.strokeStyle = c;
@@ -222,7 +288,24 @@ const Puppet = {
       push(zT + .03, () => { ctx.save(); ctx.strokeStyle = `rgba(125,255,216,${p})`; ctx.lineWidth = .022 * hpx; ctx.shadowColor = '#7dffd8'; ctx.shadowBlur = .04 * hpx; ctx.beginPath(); ctx.ellipse(x, y, .08 * hpx, .025 * hpx, 0, 0, TAU); ctx.stroke(); ctx.restore(); });
       if (front) { const b = mid(.08), bx = X(b[0] + fx * .08, b[1] + fy * .08, b[2]), by = Y(b[0] + fx * .08, b[1] + fy * .08, b[2]);
         push(zT + .02, () => { ctx.save(); ctx.fillStyle = `rgba(125,255,216,${p})`; ctx.shadowColor = '#7dffd8'; ctx.shadowBlur = .03 * hpx; ctx.beginPath(); ctx.arc(bx, by, .022 * hpx, 0, TAU); ctx.fill(); ctx.restore(); }); }
-    } else {
+    } else if (sp === 'vamp') {                                      // a high red-lined collar
+      const n = mid(.95), x = X(n[0], n[1], n[2]), y = Y(n[0], n[1], n[2]);
+      push(zT + .03, () => { ctx.fillStyle = '#06030a'; ctx.beginPath(); ctx.moveTo(x - .11 * hpx, y + .02 * hpx); ctx.lineTo(x - .13 * hpx, y - .1 * hpx); ctx.lineTo(x - .03 * hpx, y - .02 * hpx); ctx.lineTo(x + .03 * hpx, y - .02 * hpx); ctx.lineTo(x + .13 * hpx, y - .1 * hpx); ctx.lineTo(x + .11 * hpx, y + .02 * hpx); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#b0122e'; ctx.lineWidth = .012 * hpx; ctx.stroke(); if (front) { circ(x, y + .03 * hpx, .018 * hpx, '#b0122e'); } });
+    } else if (sp === 'ghost') {                                     // a faint glow round the chest
+      const c = mid(.5), x = X(c[0], c[1], c[2]), y = Y(c[0], c[1], c[2]), p = .18 + .1 * Math.sin(t * 2.5);
+      push(zT + .03, () => { const g = ctx.createRadialGradient(x, y, 0, x, y, .2 * hpx); g.addColorStop(0, `rgba(190,255,225,${p})`); g.addColorStop(1, 'rgba(190,255,225,0)'); ctx.fillStyle = g; ctx.fillRect(x - .2 * hpx, y - .2 * hpx, .4 * hpx, .4 * hpx); });
+    } else if (sp === 'teddy') {                                     // a bow tie, and two big buttons down the front
+      const n = mid(.9), x = X(n[0], n[1], n[2]), y = Y(n[0], n[1], n[2]);
+      if (front) push(zT + .03, () => { ctx.fillStyle = q.team || '#ff7aa8'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sd * .06 * hpx, y - .03 * hpx); ctx.lineTo(x + sd * .06 * hpx, y + .03 * hpx); ctx.fill(); } circ(x, y, .016 * hpx, shade(q.team || '#ff7aa8', -.25));
+        for (const k of [.55, .3]) { const b = mid(k), bx = X(b[0] + fx * .09, b[1] + fy * .09, b[2]), by = Y(b[0] + fx * .09, b[1] + fy * .09, b[2]); circ(bx, by, .022 * hpx, '#f4e2b8'); circ(bx - .006 * hpx, by, .004 * hpx, '#6a4a2a'); circ(bx + .006 * hpx, by, .004 * hpx, '#6a4a2a'); } });
+    } else if (sp === 'forge') {                                     // a hazard-striped chest plate with a furnace grille
+      if (front) { const c = mid(.55), x = X(c[0] + fx * .09, c[1] + fy * .09, c[2]), y = Y(c[0] + fx * .09, c[1] + fy * .09, c[2]), p = .65 + .35 * Math.sin(t * 5);
+        push(zT + .02, () => { ctx.fillStyle = '#1c1a1e'; rr(x - .07 * hpx, y - .05 * hpx, .14 * hpx, .1 * hpx, .015 * hpx); ctx.fill();
+          for (let k = 0; k < 4; k++) { ctx.fillStyle = `rgba(255,${120 + k * 20},30,${p})`; ctx.fillRect(x - .055 * hpx, y - .035 * hpx + k * .022 * hpx, .11 * hpx, .011 * hpx); } }); }
+      for (const sh of [9, 18]) { const x = X(F[sh], F[sh + 1], F[sh + 2] + .03), y = Y(F[sh], F[sh + 1], F[sh + 2] + .03);
+        push(D(F[sh], F[sh + 1], F[sh + 2]) + .05, () => { ctx.fillStyle = '#ffb020'; rr(x - .05 * hpx, y - .03 * hpx, .1 * hpx, .06 * hpx, .012 * hpx); ctx.fill(); ctx.fillStyle = '#1c1a1e'; for (const k of [-1, 1]) ctx.fillRect(x + k * .022 * hpx - .008 * hpx, y - .03 * hpx, .016 * hpx, .06 * hpx); }); }
+    } else if (sp === 'rokk') {
       for (const sh of [9, 18]) { const x = X(F[sh], F[sh + 1], F[sh + 2] + .03), y = Y(F[sh], F[sh + 1], F[sh + 2] + .03);
         push(D(F[sh], F[sh + 1], F[sh + 2]) + .05, () => { ctx.fillStyle = '#4a3a30'; ctx.beginPath(); ctx.ellipse(x, y, .06 * hpx, .035 * hpx, 0, 0, TAU); ctx.fill();
           ctx.fillStyle = '#e8dcc0'; for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(x + k * .03 * hpx - .012 * hpx, y - .02 * hpx); ctx.lineTo(x + k * .03 * hpx, y - .075 * hpx); ctx.lineTo(x + k * .03 * hpx + .012 * hpx, y - .02 * hpx); ctx.fill(); } }); }
@@ -238,7 +321,8 @@ const Puppet = {
     const AL = o.look && o.look.sp && window.ALIENS && Art.img.aliens ? ALIENS.sp[o.look.sp + (o.look.v || '')] || ALIENS.sp[o.look.sp] : null;   // aliens keep their own look whoever you play as (one of four heads)
     if (!o.asIs && !AL && typeof heroFem === 'function' && heroFem() && RIG[this.WOMEN[rigName]]) rigName = this.WOMEN[rigName];
     const rig = RIG[rigName], c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait;
-    if (AL && o.look.sp === 'bolt') t = Math.floor(t * 12) / 12;   // a robot moves in little mechanical steps, twelve poses a second
+    if (AL && o.look.sp === 'bolt') t = Math.floor(t * 12) / 12;
+    else if (AL && o.look.sp === 'forge') t = Math.floor(t * 10) / 10;   // the heavy foundry robots, ten poses a second   // a robot moves in little mechanical steps, twelve poses a second
     let F = this.sample(c, t);
     let mem = null;
     if (o.st && !o.mix) {                                   // o.st: an object that remembers this character's last clip, so a change of clip blends over 0.25 s
@@ -255,12 +339,13 @@ const Puppet = {
     const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
     const px = i => (-sa * F[i] + ca * F[i + 1]) * hpx, py = i => (se * ca * F[i] + se * sa * F[i + 1] - ce * F[i + 2]) * hpx, dz = i => ce * ca * F[i] + ce * sa * F[i + 1] + se * F[i + 2];
     const img = this.atlas(rigName, o.team, o.look), items = [];
+    this.hands = [15, 24].map(h => [X + px(h) * (o.mirror ? -1 : 1) * (o.sx || 1), Y + py(h) * (o.sy || 1)]);   // where the hands are on screen (the cheer squads' pom-poms)
     const ex = rig.views.front && rig.views.front.parts.expr0 ? this.exprOf(clipName, o) : -1;      // which expression head (front view)
     // o.lock: one view of the art for the body and limbs (batting from behind: no part swaps to another view mid-shot)
     const vT = o.lock ? [o.lock, !!o.lockM] : this.view(F[48], F[49], ca, sa, 0, mem && mem.T), vP = o.lock ? [o.lock, !!o.lockM] : this.view(F[45], F[46], ca, sa, 0, mem && mem.P), vH = o.lock ? [o.lock, !!o.lockM] : this.view(F[51], F[52], ca, sa, 1, mem && mem.H);
     const part = (v, name, s, ia, ib, opt) => {
       const V = rig.views[v[0]] || rig.views.front, side = v[0] === 'side' && !!rig.views.side;   // the umpire has a front view only
-      if (AL && o.look.sp === 'bolt' && /^(uleg|lleg|foot)/.test(name)) return;   // the robot has no legs: he rolls on a hover ball
+      if (AL && (o.look.sp === 'bolt' || o.look.sp === 'ghost') && /^(uleg|lleg|foot)/.test(name)) return;   // the robot has no legs: he rolls on a hover ball
       if (AL && /^(uarm|larm)/.test(name)) return;                               // nor human arms: alienArms draws tentacles, robot arms or clawed limbs
       const ah = AL && name === 'head', p = ah ? AL[v[0]] || AL.front : V.parts[(name === 'head' && ex >= 0 && v[0] === 'front' ? 'expr' + ex : name) + (s ? '_' + (side ? 'r' : s) : '')]; if (!p) return;
       const k = hpx / V.H * (ah ? AL.u / ALIENS.ppu : 1); let ax = px(ia), ay = py(ia), dx, dy;      // an alien head: its atlas pixels scaled to the rig's
@@ -316,6 +401,7 @@ const Puppet = {
     if (o.rot) ctx.rotate(o.rot);
     if (o.mirror || o.sx || o.sy) ctx.scale((o.mirror ? -1 : 1) * (o.sx || 1), o.sy || 1);
     if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
+    if (AL && o.look.sp === 'ghost') { ctx.globalAlpha *= .86; ctx.translate(0, Math.sin(G.t * 2.2 + X * .01) * .025 * hpx - .04 * hpx); }   // a ghost: a little see-through, floating up and down
     let bat = null, ball = null;
     if (c.bat && rig.bat) {                                 // the bat: the shop render, laid from the bottom hand to the toe, thinner when seen edge-on
       const bi = 63, gx = px(bi), gy = py(bi), tx = gx + (-sa * F[66] + ca * F[67]) * this.BAT_LEN * hpx, ty = gy + (se * ca * F[66] + se * sa * F[67] - ce * F[68]) * this.BAT_LEN * hpx;

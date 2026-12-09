@@ -53,7 +53,7 @@ function helpPanel(y, t) {
 
 function tourCfg(i) { const s = STAGES[i]; return { mode: 'tour', stage: i, opp: TEAMS[i], overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: s.tod, title: `${CUPS[i / 3 | 0]}  ·  MATCH ${i % 3 + 1}` }; }
 /* Galactic Tour: three planets, three chases on each against the home side (data.js PLANETS) */
-function galCfg(i) { const s = GAL_STAGES[i], p = PLANETS[i / 3 | 0]; return { mode: 'galaxy', stage: i, opp: p, overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: 'night', title: p.pn + '  ·  MATCH ' + (i % 3 + 1) }; }
+function galCfg(i) { const s = GAL_STAGES[i], p = PLANETS[i / 3 | 0]; return { mode: 'galaxy', stage: i, opp: p, overs: s.overs, wk: s.wk, target: s.target, d: s.d, tod: p.tod || 'night', title: p.pn + '  ·  MATCH ' + (i % 3 + 1) }; }
 function quickCfg(ov, dl, opp) { return { mode: 'quick', dl, opp: opp || pick(TEAMS), overs: ov, wk: ov >= 5 ? 4 : 3, target: Math.round(ov * [7, 9.5, 12][dl] + rand(-2, 3)), d: [.2, 1, 1.8][dl], tod: opp && opp.sp ? 'night' : pick(['day', 'dusk', 'night']), title: 'BATTING PRACTICE  ·  ' + ['EASY', 'MEDIUM', 'HARD'][dl] }; }   // targets: lofts are earned, so fewer sixes
 function smashCfg() { return { mode: 'smash', opp: pick(TEAMS), overs: 0, wk: 7, target: 0, d: 0, tod: 'night', title: 'SUPER SMASH' }; }   // beat your best: 7 wickets
 /* bowling: the rivals chase a total you defend */
@@ -211,8 +211,8 @@ class Menu {
     // the extras: a slim bar of four
     const nu = bin(6);
     if (nu > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, nu * 1.8); ctx.fillStyle = 'rgba(6,9,30,.82)'; rr(18, navY - 38, 684, 76, 38); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
-    [['SQUAD', icoHelmet, () => new Squad()], ['BATS', icoBat, () => new Shop()], ['RECORDS', icoChart, () => new RecordsScene()], ['HOW TO PLAY', icoHelp, null]].forEach((m, i) => {
-      if (Tile(105 + i * 170, navY, 164, 70, m[0], m[1], { flat: 1, accent: '#cfd6ff', in: nu, iy: -10, ly: 20, fs: 13, is: .72 })) {
+    [['SQUAD', icoHelmet, () => new Squad()], ['CARDS', icoCards, () => new CardsScene()], ['BATS', icoBat, () => new Shop()], ['RECORDS', icoChart, () => new RecordsScene()], ['HOW TO PLAY', icoHelp, null]].forEach((m, i) => {
+      if (Tile(88 + i * 136, navY, 130, 70, m[0], m[1], { flat: 1, accent: '#cfd6ff', in: nu, iy: -10, ly: 20, fs: 13, is: .72 })) {
         if (m[2]) G.go(m[2]); else { this.help = true; this.helpAt = G.t; this.helpPg = 0; G.focus = 1; }
       }
     });
@@ -247,8 +247,8 @@ class TourHub {
       if (isNew && u > .7) newDot(610, y - h / 2 + 30);
     };
     card(y1, 0, 'WORLD TOUR', "12 MATCHES AGAINST EARTH'S TEAMS", ws + ' / 36', icoGlobe, '#5dd6ff', () => new Tour(), false);
-    card(y2, 1, 'GALACTIC TOUR', '9 MATCHES ON 3 ALIEN PLANETS', gs + ' / ' + GAL_STAGES.length * 3, icoPlanet, '#7dffd8', () => new GalacticTour(), !Save.d.galSeen);
-    card(y3, 2, 'TOURNAMENTS', 'WORLD CUP  ·  GALACTIC CUP  ·  UNIVERSE CUP', cu && !cu.done ? CUPS_DEF[cu.k].n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', icoTrophy, '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
+    card(y2, 1, 'GALACTIC TOUR', GAL_STAGES.length + ' MATCHES ON ' + PLANETS.length + ' WORLDS', gs + ' / ' + GAL_STAGES.length * 3, icoPlanet, '#7dffd8', () => new GalacticTour(), !Save.d.galSeen);
+    card(y3, 2, 'TOURNAMENTS', 'WORLD  ·  GALACTIC  ·  UNIVERSE  ·  WEEKLY CUP', cu && !cu.done ? Cup.def(cu).n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', icoTrophy, '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
   }
 }
 class Tour {
@@ -282,16 +282,18 @@ class Tour {
 /* GALACTIC TOUR: a planet to a row. On the left the home side (their alien in front of the planet, its name, the team);
    on the right its three matches, each opening when the one before is won. */
 class GalacticTour {
-  constructor() { menuBG(this); let n = 0; while (n < GAL_STAGES.length - 1 && Save.d.gal[n] > 0) n++; this.defFocus = 1 + n; this.at = G.t; if (!Save.d.galSeen) { Save.d.galSeen = 1; Save.save(); } }
+  constructor(pg) { menuBG(this); let n = 0; while (n < GAL_STAGES.length - 1 && Save.d.gal[n] > 0) n++; this.pg = pg === undefined ? (Save.d.galPg || 0) : pg; this.defFocus = 3; this.at = G.t; if (!Save.d.galSeen) { Save.d.galSeen = 1; Save.save(); } }
   back() { G.go(() => new TourHub()); }
   frame() {
     const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('GALACTIC TOUR');
-    const top = 200, rh = Math.min(330, (H - top - 24) / 3), gal = Save.d.gal;
-    PLANETS.forEach((p, r) => {
-      const y0 = top + r * rh, cy = y0 + rh / 2, u = E.out(stag(t, r, .1, .4));
+    /* two pages (2026-12-10): the alien planets, and the themed worlds (vampires, ghosts, teddies, robots), each world open from the start */
+    ['ALIEN PLANETS', 'SPOOKY & TOY WORLDS'].forEach((s, i) => { if (Btn(200 + i * 320, 206, 300, 56, s, { c: this.pg === i ? '#7dffd8' : '#3a4380', tc: this.pg === i ? '#141033' : '#fff', fs: 19, in: stag(t, i, .05, .25) })) { this.pg = i; Save.d.galPg = i; this.at = G.t; } });
+    const rows = PLANETS.map((p, r) => [p, r]).filter(([p]) => (p.world || 0) === this.pg), top = 244, rh = Math.min(330, (H - top - 24) / rows.length), gal = Save.d.gal;
+    rows.forEach(([p, r], ri) => {
+      const y0 = top + ri * rh, cy = y0 + rh / 2, u = E.out(stag(t, r, .1, .4));
       if (u > 0) {
         ctx.save(); ctx.globalAlpha = u; ctx.translate((1 - u) * -120, 0);
-        const pr = Math.min(64, rh * .24), px = 120, py = cy - 22;
+        const pr = Math.min(64, rh * .22), px = 120, py = cy - 22;
         const g = ctx.createRadialGradient(px - pr * .35, py - pr * .4, pr * .1, px, py, pr); g.addColorStop(0, '#ffffff'); g.addColorStop(.25, p.col); g.addColorStop(1, p.c2);
         circ(px, py, pr * 1.3, 'rgba(255,255,255,.05)'); circ(px, py, pr, g);
         ctx.strokeStyle = p.c1; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(px, py, pr * 1.5, pr * .36, -.3, .15 * Math.PI, .95 * Math.PI, true); ctx.stroke();
@@ -300,8 +302,8 @@ class GalacticTour {
         ctx.restore();
       }
       for (let c = 0; c < 3; c++) {
-        const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = unlockAll() || i === 0 || gal[i - 1] > 0, w = 150, h = rh - 40, x = 300 + c * 160, y = cy;
-        const uc = stag(t - .1, i, .04, .32); if (uc <= 0) { if (open) G.bi++; continue; }
+        const i = r * 3 + c, s = GAL_STAGES[i], st = gal[i] || 0, open = unlockAll() || i === 0 || gal[i - 1] > 0 || (p.world && c === 0), w = 150, h = rh - 40, x = 300 + c * 160, y = cy;
+        const uc = stag(t - .1, ri * 3 + c, .04, .32); if (uc <= 0) { if (open) G.bi++; continue; }
         popAt(x, y, .6 + .4 * E.back(uc), uc * 2, () => {
           panel(x - w / 2, y - h / 2, w, h, 20, open ? '#2a3580' : '#1c2040', open ? '#161d55' : '#131632', st ? 'rgba(255,210,63,.7)' : 'rgba(255,255,255,.14)');
           if (open && !st) { ctx.strokeStyle = `rgba(125,255,216,${.55 + Math.sin(G.t * 5) * .35})`; ctx.lineWidth = 5; rr(x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 23); ctx.stroke(); }   // the next match glows
@@ -325,21 +327,21 @@ class Quick {
   constructor(kind) { menuBG(this); this.kind = kind === true ? 'bowl' : kind || 'full'; this.ov = 0; this.dl = 0; this.op = Save.d.qOpp || 0; this.defFocus = 9; this.at = G.t; }
   back() { G.go(() => new Menu()); }
   frame() {
-    const H = G.H, k = this.kind, b = k === 'bowl', y = H * .19, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 396, 482, 640];   // row positions
+    const H = G.H, k = this.kind, b = k === 'bowl', y = H * .17, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 396, 482, 760];   // row positions
     drawMenuBG(this); if (backBtn()) this.back(); header(k === 'full' ? 'QUICK MATCH' : b ? 'BOWLING PRACTICE' : 'BATTING PRACTICE');
     const sub = k === 'full' ? 'YOU BAT AND BOWL  ·  SKIP AN INNINGS IF YOU LIKE' : b ? 'THEY CHASE YOUR TOTAL  ·  YOU BOWL EVERY BALL' : 'YOU BAT  ·  CHASE THE TARGET';
     ctx.globalAlpha = up; T(sub, 360, y - 44, 19, b ? '#5dff9b' : '#9fd0ff', 'center', { it: false, w: 800, max: 640 }); ctx.globalAlpha = 1;
     popAt(360, y + 300, .84 + .16 * E.back(up), up * 2, () => {
-      panel(50, y, 620, 550, 34);
+      panel(50, y, 620, 670, 34);
       T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff'); T('OPPONENT', 360, y + r[4], 28, '#9fb0ff');
     });
     // who you play: a team from Earth (picked at random) or one of the Galactic Tour's alien sides, in their own stadium
     [null, ...PLANETS].forEach((p, i) => {
-      const x = 138 + i * 148, sel = this.op === i;
-      if (Btn(x, y + r[5], 136, 112, '', { c: sel ? (p ? p.c1 : '#5dd6ff') : '#4a5296', in: stag(t - .45, i, .06, .28), pulse: sel })) { this.op = i; Save.d.qOpp = i; }
+      const x = 138 + (i % 4) * 148, yy = y + r[5] + (i >> 2) * 122, sel = this.op === i;
+      if (Btn(x, yy, 136, 112, '', { c: sel ? (p ? p.c1 : '#5dd6ff') : '#4a5296', in: stag(t - .45, i, .06, .28), pulse: sel })) { this.op = i; Save.d.qOpp = i; }
       if (stag(t - .45, i, .06, .28) > .6) {
-        if (p) alienHead(p.sp, x, y + r[5] - 14, 62); else icoGlobe(x, y + r[5] - 14, sel ? '#1b1440' : '#fff', .95);
-        T(p ? p.n.split(' ')[0] : 'EARTH', x, y + r[5] + 36, 15, sel ? '#1b1440' : '#fff', 'center', { it: false, w: 900, max: 124 });
+        if (p) alienHead(p.sp, x, yy - 14, 62); else icoGlobe(x, yy - 14, sel ? '#1b1440' : '#fff', .95);
+        T(p ? p.n.split(' ')[0] : 'EARTH', x, yy + 36, 15, sel ? '#1b1440' : '#fff', 'center', { it: false, w: 900, max: 124 });
       }
     });
     [2, 3, 5].forEach((o, i) => { if (Btn(180 + i * 180, y + r[1], 160, 92, '' + o, { c: this.ov === i ? '#ffc21a' : '#4a5296', tc: this.ov === i ? '#1b1440' : '#fff', fs: 50, in: stag(t - .15, i, .06, .28), pulse: this.ov === i })) this.ov = i; });
@@ -395,6 +397,8 @@ class ResultScene {
     else if (c.mode === 'smash') { this.newBest = m.runs > Save.d.best; if (this.newBest) Save.d.best = m.runs; coins += Math.floor(m.runs / 2); }
     if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), { smash: 'SUPER SMASH', tour: 'WORLD TOUR', galaxy: 'GALACTIC TOUR', quick: 'PRACTICE', cup: 'TOURNAMENT' }[c.mode] || 'MATCH');
     if (m.won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); } if (!m.bowling) { Save.d.sixes += m.st.s; Save.d.tut2 = 1; }
+    if (m.cardCoins) coins = Math.round(coins * (1 + m.cardCoins));
+    this.rew = (typeof Cards !== 'undefined') ? Cards.reward(m) : null;            // cards.js: a pack (and a ticket) for a win
     this.coins = coins; Save.d.coins += coins; Save.save(); G.onResize = null; Sfx.crowd(.03);
   }
   back() { G.go(() => new Menu()); }
@@ -435,6 +439,7 @@ class ResultScene {
       ctx.save(); ctx.translate(250, y + 660); ctx.scale(Math.max(.12, spin), 1); coin(0, 0, 30); ctx.restore();   // coin spins while the total counts up
       T('+' + cu, 390, y + 662, 48 * (t > 1.6 && t < 1.85 ? 1 + Math.sin((t - 1.6) / .25 * Math.PI) * .16 : 1), '#ffd23f', 'center', { sh: 1 });
     });
+    if (this.rew && t > 1.7) { ctx.globalAlpha = up * clamp((t - 1.7) / .3, 0, 1); T('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''), 360, y + 728, 20, '#7dffd8', 'center', { it: false, w: 900 }); ctx.globalAlpha = 1; }
     ctx.restore();
     {                                                         // your player bounds in: the victory after a win, his own dejection after a defeat
       const u = E.back(clamp((t - .3) / .38, 0, 1));

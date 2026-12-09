@@ -344,7 +344,7 @@ function loop(now) {
   const dt = clamp((now - G.last) / 1000 || 0, 0, .05); G.last = now; G.t += dt;      // (never backwards, e.g. a stale timestamp after a resume)
   ctx.setTransform(G.px, 0, 0, G.px, 0, 0);
   if (G.next) { Input.tap = null; Input.swipe = null; }
-  G.bi = 0; if (G.scene) G.scene.frame(dt);
+  G.bi = 0; if ((typeof Ads !== 'undefined') && Ads.on) Ads.frame(dt); else if (G.scene) G.scene.frame(dt);
   G.bn = G.bi; if (G.nav && G.bn) G.focus = ((G.focus + G.nav) % G.bn + G.bn) % G.bn; if (G.focus >= G.bn) G.focus = Math.max(0, G.bn - 1); G.nav = 0;
   if (G.next) { G.fade = Math.min(1, G.fade + dt * 5); if (G.fade >= 1) { G.scene = G.next(); G.next = null; G.focus = G.scene.defFocus || 0; } }
   else if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 3.5);
