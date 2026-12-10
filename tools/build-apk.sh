@@ -7,12 +7,13 @@ AP="${UNITY_ANDROID:-/c/Program Files/Unity/Hub/Editor/2022.3.41f1/Editor/Data/P
 BT="$AP/SDK/build-tools/32.0.0"
 JAR="$AP/SDK/platforms/android-34/android.jar"
 JB="$AP/OpenJDK/bin"
-A="$ROOT/android"; O="$ROOT/build/tmp"; OUT="$ROOT/build/SixerStorm.apk"
+A="$ROOT/android"; O="$ROOT/build/tmp"; OUT="${APK_OUT:-$ROOT/build/SixerStorm.apk}"
 w() { cygpath -w "$1"; }
 
 rm -rf "$O"; mkdir -p "$O/gen" "$O/classes" "$O/dex" "$O/assets"
 cp -r "$ROOT/www" "$O/assets/www"
 rm -rf "$O/assets/www/_t" "$O/assets/www/_cap.html"   # the headless test harness stays out of the app
+if [ -n "${LITE:-}" ]; then "$ROOT/tools/.venv/Scripts/python" "$ROOT/tools/lite_assets.py" "$O/assets/www/assets"; fi   # LITE=1: a smaller APK to send (lite_assets.py)
 
 echo "== resources"
 "$BT/aapt2.exe" compile --dir "$(w "$A/res")" -o "$(w "$O/res.zip")"
