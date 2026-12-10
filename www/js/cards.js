@@ -157,8 +157,8 @@ function ticketIcon(x, y, s = 1) {
 }
 /* the tickets and packs you hold, as a pill (top left, under the back button) */
 function walletPill(x, y) {
-  const d = Cards.d; ctx.fillStyle = 'rgba(6,9,30,.8)'; rr(x, y - 22, 206, 44, 22); ctx.fill();
-  ticketIcon(x + 28, y); T('' + d.tix, x + 54, y + 1, 22, '#fff', 'left', { it: false, w: 900 });
+  const d = Cards.d; gloss(x, y - 22, 206, 44, '#ff8fb0');
+  if (!ui3d('ticket', x + 28, y, 50)) ticketIcon(x + 28, y); T('' + d.tix, x + 54, y + 1, 22, '#fff', 'left', { it: false, w: 900 });
   ctx.fillStyle = '#cfd6ff'; rr(x + 104, y - 14, 20, 28, 4); ctx.fill(); ctx.fillStyle = '#ffd23f'; rr(x + 112, y - 12, 20, 28, 4); ctx.fill();
   T('' + (d.packs.n + d.packs.p), x + 144, y + 1, 22, '#fff', 'left', { it: false, w: 900 });
 }

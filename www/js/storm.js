@@ -130,7 +130,7 @@ class DailyResult {
     let coins = Math.floor(m.runs / 3); const was = s.got;
     for (let i = was; i < stars; i++) coins += DS_COINS[i];                       // each star pays once a day
     if (!was && stars > 0) { s.streak = s.last === dsYesterday(d.day) ? (s.streak || 0) + 1 : 1; s.last = d.day; this.bonus = Math.min(100, 10 * s.streak); coins += this.bonus; }
-    s.got = Math.max(was, stars); this.coins = coins; Save.d.coins += coins; Save.d.tut2 = 1; Save.save();
+    s.got = Math.max(was, stars); this.coins = coins; Save.d.coins += coins; Save.d.tut2 = 1; Fame.add(10 + stars * 10 + Math.floor(m.runs / 4)); Save.save();
     this.bestN = s.best; this.bestStars = dsStars(d, s.best); this.streak = dsPeek(d.day).streak;
     this.card = dsCard(d, s.best, this.bestStars, this.streak);
     const st = '★'.repeat(this.bestStars) + '☆'.repeat(3 - this.bestStars);

@@ -179,6 +179,7 @@ class FullResult {
     }
     Save.d.coins += this.coins; Save.d.sixes += you.s || 0; Save.d.wkts += opp.wk || 0;
     if (F.win > 0) { Save.d.wins++; Daily.add('win'); }
+    Fame.add(Fame.forMatch(F.win > 0, you.runs, you.s, opp.wk));
     if (isCareer(F)) this.cr = Career.record(F, this);       // the season table, and the coins for a career match
     this.potm = potmOf(F);
     Save.save();

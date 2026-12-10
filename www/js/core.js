@@ -310,7 +310,9 @@ function coin(x, y, r) {
 function panel(x, y, w, h, r, c1 = '#232c63', c2 = '#141a40', bd = 'rgba(255,255,255,.14)') {
   ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(x, y + 8, w, h, r); ctx.fill();
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, c1); g.addColorStop(1, c2);
-  ctx.fillStyle = g; rr(x, y, w, h, r); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = bd; ctx.stroke();
+  ctx.fillStyle = g; rr(x, y, w, h, r); ctx.fill(); ctx.lineWidth = 3;
+  if (bd === 'rgba(255,255,255,.14)') { const b = ctx.createLinearGradient(0, y, 0, y + h); b.addColorStop(0, 'rgba(190,205,255,.45)'); b.addColorStop(.3, 'rgba(255,255,255,.12)'); b.addColorStop(1, 'rgba(255,255,255,.06)'); ctx.strokeStyle = b; } else ctx.strokeStyle = bd;
+  ctx.stroke(); const s = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 160)); s.addColorStop(0, 'rgba(255,255,255,.08)'); s.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = s; rr(x + 3, y + 3, w - 6, Math.min(h, 160) - 3, r * .9); ctx.fill();
 }
 function inBox(p, x, y, w, h) { return p && Math.abs(p.x - x) < w / 2 && Math.abs(p.y - y) < h / 2; }
 /* immediate-mode button, x/y = centre. returns true when tapped */
@@ -345,6 +347,7 @@ function loop(now) {
   ctx.setTransform(G.px, 0, 0, G.px, 0, 0);
   if (G.next) { Input.tap = null; Input.swipe = null; }
   G.bi = 0; if ((typeof Ads !== 'undefined') && Ads.on) Ads.frame(dt); else if (G.scene) G.scene.frame(dt);
+  if (typeof Fame !== 'undefined') Fame.draw();                      // the fame toast, over any screen (cup.js)
   G.bn = G.bi; if (G.nav && G.bn) G.focus = ((G.focus + G.nav) % G.bn + G.bn) % G.bn; if (G.focus >= G.bn) G.focus = Math.max(0, G.bn - 1); G.nav = 0;
   if (G.next) { G.fade = Math.min(1, G.fade + dt * 5); if (G.fade >= 1) { G.scene = G.next(); G.next = null; G.focus = G.scene.defFocus || 0; } }
   else if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 3.5);

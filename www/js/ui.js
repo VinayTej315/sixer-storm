@@ -4,11 +4,31 @@ function wrap(s, x, y, maxW, size, col, lh) {
   for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { T(line, x, y + n * lh, size, col, 'left', { it: false, w: 800 }); n++; line = w; } else line = t; }
   if (line) T(line, x, y + n * lh, size, col, 'left', { it: false, w: 800 });
 }
-function coinPill(x, y) {
-  ctx.fillStyle = 'rgba(8,10,40,.7)'; rr(x, y - 26, 190, 52, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
-  coin(x + 28, y, 21); T('' + Save.d.coins, x + 112, y + 1, 26, '#fff', 'center', { it: false, max: 110 });
+/* a glossy pill: dark glass, a gold rim lit from above, a soft sheen (the coin and ticket counters) */
+function gloss(x, y, w, h, rim) {
+  const r = h / 2; ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(x, y + 4, w, h, r); ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(34,40,98,.95)'); g.addColorStop(1, 'rgba(8,10,36,.95)'); ctx.fillStyle = g; rr(x, y, w, h, r); ctx.fill();
+  const b = ctx.createLinearGradient(0, y, 0, y + h); b.addColorStop(0, rim || '#ffe27a'); b.addColorStop(1, 'rgba(160,110,20,.5)'); ctx.strokeStyle = b; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(x + 4, y + 3, w - 8, h * .42, r * .8); ctx.fill();
 }
-function backBtn() { return Btn(70, 60, 96, 72, '‹', { c: '#8a6bff', tc: '#fff', fs: 56 }); }
+function coinPill(x, y) {
+  gloss(x, y - 26, 190, 52); if (!ui3d('coin', x + 26, y - 2, 64)) coin(x + 28, y, 21);
+  T('' + Save.d.coins, x + 114, y + 1, 26, '#fff', 'center', { it: false, max: 108, sh: 1 });
+}
+/* back: a round glossy button, a gold ring, a white chevron */
+function backBtn() {
+  const x = 64, y = 60, dn = Input.down && Math.hypot(Input.x - x, Input.y - y) < 42, s = dn ? .94 : 1;
+  ctx.save(); ctx.translate(x, y + (dn ? 3 : 0)); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(0, 6, 38, 0, TAU); ctx.fill();
+  const ring = ctx.createLinearGradient(0, -38, 0, 38); ring.addColorStop(0, '#fff2b0'); ring.addColorStop(.5, '#f2b83a'); ring.addColorStop(1, '#8c560c');
+  ctx.fillStyle = ring; ctx.beginPath(); ctx.arc(0, 0, 38, 0, TAU); ctx.fill();
+  const g = ctx.createLinearGradient(0, -32, 0, 32); g.addColorStop(0, '#a98bff'); g.addColorStop(1, '#4a2fc0'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 32, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(0, -14, 22, 12, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,10,60,.45)'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(7, -14); ctx.lineTo(-8, 2); ctx.lineTo(7, 18); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(7, -16); ctx.lineTo(-8, 0); ctx.lineTo(7, 16); ctx.stroke();
+  ctx.restore();
+  return Hot(x, y, 88, 84, 42);
+}
 function menuBG(s) {
   layout(); s.world = typeof myWorld === 'function' ? myWorld() : null; const w = s.world;            // your character's world (avatar.js)
   G.onResize = () => { layout(); s.bg = w ? buildPerspBG(w.tod || 'night', w) : buildPerspBG('night', TEAMS[7]); }; G.onResize(); Sfx.crowd(.025); Sfx.music('menu');
@@ -18,7 +38,20 @@ function drawMenuBG(s) {
   if (w) { const c = hexRGB(w.c2); g.addColorStop(0, `rgba(${c},.45)`); g.addColorStop(1, `rgba(${c},.94)`); } else { g.addColorStop(0, 'rgba(10,12,48,.6)'); g.addColorStop(1, 'rgba(8,8,34,.93)'); }
   ctx.fillStyle = g; ctx.fillRect(0, 0, 720, G.H);
 }
-function header(title) { T(title, 380, 62, 46, '#fff', 'center', { sh: 1, max: 380 }); coinPill(516, 150); }
+/* a sub-page's title: a dark band across the top with a gold edge, the title in gold with a dark outline and a glow,
+   a sparkle running along it now and then (the home screen's logo look, carried onto every page) */
+function header(title) {
+  const g = ctx.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(4,6,26,.85)'); g.addColorStop(1, 'rgba(4,6,26,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 128);
+  const e = ctx.createLinearGradient(120, 0, 640, 0); e.addColorStop(0, 'rgba(255,210,63,0)'); e.addColorStop(.5, 'rgba(255,210,63,.75)'); e.addColorStop(1, 'rgba(255,210,63,0)');
+  ctx.fillStyle = e; ctx.fillRect(120, 104, 520, 2);
+  for (const s of [-1, 1]) { ctx.save(); ctx.translate(380 + s * 262, 105); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-4, -4, 8, 8); ctx.restore(); }
+  ctx.save(); ctx.font = `italic 900 46px ${FONT}`; let w = ctx.measureText(title).width; const fs = w > 420 ? 46 * 420 / w : 46; w = Math.min(w, 420);
+  const tg = ctx.createLinearGradient(0, 62 - fs * .5, 0, 62 + fs * .5); tg.addColorStop(0, '#fffbe6'); tg.addColorStop(.45, '#ffe27a'); tg.addColorStop(1, '#f59e0b');
+  ctx.shadowColor = 'rgba(255,190,40,.55)'; ctx.shadowBlur = 18; T(title, 380, 60, fs, tg, 'center', { st: '#1a1040', sw: 8 }); ctx.shadowBlur = 0;
+  ctx.restore();
+  const k = ((G.t * .45) % 2.2) / 1.6; if (k < 1) { ctx.save(); ctx.globalAlpha = Math.sin(k * Math.PI) * .7; sparkle(380 - w / 2 + k * w, 46, 9, '#fff', G.t * 4); ctx.restore(); }
+  coinPill(516, 150);
+}
 
 /* how-to-play panel shared by tutorial + help. t = seconds since it opened. returns true on GOT IT */
 function helpPanel(y, t) {
@@ -251,9 +284,9 @@ class TourHub {
       T('★ ' + stars, 360, y + h * .38, 20, '#ffd23f', 'center', { it: false, w: 900 }); ctx.restore();
       if (isNew && u > .7) newDot(610, y - h / 2 + 30);
     };
-    card(y1, 0, 'WORLD TOUR', "12 MATCHES AGAINST EARTH'S TEAMS", ws + ' / 36', icoGlobe, '#5dd6ff', () => new Tour(), false);
-    card(y2, 1, 'GALACTIC TOUR', GAL_STAGES.length + ' MATCHES ON ' + PLANETS.length + ' WORLDS', gs + ' / ' + GAL_STAGES.length * 3, icoPlanet, '#7dffd8', () => new GalacticTour(), !Save.d.galSeen);
-    card(y3, 2, 'TOURNAMENTS', 'WORLD  ·  GALACTIC  ·  UNIVERSE  ·  WEEKLY CUP', cu && !cu.done ? Cup.def(cu).n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', icoTrophy, '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
+    card(y1, 0, 'WORLD TOUR', "12 MATCHES AGAINST EARTH'S TEAMS", ws + ' / 36', ico3('globe', icoGlobe, 44), '#5dd6ff', () => new Tour(), false);
+    card(y2, 1, 'GALACTIC TOUR', GAL_STAGES.length + ' MATCHES ON ' + PLANETS.length + ' WORLDS', gs + ' / ' + GAL_STAGES.length * 3, ico3('planet', icoPlanet, 44), '#7dffd8', () => new GalacticTour(), !Save.d.galSeen);
+    card(y3, 2, 'TOURNAMENTS', (Object.keys(CUPS_DEF).length - 1) + ' CUPS IN 4 TIERS  ·  A NEW WEEKLY CUP', cu && !cu.done ? Cup.def(cu).n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', ico3('trophy', icoTrophy, 44), '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
   }
 }
 class Tour {
@@ -354,7 +387,7 @@ class Quick {
     const H = G.H, k = this.kind, b = k === 'bowl', y = H * .17, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 396, 482, 760];   // row positions
     drawMenuBG(this); if (backBtn()) this.back(); header(k === 'full' ? 'QUICK MATCH' : b ? 'BOWLING PRACTICE' : 'BATTING PRACTICE');
     const sub = k === 'full' ? 'YOU BAT AND BOWL  ·  SKIP AN INNINGS IF YOU LIKE' : b ? 'THEY CHASE YOUR TOTAL  ·  YOU BOWL EVERY BALL' : 'YOU BAT  ·  CHASE THE TARGET';
-    ctx.globalAlpha = up; T(sub, 360, y - 44, 19, b ? '#5dff9b' : '#9fd0ff', 'center', { it: false, w: 800, max: 640 }); ctx.globalAlpha = 1;
+    ctx.globalAlpha = up; T(sub, 360, Math.max(y - 44, 196), 19, b ? '#5dff9b' : '#9fd0ff', 'center', { it: false, w: 800, max: 640 }); ctx.globalAlpha = 1;
     popAt(360, y + 300, .84 + .16 * E.back(up), up * 2, () => {
       panel(50, y, 620, 670, 34);
       T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff'); T('OPPONENT', 360, y + r[4], 28, '#9fb0ff');
@@ -424,6 +457,7 @@ class ResultScene {
     coins += m.pBonus || 0;                                       // perfect-streak bonus (match.js)
     if (m.cardCoins) coins = Math.round(coins * (1 + m.cardCoins));
     this.rew = (typeof Cards !== 'undefined') ? Cards.reward(m) : null;            // cards.js: a pack (and a ticket) for a win
+    this.fame = Fame.add(Fame.forMatch(m.won, m.bowling ? 0 : m.runs, m.bowling ? 0 : m.st.s, m.bowling ? m.wk : 0), 1);   // cup.js
     this.coins = coins; Save.d.coins += coins; Save.save(); G.onResize = null; Sfx.crowd(.03);
   }
   back() { G.go(() => new Menu()); }
@@ -464,7 +498,12 @@ class ResultScene {
       ctx.save(); ctx.translate(250, y + 660); ctx.scale(Math.max(.12, spin), 1); coin(0, 0, 30); ctx.restore();   // coin spins while the total counts up
       T('+' + cu, 390, y + 662, 48 * (t > 1.6 && t < 1.85 ? 1 + Math.sin((t - 1.6) / .25 * Math.PI) * .16 : 1), '#ffd23f', 'center', { sh: 1 });
     });
-    if (this.rew && t > 1.7) { ctx.globalAlpha = up * clamp((t - 1.7) / .3, 0, 1); T('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''), 360, y + 728, 20, '#7dffd8', 'center', { it: false, w: 900 }); ctx.globalAlpha = 1; }
+    if (t > 1.7) {                                             // what else came in: fame, and a pack (and a ticket) for a win
+      ctx.globalAlpha = up * clamp((t - 1.7) / .3, 0, 1); const parts = ['+' + this.fame + ' FAME'];
+      if (this.rew) parts.push('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''));
+      ctx.font = `900 18px ${FONT}`; const tx = parts.join('  ·  '), tw = Math.min(400, ctx.measureText(tx).width); ui3d('medal', 318 - tw / 2 - 20, y + 727, 32);
+      T(tx, 324, y + 728, 18, '#7dffd8', 'center', { it: false, w: 900, max: 400 }); ctx.globalAlpha = 1;
+    }
     ctx.restore();
     {                                                         // your player bounds in: the victory after a win, his own dejection after a defeat
       const u = E.back(clamp((t - .3) / .38, 0, 1));

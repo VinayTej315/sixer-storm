@@ -346,7 +346,7 @@ class ChallengeResult {
     this.mine = { runs: m.runs, wk: m.wk, balls: m.balls };
     this.code = chEncode(Object.assign({ seed: ch.seed, oi: ch.oi, dl: ch.dl, stake: b ? null : ch.stake }, this.mine));   // your score on this bowling: send it (or send it back)
     this.won = b ? m.runs > b.runs : null; this.tie = !!b && m.runs === b.runs;
-    this.coins = Math.floor(m.runs / 2) + (this.won ? 40 : 0); Save.d.coins += this.coins; Save.d.tut2 = 1;
+    this.coins = Math.floor(m.runs / 2) + (this.won ? 40 : 0); Save.d.coins += this.coins; Save.d.tut2 = 1; Fame.add(Fame.forMatch(!!this.won, m.runs, m.st && m.st.s));
     if (b && this.won && ch.stake !== null && ch.stake !== undefined && (typeof Cards !== 'undefined') && !ch.paid) { ch.paid = 1; Cards.add(ch.stake); this.wonCard = CARD_BY[ch.stake]; }   // you beat a card challenge: the card is yours
     Save.save();
     this.text = 'Sixer Storm challenge! I made ' + m.runs + '/' + m.wk + ' in ' + ovsOf(m.balls) + ' overs (' + CH_DIFF[ch.dl].toLowerCase() + '). Can you beat it? Enter this code in Multiplayer: ' + this.code;

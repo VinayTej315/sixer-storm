@@ -7,8 +7,9 @@ function glass(x, y, w, h, r, o = {}) {                     // a dark glass card
   ctx.fillStyle = 'rgba(0,0,0,.28)'; rr(x, y + 6, w, h, r); ctx.fill();
   const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || 'rgba(38,50,118,.82)'); g.addColorStop(1, o.c2 || 'rgba(12,16,48,.9)');
   ctx.fillStyle = g; rr(x, y, w, h, r); ctx.fill();
-  ctx.strokeStyle = o.bd || 'rgba(255,255,255,.14)'; ctx.lineWidth = o.bw || 1.5; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.05)'; rr(x + 2, y + 2, w - 4, h * .42, r * .8); ctx.fill();
+  if (o.bd) ctx.strokeStyle = o.bd; else { const b = ctx.createLinearGradient(0, y, 0, y + h); b.addColorStop(0, 'rgba(190,205,255,.42)'); b.addColorStop(.35, 'rgba(255,255,255,.1)'); b.addColorStop(1, 'rgba(255,255,255,.05)'); ctx.strokeStyle = b; }
+  ctx.lineWidth = o.bw || 1.5; ctx.stroke();
+  const s = ctx.createLinearGradient(0, y, 0, y + h * .45); s.addColorStop(0, 'rgba(255,255,255,.1)'); s.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = s; rr(x + 2, y + 2, w - 4, h * .45, r * .8); ctx.fill();
 }
 /* a tappable glass tile: icon, label, optional sub-line; o.accent colours the top bar and icon; o.flat: no card */
 function Tile(x, y, w, h, label, icon, o = {}) {
@@ -139,15 +140,16 @@ class RecordsScene {
   frame() {
     const H = G.H, t = G.t - this.at - .05, r = Records.d(), cs = Save.d.career || {}, chs = Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0);
     drawMenuBG(this); if (backBtn()) this.back(); header('RECORDS');
-    const stats = [['BEST SMASH', Save.d.best || 0, icoFlame, '#ff5d8f'], ['LONGEST SIX', (Save.d.long || 0) + 'M', icoBolt, '#ffd23f'], ['HIGHEST SCORE', r.hs ? r.hs + (r.hsB ? ' (' + r.hsB + ')' : '') : '-', icoBat, '#5dd6ff'],
-      ['TOTAL SIXES', Save.d.sixes || 0, icoTarget, '#ffb347'], ['WICKETS', Save.d.wkts || 0, icoStumps, '#5dff9b'], ['WINS', Save.d.wins || 0, icoTrophy, '#ffd23f'],
-      ['TITLES', cs.titles || 0, icoTrophy, '#ffd23f'], ['CHALLENGE STARS', chs + '/' + CHAL.length * 3, icoTarget, '#ff8fb0'], ['TOUR STARS', Object.values(Save.d.stars).reduce((a, b) => a + b, 0) + '/36', icoGlobe, '#9fe3ff']];
+    const i3 = (n, fb) => ico3(n, fb, 76);
+    const stats = [['BEST SMASH', Save.d.best || 0, i3('flame', icoFlame), '#ff5d8f'], ['LONGEST SIX', Save.d.long ? Save.d.long + 'M' : '-', i3('quick', icoBolt), '#ffd23f'], ['HIGHEST SCORE', r.hs ? r.hs + (r.hsB ? ' (' + r.hsB + ')' : '') : '-', i3('bat', icoBat), '#5dd6ff'],
+      ['TOTAL SIXES', Save.d.sixes || 0, i3('target', icoTarget), '#ffb347'], ['WICKETS', Save.d.wkts || 0, i3('stumps', icoStumps), '#5dff9b'], ['WINS', Save.d.wins || 0, i3('trophy', icoTrophy), '#ffd23f'],
+      ['TITLES', (cs.titles || 0) + (Save.d.cupWins || 0), i3('crown', icoTrophy), '#ffd23f'], ['CHALLENGE STARS', chs + '/' + CHAL.length * 3, i3('star', icoTarget), '#ff8fb0'], ['TOUR STARS', Object.values(Save.d.stars).reduce((a, b) => a + b, 0) + '/36', i3('globe', icoGlobe), '#9fe3ff']];
     const y0 = 196, cw = 212, ch = 132;
     stats.forEach((s, i) => {
       const u = E.out(stag(t, i, .04, .3)); if (u <= 0) return; const x = 128 + (i % 3) * 232, y = y0 + Math.floor(i / 3) * (ch + 14);
       ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * 24);
-      glass(x - cw / 2, y, cw, ch, 20); s[2](x, y + 34, s[3], .8);
-      T('' + s[1], x, y + 76, 30, '#fff', 'center', { max: cw - 20 }); T(s[0], x, y + 110, 13, '#9fb0ff', 'center', { it: false, w: 800, max: cw - 16 });
+      glass(x - cw / 2, y, cw, ch, 20); s[2](x, y + 38, s[3], 1);
+      T('' + s[1], x, y + 90, 28, '#fff', 'center', { max: cw - 20, sh: 1 }); T(s[0], x, y + 116, 13, '#9fb0ff', 'center', { it: false, w: 800, max: cw - 16 });
       ctx.restore();
     });
     const ly = y0 + 3 * (ch + 14) + 10, u = E.out(clamp((t - .35) / .35, 0, 1));
@@ -306,7 +308,7 @@ class ChalResult {
       if (c.bowl ? (c.goal === 'wkts' ? m.runs <= 10 : m.runs <= Math.floor((c.target - 1) / 2)) : m.wk === 0) st++;
     }
     const gained = Math.max(0, st - (S[i] || 0)); if (st > (S[i] || 0)) S[i] = st;
-    this.coins = (won ? 15 : 0) + gained * 30; Save.d.coins += this.coins; if (won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); }
+    this.coins = (won ? 15 : 0) + gained * 30; Save.d.coins += this.coins; Fame.add(Fame.forMatch(won, m.runs, m.st && m.st.s, m.bowling ? m.wk : 0)); if (won) { Save.d.wins++; if (Daily.on(m)) Daily.add('win'); }
     if (!m.bowling) Records.innings(m.runs, m.balls, m.batCard(), 'CHALLENGE');
     Save.save(); this.m = m; this.won = won; this.stars = st; this.at = G.t; this.sn = 0; G.onResize = null; Sfx.crowd(.03);
   }
