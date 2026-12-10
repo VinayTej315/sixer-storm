@@ -157,8 +157,8 @@ class Menu {
     const fl = u - T0 - rel;                                                                        // thrown: up and away into the storm
     if (fl > 0 && fl < .8 && this.mateBall) { const k = fl / .8, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - k * k); drawBall(this.mateBall[0] - 330 * fl, this.mateBall[1] - 900 * fl + 420 * fl * fl, r * (1 - .45 * k), true); ctx.globalAlpha = a0; }
   }
-  constructor() { menuBG(this); stormInit(this); this.help = false; this.defFocus = 2; this.at = G.t; }   // focus: missions, sound, then PLAY
-  back() { if (this.dp) { this.dp = 0; return; } if (!this.help) return false; this.help = false; }
+  constructor() { menuBG(this); stormInit(this); this.help = false; this.defFocus = 5; this.at = G.t; }   // focus: missions, spin, calendar, sound, music, then PLAY
+  back() { if (this.prize) { this.prize = null; return; } if (this.dp) { if (!this.sp) this.dp = 0; return; } if (!this.help) return false; this.help = false; }
   frame(dt) {
     const H = G.H, t = G.t - this.at - .12; drawMenuBG(this); if (this.world) drawWorldAir(this.world, H); else drawStorm(this, H, dt);
     /* layout from the bottom up: the bar of extras, two rows of modes, the career card, then the hero under the logo */
@@ -217,7 +217,12 @@ class Menu {
       return;
     }
     const cl = Daily.claimable();
-    if (Tile(584, 52, 64, 64, '', (x, y) => missionIcon(x, y), { in: stag(t, 0, 0, .3), r: 32 })) { this.dp = Daily.check().got ? 'ms' : 'gift'; this.dpAt = G.t; G.focus = 0; }
+    if (Tile(584, 52, 64, 64, '', (x, y) => missionIcon(x, y), { in: stag(t, 0, 0, .3), r: 32 })) { this.dp = 'ms'; this.dpAt = G.t; G.focus = 0; }
+    // the login calendar and the lucky spin (daily.js), a red dot when something is waiting
+    const lr = Login.ready(), sf = Spin.free();
+    if (Tile(356, 52, 64, 64, '', (x, y) => { if (!ui3d('wheel', x, y + 2, 62)) stormIcon(x, y, .3, '#ffd23f'); }, { in: stag(t, 4, 0, .3), r: 32, iy: 0 })) { this.dp = 'spin'; this.dpAt = G.t; G.focus = 0; }
+    if (Tile(432, 52, 64, 64, '', (x, y) => { if (!ui3d('calendar', x, y + 2, 58)) missionIcon(x, y); }, { in: stag(t, 3, 0, .3), r: 32, iy: 0 })) { this.dp = 'gift'; this.dpAt = G.t; G.focus = 0; }
+    if (t > .4) { const sc = 1 + Math.sin(G.t * 6) * .08; if (sf) { circ(382, 28, 13 * sc, '#ff4d5e'); T('' + sf, 382, 29, 15, '#fff', 'center', { it: false }); } if (lr) { circ(458, 28, 13 * sc, '#ff4d5e'); T('!', 458, 29, 16, '#fff', 'center', { it: false }); } }
     if (cl && t > .4) { const sc = 1 + Math.sin(G.t * 6) * .08; circ(610, 28, 13 * sc, '#ff4d5e'); T('' + cl, 610, 29, 15, '#fff', 'center', { it: false }); }
     if (Tile(660, 52, 64, 64, '', (x, y, c) => icoSound(x, y, '#ffffff', .9, !!Save.d.sound), { in: stag(t, 1, 0, .3), r: 32 })) { Save.d.sound ^= 1; Save.save(); Sfx.mute(!Save.d.sound); }
     if (Tile(508, 52, 64, 64, '', (x, y, c) => icoMusic(x, y - 1, '#ffffff', .9, Save.d.music !== 0), { in: stag(t, 2, 0, .3), r: 32 })) { Save.d.music = Save.d.music === 0 ? 1 : 0; Save.save(); Sfx.music(); }
