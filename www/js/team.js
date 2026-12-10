@@ -10,7 +10,8 @@ function teamShort(n) { const w = n.trim().split(/\s+/).filter(Boolean); return 
 function teamApply() {
   const t = Save.d.team || {}, nm = t.names || {}, nu = t.nums || {};
   ME.n = t.n || TEAM_DEF.n; ME.s = t.n ? teamShort(t.n) : TEAM_DEF.s;
-  for (let i = 0; i < 11; i++) { NAMES[i] = nm[i] || TEAM_DEF.names[i]; JERSEY[i] = nu[i] !== undefined && nu[i] !== null ? nu[i] : TEAM_DEF.nums[i]; }
+  const av = Save.d.av, sp = av && typeof av.k === 'number' && PLANETS[av.k] ? PLANETS[av.k].sp : '', def = MY_NAMES[sp] || TEAM_DEF.names;   // a creature side gets creature names; names you typed still win
+  for (let i = 0; i < 11; i++) { NAMES[i] = nm[i] || def[i]; JERSEY[i] = nu[i] !== undefined && nu[i] !== null ? nu[i] : TEAM_DEF.nums[i]; }
   if (typeof BOWLERS !== 'undefined') BOWL_SQ.forEach((si, k) => { if (BOWLERS[k]) BOWLERS[k].n = NAMES[si]; });
 }
 teamApply();

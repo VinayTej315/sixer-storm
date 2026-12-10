@@ -46,7 +46,7 @@ class AvatarPick {
       if (on) { ctx.strokeStyle = '#5dff9b'; ctx.lineWidth = 4; rr(x - w / 2 - 3, y - ch / 2 - 3, w + 6, ch + 6, 20); ctx.stroke(); }
     });
     if (Btn(360, by, 460, 96, this.first ? "LET'S PLAY!" : 'PLAY AS THIS', { pulse: 1, fs: 38, in: stag(t - .3, 0, 0, .3) })) {
-      Save.d.av = { k: a.k, v: a.v }; if (typeof a.k === 'string') Save.d.hero = a.k; else Save.d.hero = 'm';
+      Save.d.av = { k: a.k, v: a.v }; if (typeof a.k === 'string') Save.d.hero = a.k; else Save.d.hero = 'm'; teamApply();
       Save.save(); Sfx.star(); buzz(20); G.go(() => new Menu());
     }
   }

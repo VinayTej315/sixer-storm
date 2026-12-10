@@ -16,6 +16,16 @@ const TEAMS = [
 ];
 /* your batter: 'm' the male hero, 'f' Storm Striker #7 (the female hero batter). The whole of your XI bats as the one you pick. */
 function heroFem() { return Save.d.hero === 'f'; }
+/* your side's names when you play as a creature: their own list, so they never share names with that planet's team */
+const MY_NAMES = {
+  zib: ['ZIGGLE', 'BLOOP', 'QUIZZ', 'NEBBY', 'ORBO', 'SPLIX', 'YIPPA', 'GLUBB', 'TWEEB', 'ZANZO', 'FLOOB'],
+  bolt: ['SPARK-12', 'DIODE-3', 'CHIP-7', 'RELAY-5', 'CIRCUIT-1', 'LASER-8', 'PULSE-4', 'TURBO-2', 'AMP-9', 'NANO-6', 'WATT-10'],
+  rokk: ['BOULDER', 'CRAG', 'FLINT', 'GRANITE', 'SLAB', 'CHUNK', 'QUARRY', 'BASALT', 'RUBBLE', 'KNUCK', 'GRIT'],
+  vamp: ['VESPER', 'NOCTIS', 'SELENE', 'CORVIN', 'MIREL', 'LUCIAN', 'ISOLDE', 'VIKTOR', 'CARMILLA', 'DUSK', 'ROSALIND'],
+  ghost: ['PEEKABOO', 'DRIFT', 'HUSH', 'FOGGY', 'SHIVER', 'WHISPER', 'CREAK', 'BLINK', 'PALLID', 'CHILL', 'ZEPHYR'],
+  teddy: ['WAFFLE', 'MUFFIN', 'CUDDLES', 'TOFFEE', 'SPROUT', 'PIPPIN', 'BEANIE', 'CRUMPET', 'JELLY', 'BRAMBLE', 'TEACUP'],
+  forge: ['FURNACE', 'CHISEL', 'BRACKET', 'SOLDER', 'CLINKER', 'GASKET', 'LATHE', 'TORQUE', 'FLANGE', 'CINDER', 'HAMMER']
+};
 const NAMES = ['A. VERMA', 'R. KHANNA', 'S. IYER', 'K. MEHTA', 'D. RAO', 'J. SINGH', 'M. PILLAI', 'T. REDDY', 'N. DAS', 'V. KAPOOR', 'P. NAIR'];
 /* people: skin tones and hair colours, recoloured from the art's own shading (null = as drawn) */
 const SKINS = [null, '#f0c4a2', '#d49a6e', '#b07650', '#875234', '#5a3622'];
