@@ -106,6 +106,8 @@ class Match {
     this.bt = [this.nb(0), this.nb(1)]; this.si = 0; this.nbi = 2;
     this.st = { f: 0, s: 0, p: 0 }; this.streak = 0;
     this.batI = BATS[Save.d.bat] || BATS[0];
+    const gg = myGear(), og = gearOf(cfg.opp); if (gg) this.batI = Object.assign({}, this.batI, { tr: gg.bat.tr });   // world gear: your world's bat trail; the ball of the world you play on (or as)
+    this.ballG = og ? og.ball : gg ? gg.ball : null;
     if ((typeof Cards !== 'undefined')) Cards.boost(this);                 // the equipped card (cards.js): timing, power, storm or coins
     this.loft = false; this.bcard = []; this.bfig = {};   // bcard: batters out, in order; bfig: bowling figures by name          // lb: the loft bar, filled by perfect shots
     this.view = 0; this.viewT = 0; this.pops = []; this.parts = []; this.bn = null;
@@ -596,7 +598,7 @@ class Match {
   /* who appears in a banner's cut-in: the batter (b) or the bowler, each with his own look and celebration */
   cutCast(b) {
     const w = this.bowlF;
-    return { hero: { team: this.bc, look: b.look, e: b.e, lh: b.lh, fem: !!b.fem, bat: !this.bowling && Save.d.bat ? this.batI.c : null }, bowler: { team: this.fc, look: w.look, e: w.e, mirror: this.bowl.arm === 'L' } };
+    return { hero: { team: this.bc, look: b.look, e: b.e, lh: b.lh, fem: !!b.fem, bat: !this.bowling ? (myGear() ? myGear().bat.c : Save.d.bat ? this.batI.c : null) : null }, bowler: { team: this.fc, look: w.look, e: w.e, mirror: this.bowl.arm === 'L' } };
   }
   /* what the umpire is doing: his signal after a ball, the free-hit sign before one, otherwise standing easy */
   umpSig() {
@@ -823,7 +825,7 @@ class Match {
     if (big) { clip = 'home'; ct = e < 1.35 ? st - .5 + e : Math.min(st + 1.4, st + .85 + (e - 1.35) * .22); ex = e < .45 ? 'smile' : e < 1.7 ? 'shout' : 'laugh'; }   // the bat to the sky, and held there
     groundShadow(360, hy, hk * .28, .4);
     Puppet.tip = null;
-    Puppet.draw('hero', clip, ct, 360, hy, hk, { az: 84, el: 6, team: this.bc, look: b.look, num: b.num, fem: !!b.fem, mirror: !!b.lh, bat: mine && !this.bowling && Save.d.bat ? this.batI.c : null, expr: ex, noBall: true });
+    Puppet.draw('hero', clip, ct, 360, hy, hk, { az: 84, el: 6, team: this.bc, look: b.look, num: b.num, fem: !!b.fem, mirror: !!b.lh, bat: mine && !this.bowling ? (myGear() ? myGear().bat.c : Save.d.bat ? this.batI.c : null) : null, expr: ex, noBall: true });
     if (big && Puppet.tip) {                                   // the storm answers a hundred
       const tp = Puppet.tip, q = e - .5;
       if (q > 0 && !ml.zap) { ml.zap = 1; Sfx.zap(); this.shake = 10; }

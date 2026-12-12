@@ -152,12 +152,26 @@ const Puppet = {
         ctx.restore();
       } }));
     } else if (sp === 'vamp') {                                      // a vampire's cape: from the shoulders, behind him, swaying as he moves
-      const sh = [[F[9], F[10], F[11]], [F[18], F[19], F[20]]], sw = Math.sin(t * (moving ? 8 : 2)) * (moving ? .08 : .03), L = .62;
+      const back = D(fx, fy, 0) < 0;                                  // seen from behind (the batter's view, 2026-12-13): the cape covers his back, wide and long
+      const sh = [[F[9], F[10], F[11]], [F[18], F[19], F[20]]], sw = Math.sin(t * (moving ? 8 : 2)) * (moving ? .08 : .03), L = back ? .78 : .62, wd = back ? .2 : .1;
       const P = []; for (const [x, y, z] of sh) P.push([x - fx * .05, y - fy * .05, z]);
-      const hem = P.map(([x, y, z], i) => [x - fx * (.12 + (moving ? .16 : .02)) + sx * (i ? -1 : 1) * .1, y - fy * (.12 + (moving ? .16 : .02)) + sy * (i ? -1 : 1) * .1, Math.max(.08, z - L) + sw * (i ? 1 : -1)]);
-      const z = Math.min(D(...P[0]), D(...P[1])) - .05;
+      const hem = P.map(([x, y, z], i) => [x - fx * (.12 + (moving ? .16 : .02)) + sx * (i ? -1 : 1) * wd, y - fy * (.12 + (moving ? .16 : .02)) + sy * (i ? -1 : 1) * wd, Math.max(.06, z - L) + sw * (i ? 1 : -1)]);
+      const z = back ? Math.max(D(...P[0]), D(...P[1])) + .12 : Math.min(D(...P[0]), D(...P[1])) - .05;
       items.push(Object.assign([z, null], { fn: () => {
-        const pt = a => [X(...a), Y(...a)], a0 = pt(P[0]), a1 = pt(P[1]), b0 = pt(hem[0]), b1 = pt(hem[1]), mx = (b0[0] + b1[0]) / 2, my = (b0[1] + b1[1]) / 2;
+        const pt = a => [X(...a), Y(...a)], a0 = pt(P[0]), a1 = pt(P[1]);
+        if (back) {                                                  // from behind: a full cape from the shoulders to the knees, over his back
+          const cx = (a0[0] + a1[0]) / 2, cy = Math.min(a0[1], a1[1]) - .02 * hpx, hw = Math.max(Math.abs(a0[0] - a1[0]) / 2, .13 * hpx) + .03 * hpx;
+          const by = cy + .5 * hpx, bw = hw * 1.45, s1 = Math.sin(t * (moving ? 8 : 2.2)) * (moving ? .05 : .02) * hpx;
+          ctx.fillStyle = '#120812'; ctx.beginPath(); ctx.moveTo(cx - hw, cy); ctx.lineTo(cx + hw, cy);
+          ctx.quadraticCurveTo(cx + hw * 1.25, cy + .25 * hpx, cx + bw + s1, by);
+          for (let k = 1; k <= 6; k++) { const u = k / 6; ctx.quadraticCurveTo(cx + bw - (k - .5) / 6 * bw * 2 + s1, by - .05 * hpx, cx + bw - u * bw * 2 + s1 * (1 - u), by); }   // a scalloped hem
+          ctx.quadraticCurveTo(cx - hw * 1.25, cy + .25 * hpx, cx - hw, cy); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(176,18,46,.55)'; ctx.lineWidth = .012 * hpx; ctx.beginPath(); ctx.moveTo(cx, cy + .04 * hpx); ctx.lineTo(cx + s1 * .5, by - .04 * hpx); ctx.stroke();   // a fold
+          ctx.fillStyle = '#b0122e'; ctx.beginPath(); ctx.moveTo(cx - hw * 1.1, cy + .02 * hpx); ctx.lineTo(cx - hw * .9, cy - .09 * hpx); ctx.lineTo(cx + hw * .9, cy - .09 * hpx); ctx.lineTo(cx + hw * 1.1, cy + .02 * hpx); ctx.closePath(); ctx.fill();   // the red-lined collar standing up
+          ctx.fillStyle = '#06030a'; ctx.beginPath(); ctx.moveTo(cx - hw * .95, cy + .01 * hpx); ctx.lineTo(cx - hw * .8, cy - .07 * hpx); ctx.lineTo(cx + hw * .8, cy - .07 * hpx); ctx.lineTo(cx + hw * .95, cy + .01 * hpx); ctx.closePath(); ctx.fill();
+          return;
+        }
+        const b0 = pt(hem[0]), b1 = pt(hem[1]), mx = (b0[0] + b1[0]) / 2, my = (b0[1] + b1[1]) / 2;
         ctx.fillStyle = '#120812'; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]);
         for (let k = 1; k <= 4; k++) { const u = k / 4, x = lerp(b1[0], b0[0], u), y = lerp(b1[1], b0[1], u); ctx.lineTo(x - (b0[0] - b1[0]) / 8, y + (k % 2 ? .05 * hpx : 0)); }   // a scalloped hem
         ctx.closePath(); ctx.fill();
@@ -337,19 +351,19 @@ const Puppet = {
       m.y = -.05 + S(t * 2.4) * .02;
       if (loco) { m.clip = still; m.t = 0; m.y = -.09 + S(k * .9) * .025; m.r = .1 * (clip === 'runb' ? -1 : 1); }
       else if (cele) { m.clip = still; m.t = 0; const u = t % 1.6 / 1.6;
-        if (sp === 'ghost') { m.y = -.12 - S(u * Math.PI) * .18; m.sx = flip(u); }                                  // spins up and round
-        else if (sp === 'vamp') { m.y = -.1 - S(u * Math.PI) * .22; m.r = S(u * TAU) * .25; m.sy = 1 + S(u * TAU * 2) * .04; }   // swoops up and round
+        if (sp === 'ghost') { m.y = -.12 - S(u * Math.PI) * .18; m.sy = 1 + S(u * TAU) * .04; }                       // floats up (no spin: a 2D cut-out keeps its angle, 2026-12-13)
+        else if (sp === 'vamp') { m.y = -.1 - S(u * Math.PI) * .22; m.sy = 1 + S(u * TAU * 2) * .04; }   // swoops up, upright
         else { m.y = -.08 - Math.abs(S(k * .9)) * .1; m.sx = 1 + S(k * 1.8) * .1; m.sy = 1 - S(k * 1.8) * .1; } }   // a happy wobble up
       else if (sad) { m.clip = still; m.t = 0; m.y = -.02 + S(t * 1.2) * .01; m.r = .12; m.sy = .94; }
       if (sp === 'zib') m.y *= .6;
     } else if (sp === 'bolt' || sp === 'forge') {                       // robots: smooth glides on thrusters
       m.y = sp === 'forge' ? 0 : S(t * 3) * .008;
       if (loco) { m.clip = still; m.t = 0; m.r = .08 * (clip === 'runb' ? -1 : 1); m.y = -.03 + S(k * 1.4) * .006; }
-      else if (cele) { m.clip = still; m.t = 0; const u = t % 1.4 / 1.4; m.y = -S(u * Math.PI) * .2; m.sx = flip(u); }   // jets up and spins
+      else if (cele) { m.clip = still; m.t = 0; const u = t % 1.4 / 1.4; m.y = -S(u * Math.PI) * .2; m.sy = 1 + S(u * TAU) * .03; }   // jets up, upright
       else if (sad) { m.clip = still; m.t = 0; m.r = .1; m.sy = .95 + S(t * 8) * .01; }   // powers down
     } else if (sp === 'teddy') {                                          // teddies hop everywhere
       if (loco) { m.clip = still; m.t = 0; const h = Math.abs(S(k * 1.3)); m.y = -h * .12; m.sy = .9 + h * .14; m.sx = 1.08 - h * .1; m.r = .06 * (clip === 'runb' ? -1 : 1); }
-      else if (cele) { m.clip = still; m.t = 0; const h = Math.abs(S(k * 1.1)); m.y = -h * .26; m.sy = .86 + h * .2; m.sx = 1.12 - h * .14; m.r = S(k * .55) * .14; }
+      else if (cele) { m.clip = still; m.t = 0; const h = Math.abs(S(k * 1.1)); m.y = -h * .26; m.sy = .86 + h * .2; m.sx = 1.12 - h * .14; }
       else if (sad) { m.clip = still; m.t = 0; m.sy = .9; m.y = .01; m.r = S(t * 1.5) * .04; }
     } else if (sp === 'rokk') {                                           // rock beasts stomp
       if (cele) { m.clip = still; m.t = 0; const u = t % .9 / .9; m.y = -S(u * Math.PI) * .1; m.sy = u > .85 ? .92 : 1; m.sx = u > .85 ? 1.06 : 1; }

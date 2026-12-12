@@ -186,7 +186,7 @@ class Squad {
     glass(36, 196, 648, 330, 26);
     const u = E.back(clamp((G.t - (this.selAt || this.at)) / .4, 0, 1));
     groundShadow(176, 486, 50, .3);
-    Puppet.draw('hero', 'nstand', G.t, 176, 488, 260 * (.85 + .15 * u), { az: 90, el: 6, look: myLook(i), num: JERSEY[i], fem: heroFem(), mirror: lh, team: ME.c1, bat: i === 0 && Save.d.bat ? BATS[Save.d.bat].c : null });
+    Puppet.draw('hero', 'nstand', G.t, 176, 488, 260 * (.85 + .15 * u), { az: 90, el: 6, look: myLook(i), num: JERSEY[i], fem: heroFem(), mirror: lh, team: ME.c1, bat: i === 0 ? myBatC() : null });
     if (editChip(322, 218, 150, 52)) ed('num');
     T('#' + JERSEY[i], 334, 245, 38, '#ffd23f', 'left');
     if (editChip(322, 276, 350, 42)) ed('name');

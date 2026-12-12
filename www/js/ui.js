@@ -193,7 +193,8 @@ class Menu {
       const sw = this.swapAt ? clamp((G.t - this.swapAt) / .42, 0, 1) : 1, pop = sw < 1 ? 1 - .22 * Math.sin(sw * Math.PI) * (1 - sw) : 1;   // switching player: a squash and a pop
       const hk = hp * (.45 + .55 * uh) * pop, toss = u > C.marks.toss && u < C.marks.catch;      // the ball goes up from the free hand and drops back into it
       Puppet.tip = null; const M = C.marks, ex = u < M.toss ? undefined : u < M.catch ? 0 : u < M.strike - .35 ? 2 : u < M.strike + .9 ? 3 : u < M.strike + 2 ? 4 : u < C.dur - .5 ? 2 : undefined;   // his face follows the moment: focus on the toss, a grin, a roar into the strike, a laugh, then a smile
-      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: Save.d.bat ? BATS[Save.d.bat].c : null, st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), look: myLook(0), sx: 2 - pop, expr: ex, ballK: -.06 });
+      Puppet.draw('hero', 'home', u, hx, hy, hk, { az: 80, el: 8, bat: myBatC(), st: this, noBall: toss, mirror: !!Save.d.lefty, fem: heroFem(), look: myLook(0), sx: 2 - pop, expr: ex, ballK: -.06 });
+      if (myGear()) batGlow(myGear().bat.glow);
       if (sw < 1) { const g = ctx.createRadialGradient(hx, hy - hh * .5, 8, hx, hy - hh * .5, hh * .8); g.addColorStop(0, `rgba(255,255,255,${.75 * (1 - sw)})`); g.addColorStop(1, 'rgba(160,210,255,0)'); ctx.fillStyle = g; ctx.fillRect(hx - hh, hy - hh * 1.4, hh * 2, hh * 1.6); }
       if (toss && Puppet.ballAt) { const k = (u - C.marks.toss) / (C.marks.catch - C.marks.toss); drawBall(Puppet.ballAt[0], Puppet.ballAt[1] - hk * .42 * 4 * k * (1 - k), Math.max(2, .031 * hk), true); }
       if (Puppet.tip && since > -.05 && since < 1.1) this.tip = Puppet.tip;   // the strike and its sparks follow the bat

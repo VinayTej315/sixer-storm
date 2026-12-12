@@ -90,7 +90,7 @@ function dsCard(def, score, stars, streak) {
     const fl = ctx.createRadialGradient(200, 860, 10, 200, 860, 330); fl.addColorStop(0, 'rgba(255,210,63,.32)'); fl.addColorStop(1, 'rgba(255,210,63,0)'); ctx.fillStyle = fl; ctx.fillRect(0, 520, 560, 380);
     drawLogo(360, 96, 5, { bolt: null });
     const C = RIG.hero.clips.home; groundShadow(247, 842, 110, .5);
-    Puppet.tip = null; Puppet.draw('hero', 'home', C.marks.strike + .05, 240, 842, 470, { az: 80, el: 8, fem: heroFem(), bat: Save.d.bat ? BATS[Save.d.bat].c : null, mirror: !!Save.d.lefty, expr: 'shout' });
+    Puppet.tip = null; Puppet.draw('hero', 'home', C.marks.strike + .05, 240, 842, 470, { az: 80, el: 8, fem: heroFem(), bat: myBatC(), mirror: !!Save.d.lefty, expr: 'shout' });
     const tp = Puppet.tip; if (tp) { stormBolt(tp[0] + 26, -10, tp[0], tp[1], 7, 2.3, 9); stormBolt(tp[0] + 14, tp[1] * .45, tp[0] + 120, tp[1] * .7, 3, 4.1, 4); stormSparks(tp[0], tp[1], 34, 5); }
     const x = 545;                                               // the right-hand column
     ctx.fillStyle = 'rgba(6,10,40,.62)'; rr(390, 262, 316, 556, 30); ctx.fill(); ctx.strokeStyle = 'rgba(127,208,255,.5)'; ctx.lineWidth = 3; ctx.stroke();

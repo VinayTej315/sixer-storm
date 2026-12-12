@@ -10,7 +10,7 @@ function avOf(a) { return AVATARS.find(q => a && q.k === a.k && q.v === a.v) || 
 function avLook(a) { return typeof a.k === 'number' ? alienLook(PLANETS[a.k], a.v) : null; }
 /* draw a choice: the hero rig, with an alien's head and body when it is one */
 function drawAv(a, clip, t, x, y, h, st) {
-  Puppet.draw(a.k === 'f' ? 'heroine' : 'hero', clip, t, x, y, h, { az: 90, el: 6, team: ME.c1, look: avLook(a), asIs: 1, num: 7, st, bat: Save.d.bat ? BATS[Save.d.bat].c : null });
+  Puppet.draw(a.k === 'f' ? 'heroine' : 'hero', clip, t, x, y, h, { az: 90, el: 6, team: ME.c1, look: avLook(a), asIs: 1, num: 7, st, bat: typeof a.k === 'number' && gearOf(PLANETS[a.k]) ? gearOf(PLANETS[a.k]).bat.c : Save.d.bat ? BATS[Save.d.bat].c : null });
 }
 
 class AvatarPick {

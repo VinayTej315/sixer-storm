@@ -65,6 +65,21 @@ const PLANETS = [
     names: ['ANVIL', 'RIVET', 'PISTON', 'CRANK', 'SLAG', 'BELLOWS', 'TONGS', 'INGOT', 'WELD', 'GIRDER', 'SPROCKET'] }
 ];
 /* three matches on each planet, a little harder each time */
+/* World gear (2026-12-13, the user: "different balls, different bats for each galaxy ... glowing bats ... glowing balls").
+   Looks only, no stats: play as a creature and your batters carry its world's bat (the shop bat's stats still count);
+   a match on a world, or as one, is played with that world's ball. Keyed by PLANETS[].planet. glow: an aura, none for a matte look. */
+const GEAR = {
+  glorp: { bat: { n: 'SLIME STICK', c: '#6dff8a', tr: '#b4ffc4', glow: '#5dff9b' }, ball: { n: 'SLIME BALL', c: '#5dffa0', glow: '#7dffb0' } },
+  volt: { bat: { n: 'VOLT BLADE', c: '#59d8ff', tr: '#bff0ff', glow: '#4fd0ff' }, ball: { n: 'SPARK BALL', c: '#fff27a', glow: '#7fe0ff' } },
+  magmor: { bat: { n: 'MAGMA CLUB', c: '#ff6a1f', tr: '#ffb347', glow: '#ff7a2a' }, ball: { n: 'LAVA BALL', c: '#ff7a1f', glow: '#ffb347' } },
+  castle: { bat: { n: 'BLOOD MOON', c: '#c0182f', tr: '#ff5a6e', glow: '#ff2a4a' }, ball: { n: 'RUBY BALL', c: '#b0001f', glow: '#ff3355' } },
+  manor: { bat: { n: 'PHANTOM PADDLE', c: '#d9f7ff', tr: '#e8fbff', glow: '#a8f0ff' }, ball: { n: 'GHOST BALL', c: '#e6fbff', glow: '#9fe8ff' } },
+  toyland: { bat: { n: 'CANDY STICK', c: '#ff9fd0', tr: '#ffd1ea' }, ball: { n: 'BUBBLEGUM BALL', c: '#ff7fc0' } },
+  foundry: { bat: { n: 'STEEL STRIKER', c: '#b8c4d6', tr: '#7fd0ff', glow: '#4fa8ff' }, ball: { n: 'CHROME BALL', c: '#c9d3e0', glow: '#6fb8ff' } }
+};
+function gearOf(w) { return (w && GEAR[w.planet]) || null; }
+function myGear() { return typeof myWorld === 'function' ? gearOf(myWorld()) : null; }
+function myBatC() { const g = myGear(); return g ? g.bat.c : Save.d.bat ? BATS[Save.d.bat].c : null; }
 const GAL_STAGES = [
   { overs: 2, wk: 3, target: 20, d: .3 }, { overs: 3, wk: 3, target: 32, d: .5 }, { overs: 3, wk: 3, target: 38, d: .7 },
   { overs: 3, wk: 3, target: 42, d: .9 }, { overs: 4, wk: 4, target: 54, d: 1.1 }, { overs: 4, wk: 4, target: 60, d: 1.3 },

@@ -221,7 +221,7 @@ class FullResult {
     if (uh > 0) {
       const L = EMOTES.hero.sad, clip = w > 0 ? 'victory' : w < 0 ? L[F.dl % L.length] : 'wait';
       groundShadow(586, y + 694, 46 * uh, .3);
-      Puppet.draw('hero', clip, Math.max(0, t - .7), 582, y + 696, 150 * uh, { az: 80, el: 6, look: null, fem: heroFem(), mirror: !!Save.d.lefty, bat: Save.d.bat ? BATS[Save.d.bat].c : null });
+      Puppet.draw('hero', clip, Math.max(0, t - .7), 582, y + 696, 150 * uh, { az: 80, el: 6, look: null, fem: heroFem(), mirror: !!Save.d.lefty, bat: myBatC() });
     }
     const bh = Math.min(H - 150, y + 790), bin = i => stag(t - 1.2, i, .09, .32);
     if (Btn(600, Math.max(60, y - 50), 200, 60, 'SCORECARD', { c: '#3d8bff', tc: '#fff', fs: 22, in: bin(3) })) { this.sc = true; this.scAt = G.t; }

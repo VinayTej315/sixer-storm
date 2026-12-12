@@ -31,6 +31,13 @@ const Art = {
     this.ballRed = mk(this.img.props, ART.props.frames.ball_red);
     this.ballWhite = mk(this.img.cast, ART.cast.frames.ball_white);
   },
+  /* the white ball in a world's colour, kept for reuse */
+  ballTint(col) {
+    const T = this.tints || (this.tints = {}); if (T[col]) return T[col];
+    const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+    x.drawImage(this.ballWhite, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, 96, 96);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(this.ballWhite, 0, 0); return (T[col] = c);
+  },
   /* Recolour: team colour, modulated by the kit's shading with 'hard-light', kept only where the kit mask is,
      then the untouched render underneath. No pixel reads, so it also works from file:// on Android. */
   _recolour(color, sx, sy, w, h, base, kit) {
@@ -92,8 +99,19 @@ function drawStumps(z, br) {
   }
 }
 function drawBall(x, y, r, red, still) {
-  ctx.save(); ctx.translate(x, y); if (!still) ctx.rotate(G.t * 9);   // still: held in a hand
-  ctx.drawImage(red ? Art.ballRed : Art.ballWhite, -r, -r, r * 2, r * 2);
+  const s = G.scene, g = s && s.ballG !== undefined ? s.ballG : (myGear() || {}).ball;   // a world's ball (data.js GEAR)
+  ctx.save(); ctx.translate(x, y);
+  if (g && g.glow) { const k = 2.8 + Math.sin(G.t * 9) * .3, gl = ctx.createRadialGradient(0, 0, r * .4, 0, 0, r * k); gl.addColorStop(0, g.glow + 'cc'); gl.addColorStop(1, g.glow + '00');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(-r * k, -r * k, r * k * 2, r * k * 2); ctx.globalCompositeOperation = 'source-over'; }
+  if (!still) ctx.rotate(G.t * 9);   // still: held in a hand
+  ctx.drawImage(g ? Art.ballTint(g.c) : red ? Art.ballRed : Art.ballWhite, -r, -r, r * 2, r * 2);
+  ctx.restore();
+}
+/* a glow along the bat, grip to toe, for the world bats that have one (Puppet.grip / Puppet.tip: set by the last draw) */
+function batGlow(col, a = 1) {
+  const p = Puppet.grip, q = Puppet.tip; if (!col || !p || !q) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; const pu = .85 + Math.sin(G.t * 6) * .15;
+  for (const [w, al] of [[26, .12], [14, .22], [6, .45]]) { ctx.globalAlpha = al * a * pu; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
   ctx.restore();
 }
 
@@ -116,7 +134,7 @@ function figPose(a, t, ph, dir) {
       const u = bell(t / .28); p.sy = 1 - u * .1; p.sx = 1 + u * .07; p.r = (dir || 1) * u * .1; break;
     }
     case 'cheer': {                                         // celebration jumps
-      const j = Math.abs(Math.sin(t * 8.5 + ph * .2)); p.y = j * .17; p.sy = 1 + (j - .5) * .09; p.sx = 1 - (j - .5) * .055; p.r = Math.sin(t * 4.25) * .07; break;
+      const j = Math.abs(Math.sin(t * 8.5 + ph * .2)); p.y = j * .17; p.sy = 1 + (j - .5) * .09; p.sx = 1 - (j - .5) * .055; break;   // upright: no rocking (2026-12-13)
     }
     case 'sad': {                                           // slump
       const u = E.out(clamp(t / .35, 0, 1)); p.sy = 1 - u * .06; p.sx = 1 + u * .02; p.r = u * .075 + Math.sin(G.t * 1.6 + ph) * .012; break;
@@ -254,10 +272,12 @@ function drawBatterRig(m) {
   const fem = !!(b && b.fem);
   if (SHOT_ALT[cl[0]] && !(lock === 'back' && !al3 && Bat3D.has(cl[0], fem) && Bat3D.ok(fem))) cl = [SHOT_ALT[cl[0]], cl[1]];
   const v3 = cam && !al3 && !walkLock && !em && BAT_LOCK.has(cl[0]) && Bat3D.has(cl[0], fem, true) && Bat3D.ok(fem, true);   // from the bowler's end: the 3D batter's stick-style set
+  Puppet.grip = Puppet.tip = null;
   if (v3 || (lock === 'back' && !al3 && Bat3D.has(cl[0], fem) && Bat3D.ok(fem))) {     // from behind: the 3D batter (bat3d.js)
-    Bat3D.draw(cl[0], cl[1], X, Y, { v: v3, fem, team: m.bc, look: b ? b.look : null, num: b ? b.num : 7, bat: !m.bowling && Save.d.bat ? m.batI.c : null, mirror: hd < 0, alpha });
+    Bat3D.draw(cl[0], cl[1], X, Y, { v: v3, fem, team: m.bc, look: b ? b.look : null, num: b ? b.num : 7, bat: !m.bowling ? (myGear() ? myGear().bat.c : Save.d.bat ? m.batI.c : null) : null, mirror: hd < 0, alpha });
   } else
-  Puppet.draw('hero', cl[0], cl[1], X, Y, hpx * k, { az, el: cam ? 11 : 21, lock, lockM: walkM, batFront: lock === 'back' && SHOT_CLIPS.has(cl[0]), sx: 1 / Math.sqrt(sq), sy: sq, team: m.bc, look: b ? b.look : null, num: b ? b.num : undefined, fem: !!(b && b.fem), alpha, mirror: hd < 0, st: m._bst || (m._bst = {}), bat: !m.bowling && Save.d.bat ? m.batI.c : null });
+  Puppet.draw('hero', cl[0], cl[1], X, Y, hpx * k, { az, el: cam ? 11 : 21, lock, lockM: walkM, batFront: lock === 'back' && SHOT_CLIPS.has(cl[0]), sx: 1 / Math.sqrt(sq), sy: sq, team: m.bc, look: b ? b.look : null, num: b ? b.num : undefined, fem: !!(b && b.fem), alpha, mirror: hd < 0, st: m._bst || (m._bst = {}), bat: !m.bowling ? (myGear() ? myGear().bat.c : Save.d.bat ? m.batI.c : null) : null });
+  if (!m.bowling && myGear()) batGlow(myGear().bat.glow, alpha);   // a world bat's glow
   if (m._emA) m._emA.batter = { x: X, y: Y - hpx * k * 1.12 };
   const sw = m.sw;
   if (!cam && sw && sw.t < .26) {                            // motion streak following the bat
