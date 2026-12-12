@@ -489,6 +489,9 @@ class ResultScene {
         if (u < 1) for (let q = 0; q < 8; q++) { const an = q / 8 * TAU; sparkle(sx + Math.cos(an) * (30 + u * 62), sy + Math.sin(an) * (30 + u * 62), 12 * (1 - u), q % 2 ? '#fff' : '#ffe36b', t * 6); }   // burst as each star lands
         ctx.save(); ctx.translate(sx, sy); ctx.rotate((1 - E.out(u)) * -1.2); star(0, 0, 46 * E.elastic(u), '#ffd23f', '#a06a00'); ctx.restore();
       }
+    } else if (this.rew && this.rew.bet) {                    // a card bet: the pot is yours, or your card is gone
+      const bt = this.rew.bet, a = CARD_BY[bt.mine], b = CARD_BY[bt.theirs], ub = E.back(clamp((t - .5) / .35, 0, 1));
+      if (ub > 0) popAt(360, y + 335, ub, 1, () => T(bt.won ? 'YOU WON ' + b.n + '\u2019S CARD!' : 'YOU LOST ' + a.n + '\u2019S CARD', 360, y + 335, 30, bt.won ? '#5dff9b' : '#ff5d6e', 'center', { max: 560, sh: 1 }));
     } else T(smash ? 'BEST  ' + Save.d.best : c.title, 360, y + 335, 30, '#ffd23f', 'center', { max: 560 });
     const rows = m.bowling ? [['WICKETS', m.wk], ['DOT BALLS', m.st.dot], ['BOUNDARIES CONCEDED', m.st.f + m.st.s]] : [['FOURS', m.st.f], ['SIXES', m.st.s], ['PERFECT HITS', m.st.p]];
     rows.forEach((r, i) => {                                  // stat rows slide in and count up
@@ -506,7 +509,8 @@ class ResultScene {
     });
     if (t > 1.7) {                                             // what else came in: fame, and a pack (and a ticket) for a win
       ctx.globalAlpha = up * clamp((t - 1.7) / .3, 0, 1); const parts = ['+' + this.fame + ' FAME'];
-      if (this.rew) parts.push('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''));
+      if (this.rew && this.rew.bet) parts.push(this.rew.bet.won ? '+2 CARDS' : '-1 CARD');
+      else if (this.rew) parts.push('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''));
       ctx.font = `900 18px ${FONT}`; const tx = parts.join('  ·  '), tw = Math.min(400, ctx.measureText(tx).width); ui3d('medal', 318 - tw / 2 - 20, y + 727, 32);
       T(tx, 324, y + 728, 18, '#7dffd8', 'center', { it: false, w: 900, max: 400 }); ctx.globalAlpha = 1;
     }
@@ -522,7 +526,11 @@ class ResultScene {
     }
     const by = Math.min(H - 150, y + 850), bin = i => stag(t - 1.15, i, .09, .32);
     const gx = c.mode === 'galaxy', nx = gx ? galCfg : tourCfg;
-    if (c.mode === 'cup') {                                  // a tournament: back to its table
+    if (c.mode === 'bet') {                                  // a card bet: another, or your collection
+      if (Btn(360, by, 520, 110, 'BET AGAIN', { in: bin(0), pulse: 1 })) G.go(() => Cards.owned().length ? new CardBet() : new CardsScene());
+      if (Btn(222, by + 112, 244, 80, 'MY CARDS', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) G.go(() => new CardsScene(0, 2));
+      if (Btn(498, by + 112, 244, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(2) })) this.back();
+    } else if (c.mode === 'cup') {                                  // a tournament: back to its table
       if (Btn(360, by, 520, 110, 'CONTINUE', { in: bin(0), pulse: 1 })) G.go(() => new CupScene());
       if (Btn(360, by + 112, 300, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(1) })) this.back();
     } else if ((c.mode === 'tour' || gx) && this.won && c.stage < (gx ? GAL_STAGES.length : 12) - 1) {

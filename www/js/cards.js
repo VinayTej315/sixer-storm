@@ -25,12 +25,16 @@ const CARD_BASE = { n: { coins: .06, tim: .04, pow: .04 }, p: { coins: .15, tim:
 const CARDS = (() => {
   const L = [];
   TEAMS.forEach((tm, i) => { const prem = i % 4 === 0, pk = prem ? ['coins', 'tim', 'pow', 'storm'][(i / 4) % 4] : ['coins', 'tim', 'pow'][i % 3];
-    L.push({ id: i, n: RIVALS[(i * 3) % RIVALS.length], tm, prem, perk: pk, look: lookOf(i * 5 + 1, 2) }); });
+    L.push({ id: i, n: i < RIVALS.length ? RIVALS[(i * 3) % RIVALS.length] : ['S. PATEL', 'N. OKORO'][i - RIVALS.length], tm, prem, perk: pk, look: lookOf(i * 5 + 1, 2) }); });
   PLANETS.forEach((p, pi) => { for (let v = 0; v < 4; v++) { const prem = v === 0, pk = prem ? ['storm', 'tim', 'pow', 'coins'][pi % 4] : ['coins', 'tim', 'pow'][(pi + v) % 3];
     L.push({ id: 100 + pi * 4 + v, n: p.names[v], tm: p, prem, perk: pk, look: alienLook(p, v) }); } });
   return L;
 })();
 const CARD_BY = {}; CARDS.forEach(c => CARD_BY[c.id] = c);
+/* card values (2026-12-13, the user: "each card has a value ... sell it, he gets the points, otherwise keeps it ... put cards as a bet").
+   A card's value in coins: premium cards are worth far more, the worlds' players a little more than Earth's; a spread so no two feel alike.
+   SELL: one copy goes, its value in coins comes in. BET: your card goes in the pot against a rival's card of about the same value. */
+CARDS.forEach(c => { c.val = (c.prem ? 300 : 60) + ((c.id * 37) % 5) * (c.prem ? 25 : 8) + (c.id >= 100 ? (c.prem ? 50 : 10) : 0); });
 const PACK_COST = { n: 250, p: 900 }, CUP_TIX = { world: 1, galaxy: 2, universe: 3, weekly: 2 };
 
 const Cards = {
@@ -55,9 +59,26 @@ const Cards = {
     for (let i = 0; i < 3; i++) out.push(pick((kind === 'p' && i === 0) || Math.random() < (kind === 'p' ? .2 : .1) ? prem : norm).id);
     return out.map(id => ({ id, isNew: this.add(id) }));
   },
-  /* a reward after a match: a pack and a ticket for a win (single-player) */
+  /* one copy out of the collection (sold, bet or gifted); the equipped card moves on if it was the last */
+  take(id) { const d = this.d; if (!this.count(id)) return false; d.cards[id]--; if (!d.cards[id]) { delete d.cards[id]; if (d.cardOn === id) d.cardOn = (this.owned()[0] || {}).id; } return true; },
+  sell(id) { const c = CARD_BY[id]; if (!c || !this.take(id)) return 0; Save.d.coins += c.val; Save.save(); return c.val; },
+  /* a rival's card for the pot: the same kind (normal or premium), worth about the same, not the one you put in */
+  rival(id, not) { const c = CARD_BY[id], L = CARDS.filter(q => q.prem === c.prem && q.id !== id && q.id !== not && Math.abs(q.val - c.val) <= c.val * .3); return pick(L.length ? L : CARDS.filter(q => q.prem === c.prem && q.id !== id)).id; },
+  /* a card bet starts: yours leaves the collection now (so quitting loses it); the match is against the rival card's side */
+  betStart(mine, theirs) {
+    const a = CARD_BY[mine], b = CARD_BY[theirs]; if (!a || !b || !this.take(mine)) return null;
+    Save.d.bet = { mine, theirs }; Save.save();
+    return Object.assign(quickCfg(2, a.prem ? 2 : 1, b.tm), { mode: 'bet', bet: { mine, theirs }, title: 'CARD BET  ·  ' + b.n });
+  },
+  betEnd(m) {
+    const b = Save.d.bet; Save.d.bet = null; if (!b) return null;
+    if (m.won) { this.add(b.mine); this.add(b.theirs); }
+    return { won: !!m.won, mine: b.mine, theirs: b.theirs };
+  },
+  /* a reward after a match: a pack and a ticket for a win (single-player); a card bet pays out its pot instead */
   reward(m) {
-    const mode = m.cfg.mode; if (!m.won || /duel|challenge/.test(mode || '')) return null;
+    const mode = m.cfg.mode; if (mode === 'bet') return { bet: this.betEnd(m) };
+    if (!m.won || /duel|challenge/.test(mode || '')) return null;
     const d = this.d; d.packs.n++; if (mode !== 'cup') d.tix++;
     return { pack: 1, tix: mode !== 'cup' ? 1 : 0 };
   },
@@ -80,7 +101,7 @@ const Cards = {
   },
   gift(id) {
     const d = this.d; if (!this.count(id) || !CARD_BY[id].prem) return null;
-    d.cards[id]--; if (!d.cards[id]) { delete d.cards[id]; if (d.cardOn === id) d.cardOn = (this.owned()[0] || {}).id; }
+    this.take(id);
     const code = this.enc(id); (d.sent || (d.sent = [])).push(code.replace(/[^0-9A-Z]/g, '').slice(4)); Save.save(); return code;
   },
   redeem(str) {
@@ -146,9 +167,11 @@ function drawCard(x, y, w, h, c, o = {}) {
     T(c.prem ? 'PREMIUM' : 'NORMAL', x + 60 * k, y + 32 * k, 12 * k, c.prem ? '#ffe27a' : '#e4e9ff', 'left', { it: false, w: 900, st: '#141033', sw: 3 * k });
   } else { ctx.fillStyle = c.prem ? '#ffd23f' : '#cfd6ff'; rr(x + 12 * k, y + 12 * k, (c.prem ? 82 : 70) * k, 22 * k, 11 * k); ctx.fill();
     T(c.prem ? 'PREMIUM' : 'NORMAL', x + (c.prem ? 53 : 47) * k, y + 23 * k, 11 * k, '#141033', 'center', { it: false, w: 900 }); }
+  if (!o.noVal) { const vx = x + w - 16 * k, vy = y + (n > 1 ? 56 : 26) * k; ctx.font = `900 ${13 * k}px ${FONT}`; const tw = ctx.measureText('' + c.val).width;
+    ctx.fillStyle = 'rgba(8,10,34,.8)'; rr(vx - tw - 34 * k, vy - 12 * k, tw + 40 * k, 24 * k, 12 * k); ctx.fill(); coin(vx - tw - 18 * k, vy, 8 * k); T('' + c.val, vx - 4 * k, vy + 1 * k, 13 * k, '#ffd23f', 'right', { it: false, w: 900 }); }   // its value in coins
   if (n > 1) { circ(x + w - 24 * k, y + 24 * k, 15 * k, '#ff4f79'); T('x' + n, x + w - 24 * k, y + 25 * k, 12 * k, '#fff', 'center', { it: false, w: 900 }); }
   if (own) for (let i = 0; i < 5; i++) star(x + w / 2 - 36 * k + i * 18 * k, y + h * .69, 7 * k, i < Cards.lv(c.id) ? '#ffd23f' : 'rgba(255,255,255,.25)');
-  if (o.on) { ctx.strokeStyle = '#5dff9b'; ctx.lineWidth = 5; rr(x - 4, y - 4, w + 8, h + 8, 18 * k); ctx.stroke(); ctx.fillStyle = '#5dff9b'; rr(x + w / 2 - 44 * k, y - 14 * k, 88 * k, 24 * k, 12 * k); ctx.fill(); T('EQUIPPED', x + w / 2, y - 2 * k, 11 * k, '#141033', 'center', { it: false, w: 900 }); }
+  if (o.on) { const oc = o.onC || '#5dff9b'; ctx.strokeStyle = oc; ctx.lineWidth = 5; rr(x - 4, y - 4, w + 8, h + 8, 18 * k); ctx.stroke(); ctx.fillStyle = oc; rr(x + w / 2 - 44 * k, y - 14 * k, 88 * k, 24 * k, 12 * k); ctx.fill(); T(typeof o.on === 'string' ? o.on : 'EQUIPPED', x + w / 2, y - 2 * k, 11 * k, '#141033', 'center', { it: false, w: 900 }); }
   ctx.restore();
 }
 function ticketIcon(x, y, s = 1) {
@@ -171,6 +194,8 @@ class CardsScene {
   frame() {
     const H = G.H, t = G.t - this.at - .1, d = Cards.d; drawMenuBG(this); if (backBtn()) this.back(); header('CARDS');
     walletPill(24, 150);
+    if (Btn(590, 152, 230, 60, 'CARD BET', { c: '#ff5d6e', tc: '#fff', fs: 24, pulse: Cards.owned().length > 0, in: stag(t, 0, .05, .25) })) {
+      if (Cards.owned().length) G.go(() => new CardBet()); else { Sfx.miss(); this.say('OPEN A PACK FIRST: YOU NEED A CARD TO BET'); } }
     T(Cards.owned().length + ' / ' + CARDS.length + ' COLLECTED', 360, 196, 17, '#9fb0ff', 'center', { it: false, w: 800 });
     // packs
     const pb = (x, kind, label) => {
@@ -225,6 +250,16 @@ class CardDetail {
     if (d.cardOn === c.id) T('EQUIPPED  ·  IT HELPS YOU IN EVERY MATCH', 360, yy, 20, '#5dff9b', 'center', { it: false, w: 900 });
     else if (Btn(360, yy, 420, 84, 'EQUIP', { pulse: 1, fs: 34 })) { d.cardOn = c.id; Save.save(); Sfx.star(); }
     yy += 100;
+    if (!this.code) {                                        // sell one copy for its value
+      if (!this.sellAsk) { if (Btn(360, yy, 420, 72, 'SELL  ·  ' + c.val + ' COINS', { c: '#ffb347', tc: '#1b1440', fs: 24, sub: n > 1 ? 'ONE COPY  ·  YOU KEEP ' + (n - 1) : 'YOUR LAST COPY', sfs: 12 })) this.sellAsk = true; }
+      else {
+        T(n > 1 ? 'SELL ONE COPY FOR ' + c.val + ' COINS?' : 'SELL YOUR LAST ' + c.n + ' FOR ' + c.val + ' COINS?', 360, yy - 36, 17, '#ffd9a0', 'center', { it: false, w: 900, max: 640 });
+        if (Btn(250, yy + 14, 200, 64, 'YES, SELL', { c: '#ffb347', tc: '#1b1440', fs: 22 })) { const v = Cards.sell(c.id); Sfx.coin(); this.sellAsk = false; if (Cards.count(c.id)) this.say('+' + v + ' COINS'); else G.go(() => new CardsScene(this.pg, this.tab)); }
+        if (Btn(470, yy + 14, 200, 64, 'KEEP IT', { c: '#4a5380', tc: '#fff', fs: 22 })) this.sellAsk = false;
+        yy += 20;
+      }
+      yy += 96;
+    }
     if (this.code) {
       ctx.fillStyle = '#0b1030'; rr(84, yy - 40, 552, 110, 22); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.stroke();
       T('GIFT CODE  ·  SEND IT TO YOUR FRIEND', 360, yy - 18, 14, '#ffd23f', 'center', { it: false, w: 900 }); T(this.code, 360, yy + 30, 44, '#fff', 'center', { it: false, max: 520 });
@@ -240,6 +275,49 @@ class CardDetail {
       }
     } else T('ONLY PREMIUM CARDS CAN BE GIFTED OR TRADED', 360, yy, 16, '#9fb0ff', 'center', { it: false, w: 800 });
     const mu = clamp((G.t - this.msgAt) / 2.6, 0, 1); if (this.msg && mu < 1) { ctx.globalAlpha = Math.min(1, (1 - mu) * 4); T(this.msg, 360, Math.min(H - 40, yy + 200), 18, '#5dff9b', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1; }
+  }
+}
+
+/* ---------------------------------------------------------------- card bet
+   Pick a card for the pot; a rival puts in one worth about the same. Win the 2-over chase against the rival card's side and
+   both are yours; lose (or quit) and yours is gone. Premium pots are played on hard. */
+class CardBet {
+  constructor() { menuBG(this); this.at = G.t; this.pg = 0; this.sel = null; this.their = null; this.selAt = -9; this.defFocus = 2; }
+  back() { G.go(() => new CardsScene()); }
+  pickCard(id) { this.sel = id; this.their = Cards.rival(id); this.selAt = G.t; Sfx.click(); }
+  frame() {
+    const H = G.H, t = G.t - this.at - .1; drawMenuBG(this); if (backBtn()) this.back(); header('CARD BET');
+    T('PUT A CARD IN THE POT  ·  WIN THE MATCH, WIN THEIR CARD', 360, 188, 17, '#ffd23f', 'center', { it: false, w: 900, max: 660 });
+    T('LOSE (OR QUIT) AND YOUR CARD IS GONE', 360, 214, 14, '#ff9aa6', 'center', { it: false, w: 900 });
+    const cw = 230, chh = 322, cy = 250, u = E.back(clamp((G.t - this.selAt) / .35, 0, 1));
+    if (this.sel !== null) {
+      const a = CARD_BY[this.sel], b = CARD_BY[this.their];
+      drawCard(52, cy, cw, chh, a, { show: 1 }); T('YOURS', 52 + cw / 2, cy + chh + 22, 16, '#7dffd8', 'center', { it: false, w: 900 });
+      ctx.save(); ctx.translate(438 + cw / 2, cy + chh / 2); ctx.scale(u, u); ctx.translate(-438 - cw / 2, -cy - chh / 2); drawCard(438, cy, cw, chh, b, { show: 1 }); ctx.restore();
+      T('THEIRS  ·  ' + b.tm.n, 438 + cw / 2, cy + chh + 22, 14, '#ff9aa6', 'center', { it: false, w: 900, max: 280 });
+      const p = 1 + Math.sin(G.t * 4) * .06; T('VS', 360, cy + chh / 2, 52 * p, '#ffd23f', 'center', { st: '#141033', sw: 5 });
+      if (Btn(360, cy + chh / 2 + 70, 96, 50, 'SWAP', { c: '#3a4380', tc: '#fff', fs: 16 })) { this.their = Cards.rival(this.sel, this.their); this.selAt = G.t; Sfx.click(); }
+      T('POT  ' + (a.val + b.val) + ' COINS OF CARDS  ·  ' + (a.prem ? 'HARD' : 'MEDIUM') + '  ·  2 OVERS', 360, cy + chh + 56, 15, '#c3ccff', 'center', { it: false, w: 900, max: 660 });
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.05)'; rr(52, cy, 616, chh, 24); ctx.fill();
+      T('PICK ONE OF YOUR CARDS BELOW', 360, cy + chh / 2 - 12, 26, '#fff', 'center'); T('A RIVAL MATCHES IT WITH A CARD OF THE SAME WORTH', 360, cy + chh / 2 + 26, 15, '#9fb0ff', 'center', { it: false, w: 900, max: 600 });
+    }
+    // your cards
+    const L = Cards.owned(), per = 8, pages = Math.max(1, Math.ceil(L.length / per)); this.pg = Math.min(this.pg, pages - 1);
+    const gy = cy + chh + 84, gw = 150, gh = Math.max(150, Math.min(210, (H - gy - 210) / 2)), gx = 360 - gw * 2 - 21;
+    L.slice(this.pg * per, this.pg * per + per).forEach((c, i) => {
+      const x = gx + (i % 4) * (gw + 14), y = gy + Math.floor(i / 4) * (gh + 12), uu = E.out(stag(t, i, .04, .3)); if (uu <= 0) { G.bi++; return; }
+      ctx.save(); ctx.globalAlpha = uu; drawCard(x, y, gw, gh, c, { on: this.sel === c.id && 'IN THE POT', onC: '#ff7a8a' }); ctx.restore();
+      if (Hot(x + gw / 2, y + gh / 2, gw, gh, 14)) this.pickCard(c.id);
+    });
+    const by = gy + 2 * (gh + 12) + 34;
+    if (pages > 1) {
+      if (Btn(90, by, 100, 56, '<', { c: '#3a4380', tc: '#fff', fs: 28, dis: this.pg === 0 })) this.pg--;
+      if (Btn(630, by, 100, 56, '>', { c: '#3a4380', tc: '#fff', fs: 28, dis: this.pg >= pages - 1 })) this.pg++;
+    }
+    if (Btn(360, Math.min(H - 60, by + 10), 380, 90, 'PLAY FOR IT', { c: '#ff5d6e', tc: '#fff', fs: 32, dis: this.sel === null, pulse: this.sel !== null })) {
+      const cfg = Cards.betStart(this.sel, this.their); if (cfg) G.go(() => mkMatch(cfg));
+    }
   }
 }
 
