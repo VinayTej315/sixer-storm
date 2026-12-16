@@ -265,7 +265,7 @@ const ChalMix = Base => class extends Base {
       ctx.globalAlpha = clamp((t - .4) / .3, 0, 1); icoTarget(360, y + 196, '#ffd23f', 1.6);
       wrapC(c.d, 360, y + 272, 540, 26, '#fff', 34);
       const best = (Save.d.chal || {})[this.cfg.ch] || 0; for (let k = 0; k < 3; k++) star(316 + k * 44, y + 360, 16, k < best ? '#ffd23f' : 'rgba(255,255,255,.15)');
-      ctx.globalAlpha = clamp((t - .9) / .3, 0, 1) * (.6 + Math.sin(G.t * 5) * .4); T('TAP TO START', 360, y + 420, 28, '#fff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; startBtn(y + 450, t - .6);
     });
   }
   after() { return new ChalResult(this); }
@@ -436,7 +436,7 @@ function potmOf(F) {
   });
   return best;
 }
-function drawScorecard(F, potm, t) {
+function drawScorecard(F, potm, t, next) {
   const H = G.H, u = E.out(clamp(t / .3, 0, 1));
   ctx.fillStyle = `rgba(5,8,26,${.9 * u})`; ctx.fillRect(0, 0, 720, H);
   ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * 40);
@@ -468,7 +468,7 @@ function drawScorecard(F, potm, t) {
     y += room;
   });
   ctx.restore();
-  return Btn(360, H - 62, 300, 76, 'CLOSE', { c: '#8a6bff', tc: '#fff', fs: 28, in: clamp((t - .2) / .3, 0, 1) });
+  return Btn(360, H - 62, next ? 380 : 300, 76, next || 'CLOSE', { c: '#8a6bff', tc: '#fff', fs: 28, in: clamp((t - .2) / .3, 0, 1) });
 }
 
 /* 3D UI art (assets/ui3d.webp, rendered by build/ui3d/icons.py): draw piece n centred at (x, y), size px across. False if not loaded. */

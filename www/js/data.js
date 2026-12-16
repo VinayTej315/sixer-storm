@@ -1,4 +1,5 @@
 'use strict';
+let FIELD_K = 1.3;                                          // fielding sharpness (match.js plan): 1 was the old field
 const ME = { n: 'STORM XI', s: 'SX', c1: '#2f6bff', c2: '#ffd23f' };
 const TEAMS = [
   { n: 'ROYAL TIGERS', s: 'RT', c1: '#f6a21a', c2: '#3a1d6e' },

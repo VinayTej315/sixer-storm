@@ -68,10 +68,10 @@ const FullMix = Base => class extends Base {
     }
     this.simmed = true; this.ov = []; this.finish();
   }
-  skipBox() { return { x: 360, y: G.H * .3 + 600, w: 380, h: 84 }; }
+  skipBox() { return { x: 360, y: G.H * .3 + 664, w: 290, h: 62 }; }   // small and well below START, so it isn't hit by mistake (2026-12-16)
   introTap() {
     const b = this.skipBox();
-    if (this.pt > .5 && Input.tap && inBox(Input.tap, b.x, b.y, b.w, b.h)) { Input.tap = null; Sfx.click(); this.simRest(); return true; }
+    if (this.pt > .9 && Input.tap && inBox(Input.tap, b.x, b.y, b.w, b.h)) { Input.tap = null; Sfx.click(); this.simRest(); return true; }
     return false;
   }
   drawIntro() {
@@ -94,10 +94,10 @@ const FullMix = Base => class extends Base {
         T(you ? 'CHASE ' + c.target : 'DEFEND ' + (c.target - 1), 360, y + 360, 56, '#fff', 'center', { sh: 1 });
       }
       T(c.overs + (c.overs > 1 ? ' OVERS' : ' OVER') + '  ·  ' + c.wk + ' WICKETS', 360, y + 430, 24, '#5dff9b', 'center', { max: 560 });
-      ctx.globalAlpha = clamp((t - .9) / .3, 0, 1) * (.6 + Math.sin(G.t * 5) * .4); T('TAP TO START', 360, y + 486, 28, '#fff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; startBtn(y + 520, t - .6);
     });
     const b = this.skipBox();                                // or let the game play this innings out
-    Btn(b.x, b.y, b.w, b.h, 'SKIP INNINGS', { c: '#8a6bff', tc: '#fff', sub: (you ? 'SIMULATE MY BATTING' : 'SIMULATE MY BOWLING') + (isTour(F) ? '  ·  1 STAR MAX' : ''), fs: 28, sfs: 13, in: clamp((t - .5) / .3, 0, 1), nokb: 1 });
+    Btn(b.x, b.y, b.w, b.h, 'SKIP INNINGS', { c: '#3a4278', tc: '#fff', sub: (you ? 'SIMULATE MY BATTING' : 'SIMULATE MY BOWLING') + (isTour(F) ? '  ·  1 STAR MAX' : ''), fs: 22, sfs: 12, in: clamp((t - .9) / .3, 0, 1), nokb: 1 });
   }
   drawPause() {
     const H = G.H, y = H * .26, t = G.t - this.pauseAt, up = clamp(t / .28, 0, 1), bin = i => stag(t - .1, i, .06, .28);
@@ -116,11 +116,12 @@ class FullBowl extends FullMix(BowlMatch) { }
 class Toss {
   constructor(F) { menuBG(this); this.F = F; this.at = G.t; this.st = 'call'; this.defFocus = 1; }
   back() { G.go(() => isCareer(this.F) ? new Career() : isTour(this.F) ? new Tour() : new Quick('full')); }
-  start() { Save.d.fullSeen = 1; Save.save(); const F = this.F; G.go(() => mkFull(F, 1)); }
+  start() { Save.d.fullSeen = 1; Save.save(); const F = this.F; G.go(() => F.test ? mkTest(F, 1) : mkFull(F, 1)); }
   frame() {
     const H = G.H, t = G.t - this.at - .1, F = this.F, y = Math.max(240, H * .26), up = E.out(clamp(t / .4, 0, 1));
     drawMenuBG(this); if (backBtn()) this.back(); header('THE TOSS');
     if (isTour(F)) T(CUPS[F.tour / 3 | 0] + '  ·  MATCH ' + (F.tour % 3 + 1), 360, y - 92, 22, '#ffd23f', 'center', { max: 600 });
+    if (F.test) T('TEST MATCH  ·  3 DAYS  ·  2 INNINGS EACH', 360, y - 92, 22, '#ffd23f', 'center', { max: 600 });
     if (isCareer(F)) T('SEASON ' + F.career.s + '  ·  ' + (F.career.fin ? 'THE FINAL' : 'ROUND ' + (F.career.r + 1) + ' OF 5'), 360, y - 92, 22, '#ffd23f', 'center', { max: 600 });
     ctx.globalAlpha = up; badge(170, y, 50, ME); badge(550, y, 50, F.opp); T('VS', 360, y, 44, '#fff', 'center', { st: '#141033' });
     T(ME.n, 170, y + 78, 20, '#fff', 'center', { max: 250 }); T(F.opp.n, 550, y + 78, 20, '#fff', 'center', { max: 250 }); ctx.globalAlpha = 1;

@@ -387,7 +387,7 @@ class GalacticTour {
 
 /* Match setup. kind 'full': QUICK MATCH, both innings (toss next). 'bat' / 'bowl': practice, one innings. */
 class Quick {
-  constructor(kind) { menuBG(this); this.kind = kind === true ? 'bowl' : kind || 'full'; this.ov = 0; this.dl = 0; this.op = Save.d.qOpp || 0; this.defFocus = 9; this.at = G.t; }
+  constructor(kind) { menuBG(this); this.kind = kind === true ? 'bowl' : kind || 'full'; this.ov = 0; this.tl = 0; this.dl = 0; this.op = Save.d.qOpp || 0; this.defFocus = 9; this.at = G.t; }
   back() { G.go(() => new Menu()); }
   frame() {
     const H = G.H, k = this.kind, b = k === 'bowl', y = H * .17, t = G.t - this.at - .1, up = clamp(t / .32, 0, 1), r = [56, 130, 226, 300, 396, 482, 760];   // row positions
@@ -396,8 +396,10 @@ class Quick {
     ctx.globalAlpha = up; T(sub, 360, Math.max(y - 44, 196), 19, b ? '#5dff9b' : '#9fd0ff', 'center', { it: false, w: 800, max: 640 }); ctx.globalAlpha = 1;
     popAt(360, y + 300, .84 + .16 * E.back(up), up * 2, () => {
       panel(50, y, 620, 670, 34);
-      T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff'); T('OPPONENT', 360, y + r[4], 28, '#9fb0ff');
+      if (!(k === 'full' && this.ov === 3)) T(k === 'full' ? 'OVERS EACH' : 'OVERS', 360, y + r[0], 28, '#9fb0ff'); T('DIFFICULTY', 360, y + r[2], 28, '#9fb0ff'); T('OPPONENT', 360, y + r[4], 28, '#9fb0ff');
     });
+    const sv = k === 'full' && Test.saved();                          // a Test left half way: carry on with it
+    if (sv && Btn(360, Math.min(H - 44, y + r[6] + 108), 460, 64, 'RESUME TEST  ·  ' + sv.opp.n, { c: '#19c37d', tc: '#fff', fs: 22, sub: 'DAY ' + (Test.clock(sv, 0).day + 1) + '  ·  INNINGS ' + (sv.sc.length + 1) + ' OF 4', sfs: 12, nokb: 1 })) { G.go(() => mkTest(sv, sv.sc.length + 1)); return; }
     // who you play: a team from Earth (picked at random) or one of the Galactic Tour's alien sides, in their own stadium
     [null, ...PLANETS].forEach((p, i) => {
       const x = 138 + (i % 4) * 148, yy = y + r[5] + (i >> 2) * 122, sel = this.op === i;
@@ -407,9 +409,15 @@ class Quick {
         T(p ? p.n.split(' ')[0] : 'EARTH', x, yy + 36, 15, sel ? '#1b1440' : '#fff', 'center', { it: false, w: 900, max: 124 });
       }
     });
-    [2, 3, 5].forEach((o, i) => { if (Btn(180 + i * 180, y + r[1], 160, 92, '' + o, { c: this.ov === i ? '#ffc21a' : '#4a5296', tc: this.ov === i ? '#1b1440' : '#fff', fs: 50, in: stag(t - .15, i, .06, .28), pulse: this.ov === i })) this.ov = i; });
+    const full = k === 'full', test = full && this.ov === 3;
+    if (full) {                                              // the fourth choice: a three-day Test match, short or long
+      if (Btn(576, y + r[1], 146, 92, 'TEST', { c: test ? '#ffc21a' : '#4a5296', tc: test ? '#1b1440' : '#fff', fs: 34, sub: '3 DAYS', sfs: 14, in: stag(t - .15, 3, .06, .28), pulse: test })) this.ov = 3;
+      if (test) ['3 OVERS AN INNINGS', '6 OVERS AN INNINGS'].forEach((s, i) => { if (Btn(226 + i * 268, y + r[0] + 2, 256, 50, s, { c: this.tl === i ? '#5dd6ff' : '#39427e', tc: this.tl === i ? '#1b1440' : '#fff', fs: 17 })) this.tl = i; });
+    }
+    [2, 3, 5].forEach((o, i) => { if (Btn(full ? 144 + i * 144 : 180 + i * 180, y + r[1], full ? 130 : 160, 92, '' + o, { c: this.ov === i ? '#ffc21a' : '#4a5296', tc: this.ov === i ? '#1b1440' : '#fff', fs: 50, in: stag(t - .15, i, .06, .28), pulse: this.ov === i })) this.ov = i; });
     ['EASY', 'MEDIUM', 'HARD'].forEach((o, i) => { if (Btn(180 + i * 180, y + r[3], 166, 92, o, { c: this.dl === i ? ['#2fd67b', '#ffc21a', '#ff5d6e'][i] : '#4a5296', tc: this.dl === i ? '#1b1440' : '#fff', fs: 28, in: stag(t - .33, i, .06, .28), pulse: this.dl === i })) this.dl = i; });
     if (Btn(360, y + r[6], 460, 120, k === 'full' ? 'TOSS' : b ? 'BOWL' : 'PLAY', { fs: 58, in: stag(t - .55, 0, 0, .32), pulse: 1 })) {
+      if (test) { const dl = this.dl, tl = this.tl, op = this.op ? PLANETS[this.op - 1] : null; G.go(() => new Toss(newTest(tl, dl, op))); return; }
       const ov = [2, 3, 5][this.ov], dl = this.dl, op = this.op ? PLANETS[this.op - 1] : null;
       G.go(() => k === 'full' ? new Toss(newFull(ov, dl, op)) : mkMatch(b ? bowlCfg(ov, dl, op) : quickCfg(ov, dl, op)));
     }
@@ -446,6 +454,17 @@ class Shop {
   }
 }
 
+/* the result screen's batter and bowler: the winner runs through his celebrations, the loser through his dejection, each held a moment */
+function resultClip(rig, win, t, seed) {
+  const E2 = EMOTES[rig === 'hero' ? 'hero' : 'player'], L = win ? ['victory'].concat(E2.cheer) : E2.sad, C = RIG[rig].clips;
+  let i = seed % L.length;
+  for (let n = 0; n < 60; n++) {
+    const c = C[L[i]], d = c ? Math.max(1.8, c.dur + .5) : 1.8;
+    if (t < d) return [L[i], c && c.loop ? t : Math.min(t, c ? c.dur : t)];
+    t -= d; i = (i + 1) % L.length;
+  }
+  return [L[i], 0];
+}
 class ResultScene {
   constructor(m) {
     const c = m.cfg; this.m = m; this.c = c; this.t = 0; this.won = m.won; this.stars = 0; this.sn = 0;
@@ -515,13 +534,19 @@ class ResultScene {
       T(tx, 324, y + 728, 18, '#7dffd8', 'center', { it: false, w: 900, max: 400 }); ctx.globalAlpha = 1;
     }
     ctx.restore();
-    {                                                         // your player bounds in: the victory after a win, his own dejection after a defeat
-      const u = E.back(clamp((t - .3) / .38, 0, 1));
-      if (u > 0) {
-        const bw = m.bowling, p = bw ? m.bowlF || {} : m.bt[m.si] || {}, rig = bw ? 'player' : 'hero', L = EMOTES[bw ? 'player' : 'hero'].sad;
-        groundShadow(604, y + 772, 52 * u, .3);
-        Puppet.draw(rig, good ? 'victory' : L[(p.e || 0) % L.length], Math.max(0, t - .7), 600, y + 774, 172 * u,
-          { az: 80, el: 6, team: bw ? ME.c1 : m.bc, look: p.look, fem: !bw && !!p.fem, mirror: !bw && !!p.lh, bat: !bw && Save.d.bat ? BATS[Save.d.bat].c : null });
+    {                                                         // the batter and the bowler of this match: the winner celebrates, the loser hangs his head (2026-12-15)
+      const bw = m.bowling, me = bw ? m.bowlF || {} : m.bt[m.si] || {}, them = bw ? m.bt[m.si] || {} : m.bowlF || {};
+      const cast = [                                          // you on the left, your rival on the right
+        { x: 94, rig: bw ? 'player' : 'hero', p: me, win: good, team: bw ? ME.c1 : m.bc, bat: !bw && Save.d.bat ? BATS[Save.d.bat].c : null, at: .3 },
+        { x: 626, rig: bw ? 'hero' : 'player', p: them, win: !good && !smash, team: c.opp.c1, bat: null, at: .45 }];
+      if (smash) cast.pop();
+      for (const q of cast) {
+        const u = E.back(clamp((t - q.at) / .38, 0, 1)); if (u <= 0) continue;
+        const cl = resultClip(q.rig, q.win, Math.max(0, t - q.at - .4), q.p.e || 0), hop = q.win ? Math.abs(Math.sin(t * 4.2)) * 10 * clamp((t - q.at - .4) / .4, 0, 1) : 0;
+        const bx = q.x, byy = y + 774;
+        if (q.win && t > q.at + .4) for (let k = 0; k < 5; k++) { const an = t * 1.6 + k * TAU / 5, rr2 = 70 + Math.sin(t * 3 + k) * 10; sparkle(bx + Math.cos(an) * rr2, byy - 100 + Math.sin(an) * rr2 * .7, 9, k % 2 ? '#fff' : '#ffe36b', t * 5 + k); }
+        groundShadow(bx + 4, byy - 2, 52 * u * (1 - hop / 40), .3);
+        Puppet.draw(q.rig, cl[0], cl[1], bx, byy - hop, 172 * u, { az: q.x < 360 ? 100 : 80, el: 6, team: q.team, look: q.p.look, fem: q.rig === 'hero' && !!q.p.fem, mirror: q.rig === 'hero' ? !!q.p.lh : !!q.p.mirror, bat: q.bat });
       }
     }
     const by = Math.min(H - 150, y + 850), bin = i => stag(t - 1.15, i, .09, .32);

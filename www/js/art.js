@@ -14,6 +14,7 @@ const Art = {
     for (const n of ['bat3d', 'bat3df', 'bat3dv', 'bat3dvf']) { const D = window[n.toUpperCase()]; if (D) for (let p = 0; p < D.pages; p++) { list[n + '_' + p] = n + '_' + p + '.webp'; list[n + '_' + p + '_m'] = n + '_' + p + '_m.webp'; } }   // the 3D batter's frames (bat3d.js)
     for (const r in window.RIG) for (const k of ['img', 'kit', 'skin', 'hair']) list['rig_' + r + (k === 'img' ? '' : '_' + k)] = RIG[r][k];   // cut-out rig parts and their recolour masks (puppet.js)     // cut-out rig parts (see puppet.js)
     if (window.ALIENS) list.aliens = ALIENS.img;
+    if (window.CHEER) { list.cheer = CHEER.img; list.cheer_kit = CHEER.kit; }        // the cheer girls' and boys' heads (cheer.js)
     if (window.UI3D) list.ui3d = UI3D.img;                                         // the 3D logo, icons and badges (modes.js ui3d)                                   // the Galactic Tour's alien heads (puppet.js)
     for (const p of PLANETS) list['pl_' + p.planet] = 'planet_' + p.planet + '.jpg';   // and their home stadiums (render.js)
     this.total = Object.keys(list).length;
@@ -189,7 +190,7 @@ function fig(X, Y, s, o) {
   if (!o.clip && (o.anim || 'idle') === 'idle') sy = 1 + Math.sin(G.t * 2.6 + (o.ph || 0)) * .012;      // breathing
   if (o.anim === 'backup') rot = .045;
   groundShadow(X, Y, hpx * .2, .2 * (o.alpha === undefined ? 1 : o.alpha));
-  Puppet.draw(rig, cl[0], cl[1], X + (o.ox || 0), Y, hpx, { az, el: o.el, team: o.team, look: o.look, num: o.num, mirror, alpha: o.alpha, rot, sy, bat: o.bat, red: o.red, st: o.st, fem: o.fem });
+  Puppet.draw(rig, cl[0], cl[1], X + (o.ox || 0), Y - (o.lift || 0) * s, hpx, { az, el: o.el, team: o.team, look: o.look, num: o.num, mirror, alpha: o.alpha, rot, sy, bat: o.bat, red: o.red, st: o.st, fem: o.fem });
 }
 /* which turnaround view suits a direction of travel (dz > 0 is away from the camera / up the screen) */
 function faceFor(dx, dz) { return Math.abs(dx) > Math.abs(dz) * .9 ? 'side' : dz > 0 ? 'back' : 'front'; }
@@ -218,10 +219,12 @@ function batterClip(m) {
   const em = m.emoteNow && m.emoteNow('batter'); if (em) return [em.c, em.t];   // an emote between balls
   if (sw) { const miss = m.tfb && m.tfb.q === 'miss'; return [shotFor(sw.phi * (m.hand || 1), (m.hit ? m.hit.loft : m.loft) && !miss), miss ? sw.t * .9 : sw.t + .02]; }   // a hit starts at the moment of contact (shots named from the striker's side)
   if (m.duck && m.dl && (ph === 'flight' || ph === 'result') && m.bT > m.dl.T - .32) return ['duck', m.bT - m.dl.T + .32];
+  const guard = m.bowling && P.cam;                         // you bowl, seen from your end: he waits with his bat already up, knees bent, eyes on you (user's reference, 2026-12-15)
+  if (guard && (ph === 'runup' || ph === 'flight' || ph === 'aim' || ph === 'meter' || ph === 'walk' || ph === 'pick')) return ['backlift', 9];
   if (m.lift > 0 && ph === 'flight') return ['backlift', m.lift * C.backlift.dur];
   if (ph === 'runup' || ph === 'flight') return ['ready', G.t];
   if (ph === 'result' && m.dl && !m.hit && !m.duck) return ['leave', m.bT - m.dl.T + .3];
-  return [idle, G.t];
+  return guard ? ['backlift', 9] : [idle, G.t];
 }
 /* The striker, from behind (batting) or from the bowler's end. He stands side-on: the camera is by his right shoulder, a
    little behind his back, or looks at his left side from the far end. */
@@ -266,6 +269,7 @@ function drawBatterRig(m) {
     X -= d; cl = ['walk', m.entT * 3.4]; az = hd < 0 ? 180 : 0; walkLock = 'side'; walkM = az === 180;
   }
   if (alpha <= 0) return;
+  if (cam && m.bowling && cl[0] === 'backlift' && cl[1] >= 9) Y += Math.sin(G.t * 2.6) * 1.6;   // held up and ready: he breathes and settles, never frozen
   groundShadow(X, Y, hpx * k * .2, .2 * alpha);
   const lock = walkLock || (!cam && !em && BAT_LOCK.has(cl[0]) ? 'back' : undefined);   // batting from behind: his back view throughout, no flips; side-on walking
   const sq = batSquash(cl[0], cl[1]);                       // squash into the shot, stretch on the follow-through

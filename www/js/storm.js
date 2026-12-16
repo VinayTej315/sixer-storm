@@ -69,7 +69,7 @@ class DailyMatch extends ChallengeMatch {
       T(s.tries ? 'YOUR BEST TODAY: ' + s.best + ' ' + dsUnit(d, s.best) : 'YOUR FIRST GO TODAY', 360, y + 420, 20, s.tries ? '#5dff9b' : '#c3ccff', 'center', { it: false, w: 800 });
       if (s.streak) T(s.streak + '-DAY STREAK  ·  KEEP IT GOING', 360, y + 452, 17, '#ff9d3d', 'center', { it: false, w: 900 });
       T('STARS PAY ' + DS_COINS.join(' / ') + ' COINS, ONCE A DAY', 360, y + 488, 15, '#c3ccff', 'center', { it: false, w: 800 });
-      ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1) * (.6 + Math.sin(G.t * 5) * .4); T('TAP TO START', 360, y + 552, 30, '#fff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; startBtn(y + 588, t - .6);
     });
   }
 }

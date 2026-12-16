@@ -79,6 +79,7 @@ class BowlMatch extends Match {
   get batWon() { return !this.won; }
   get emoWho() { return 'bowler'; }
   nb(i) { const A = this.cfg.opp.sp; return { n: (A ? this.cfg.opp.names : RIVALS)[i % 11], r: 0, b: 0, look: A ? alienLook(this.cfg.opp, i) : lookOf(i, 5), e: i + 1, lh: i % 3 === 1, num: RIVAL_JERSEY[i % 11], o: i }; }   // about one in three bats left-handed
+  get canDive() { return !this.humanBat; }                 // your fielders: you time the dives and the jumps with a tap (not in two-player)
   win() { return { pf: 45, gd: 100, ok: 175 }; }          // the AI batter's timing windows (its skill is in how far off it is)
   tutDone() { return Save.d.tutB; }
   tutPanel(y, t) { return bowlHelpPanel(y, t); }
@@ -136,6 +137,8 @@ class BowlMatch extends Match {
           circ(ox + x * k, oy - (z - 10) * k, 5, '#10143a'); circ(ox + x * k, oy - (z - 10) * k, 3.8, '#ffd23f');
         }
         circ(ox, oy + 10 * k, 3.6, '#fff');
+        const far = FIELDS[n].filter(s => s[1] > .7).length, near = FIELDS[n].filter(s => s[1] < .28).length;
+        T(far + ' DEEP  ·  ' + (9 - far - near) + ' RING' + (near ? '  ·  ' + near + ' CATCHING' : ''), c.x, c.y + 62, 10.5, '#9fd0ff', 'center', { it: false, w: 800, max: 186 });   // what the set is for
         T(n, c.x, c.y + 84, 15, cur ? '#ffd23f' : '#fff', 'center', { it: false, w: 900, max: 186 });
       });
     });
@@ -180,11 +183,11 @@ class BowlMatch extends Match {
   /* ---------- the AI batter ---------- */
   aiPlan() {
     const dl = this.dl, cd = dl.cd, k = this.d / 2, zi = zoneOf(dl.zb), hd = this.hand, x = dl.xc * hd, c = this.cfg;   // x: + is his off side
-    const left = Math.max(1, this.total - this.balls), rrr = c.target ? (c.target - this.runs) / left * 6 : 7.5 + c.d * 1.5, wl = c.wk - this.wk;   // batting first: a par rate
+    const left = Math.max(1, this.total - this.balls), rrr = c.target ? (q => c.maxRate ? q > 18 ? 5 : Math.min(c.maxRate, q) : q)((c.target - this.runs) / left * 6) : 7.5 + c.d * 1.5, wl = c.wk - this.wk;   // batting first: a par rate
     // how hard this ball is to play
     let th = [.8, .3, .55, .32, .55][zi];
     if (Math.abs(x) < .16) th += .08; else if (x > .16 && x < .62) th += .14; else if (x < -.2) th -= .2; else th -= .1;
-    th += cd.th + [.18, .04, -.08, -.2][dl.acc];
+    th += (this.condTh ? this.condTh() : 0) + cd.th + [.18, .04, -.08, -.2][dl.acc];
     if (this.bowl.arm !== this.lastArm) th += .05;                 // a new angle to get used to
     if ((this.bowl.arm === 'L') === (hd > 0) && x > .16 && x < .62) th += .04;   // angled across him (left-armer to a right-hander, or the other way)
     this.lastArm = this.bowl.arm;
@@ -211,7 +214,8 @@ class BowlMatch extends Match {
     const sig = lerp(125, 62, k) * (.45 + th * .75) * (fooled ? 1.4 : 1) * Math.max(.6, 1 - seen * .12);
     const dms = (cd.slow && fooled ? -sig * .9 : 0) + gauss() * sig;
     // shot: pull or cut the short ball, dig out the yorker, flick, drive; then look for a gap
-    const loft = Math.random() < clamp(.12 + agg * .62 + [-.3, .16, 0, .1, .05][zi] - th * .15, 0, .95) * .65;   // lofts are rarer now (players have to earn theirs)
+    const men = this.field.filter(f => f.role === 'deep').length;               // he sees your field: few men out, he goes over the top; plenty, he keeps it down
+    const loft = Math.random() < clamp(.12 + (4 - men) * .06 + agg * .62 + [-.3, .16, 0, .1, .05][zi] - th * .15, 0, .95) * .65;   // lofts are rarer now (players have to earn theirs)
     let phi;
     if (zi >= 3) phi = x > .25 ? rand(1.1, 1.6) : rand(-1.5, -.9);
     else if (zi === 0) phi = rand(-.25, .25);
@@ -242,7 +246,7 @@ class BowlMatch extends Match {
   }
   edgeP() {
     const x = this.dl.xc * this.hand, away = (this.dl.cd.mv || 0) > 0 ? .1 : 0;
-    return (x > .12 && x < .75 ? .15 + away : Math.abs(x) <= .12 ? .07 : .03) + (this.ai ? this.ai.th * .1 : 0) + (this.dl.storm ? .1 : 0);
+    return (1 + .45 * this.slips()) * (x > .12 && x < .75 ? .15 + away : Math.abs(x) <= .12 ? .07 : .03) + (this.ai ? this.ai.th * .1 : 0) + (this.dl.storm ? .1 : 0);
   }
   update(dt) {
     super.update(dt);
@@ -315,6 +319,7 @@ class BowlMatch extends Match {
   }
   input(LB) {
     const H = G.H, ph = this.ph, s = Input.swipe;
+    if (ph === 'hit') { if (this.hit && this.hit.tr && !this.hit.tr.res && (Input.press || Input.space || Input.enter)) { this.diveTap = true; Input.press = null; Input.tap = null; } return; }
     if (this.fieldUI) { if (ph !== 'aim') this.fieldUI = false; else { this.fieldInput(); return; } }
     if (ph === 'aim' && (inBox(Input.press, 86, 257, 152, 206) || Input.keys.f)) { this.fieldUI = true; this.fieldAt = G.t; Input.press = null; Input.keys.f = false; Sfx.click(); return; }
     if (ph === 'pick') {

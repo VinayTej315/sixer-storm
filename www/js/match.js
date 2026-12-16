@@ -1,4 +1,6 @@
 'use strict';
+const SLIDE = .7;                                // and the slide on the grass after it
+const DIVE_R = 6.2;                              // a full-length dive, in metres of field as drawn (the figures are bigger than life)
 const RUN_T = 2;                                 // hit-clock seconds per run
 const SCOOP_PHI = 2.75;                          // a swipe straight back (|phi| past this): the scoop over the keeper
 const VIEW_T = .5;                               // seconds the move between the field camera and the overhead view takes
@@ -243,10 +245,10 @@ class Match {
     return null;
   }
   rivalAnim(f, stride, live) {
-    if (f.act) { const e = G.t - f.act.at, lim = { catch: .45, throw: .32 }[f.act.a]; if (!lim || e < lim) return [f.act.a, e]; }
+    if (f.act) { const e = this.actTime(f.act), lim = { catch: .8, throw: .5, pickup: .6, dive: 1.5 }[f.act.a]; if (!lim || e < lim) return [f.act.a, e]; }
     if (f.mv && (live || this.fmove)) return ['run', stride];
     if (this.react) return [this.react.a, G.t - this.react.at];
-    return [this.ph === 'runup' ? 'ready' : 'idle', 0];
+    return [this.ph === 'runup' || f.set && this.ph === 'hit' ? 'ready' : 'idle', 0];
   }
   back() { if (this.tutOpen) return; this.paused = !this.paused; G.focus = 0; }
   playing() { return !this.paused && !this.tutOpen && this.ph !== 'intro' && this.ph !== 'end'; }
@@ -293,7 +295,7 @@ class Match {
     this.bT = 0; this.swung = false; this.sw = null; this.lift = 0; this.hit = null; this.tfb = null;
     this.stB = 0; this.bounced = false; this.chk = false; this.bp = null; this.trail = []; this.spd = null; this.pring = null;
     const wk = this.field.find(f => f.role === 'wk'); if (wk) wk.hx = Math.abs(wk.hx) * this.hand;     // the keeper stands on the striker's off side
-    for (const f of this.field) { f.x = f.hx; f.z = f.hz; f.chase = 0; f.mv = false; f.dx = 0; f.dz = -1; f.act = null; f.fx = undefined; }
+    for (const f of this.field) { f.x = f.hx; f.z = f.hz; f.chase = 0; f.go = null; f.set = false; f.lift = 0; f.mv = false; f.dx = 0; f.dz = -1; f.act = null; f.fx = undefined; }
     this.react = null; this.impact = null; this.fmove = null;
     this.bowlF.z = this.z0;
   }
@@ -355,6 +357,7 @@ class Match {
     if (zb < 5) return Math.random() < .55 ? COVER : OFF;
     return [CUT, COVER, OFF][Math.floor(Math.random() * 3)];
   }
+  slips() { return this.field.filter(f => f.role === 'ring' && f.hz < -2 && f.hx * this.hand > 0 && Math.hypot(f.hx, f.hz) < 24).length; }   // men waiting for the edge
   edgeP(q) { return lerp(.02, .13, this.d / 2); }   // chance an "ok" contact is an edge to the keeper
   /* bat meets (or misses) ball. dms: timing error in ms (negative = early), phi: shot direction (0 straight, + off side) */
   strike(dms, phi) {
@@ -366,7 +369,12 @@ class Match {
     this.tfb = { dms, q: ['ok', 'good', 'perfect'][q], t: 0, ok: w.ok }; this.sw.t = .11;
     const bp = this.bp || this.delivPos(dl, this.bT);
     const st = this.humanBat && this.storm && this.storm.k === 'bat';
-    if (q === 0 && !st && Math.random() < this.edgeP(q)) { Sfx.hit(0); this.hs = .05; this.streak = 0; this.outcome({ wk: 'CAUGHT BEHIND' }); return; }
+    let edged = false;
+    if (q === 0 && !st && Math.random() < this.edgeP(q)) {
+      const sl = this.slips(); Sfx.hit(0); this.hs = .05; this.streak = 0;
+      if (Math.random() < .5 + sl * .17) { const s = sl && Math.random() < sl * .25; this.outcome({ wk: 'CAUGHT BEHIND' }); if (s) this.bn.sub = 'TAKEN AT SLIP'; return; }
+      edged = true; phi = this.hand * rand(2.5, 2.8); this.pop('EDGED!', 360, G.H * .34, 54, '#ffd23f');      // past the keeper: no slip there to take it
+    }
     let Pw = [.45, .7, 1][q] * (1 + this.batI.pow) * (this.pwK || 1) * this.powSq(); if (dl.wide) Pw *= .85;
     if (q === 0 && !(this.loft && !this.humanBat)) Pw *= .68;                       // a late (mistimed) push along the ground: a single, maybe two
     let loft = this.loft && !this.humanBat;   // only an AI batter chooses to loft; yours come with the storm
@@ -374,16 +382,17 @@ class Match {
     if (st && q === 2) { loft = true; Pw = Math.max(Pw, 1) * rand(1.04, 1.24); }   // perfect in a storm over: over the rope
     const sl = !!(st && q >= 1), s4 = st && q === 1;                                  // good: lofted over the ring, on to the rope
     const a = phi + clamp(dms / w.ok, -1, 1) * .4 + rand(-.05, .05) * (3 - q);
-    const scoop = Math.abs(phi) > SCOOP_PHI && !(st && q === 2);   // the scoop: lifted over the keeper (perfect: one bounce over the rope; good: into the gap for runs)
+    if (edged) { loft = false; Pw = rand(.5, .75); }
+    const scoop = !edged && Math.abs(phi) > SCOOP_PHI && !(st && q === 2);   // the scoop: lifted over the keeper (perfect: one bounce over the rope; good: into the gap for runs)
     if (scoop) loft = true;
     const path = s4 ? this.stormFour(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a) : scoop ? this.scoopPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, q) : !loft && q ? this.groundShot(bp.x, Math.max(.6, bp.z), a, q, Pw / [.45, .7, 1][q])
       : this.buildPath(bp.x, Math.max(.2, bp.y), Math.max(.6, bp.z), a, loft, Pw, q);
-    let ev = this.plan(path); if (q === 0 && !loft && ev.runs > 1) ev.runs--;      // late off the bat: the batters are slow to start, one run fewer
+    path.safe = st; let ev = this.plan(path); if (q === 0 && !loft) for (const e of [ev, ev.tr && ev.tr.win]) if (e && e.runs > 1) e.runs--;      // late off the bat: the batters are slow to start, one run fewer
     if (st) {                                                                        // the storm over: never out, and only twos, fours and sixes
-      if (ev.type === 'catch') ev = this.fieldEv(ev.f, ev.p, ev.t + .9, 'drop');
+      if (ev.type === 'catch') ev = Object.assign(this.fieldEv(ev.f, ev.p, ev.t + .9, 'drop'), { how: ev.how, act: ev.act });
       if (ev.runs !== undefined) { ev.runs = 2; ev.total = Math.max(ev.total, 2 * RUN_T + .8); ev.end = Math.max(ev.end, 2 * RUN_T + .6); }
     }
-    this.hit = { path, q, a, loft, ev, done: false, shown: 0, s0: this.si, storm: sl };
+    this.hit = { path, q, a, loft, ev, tr: ev.tr, near: ev.near, done: false, shown: 0, s0: this.si, storm: sl };
     if (this.humanBat) this.chargeStorm(rand(...STORM_HIT[q]));
     this.startRuns(this.hit);
     this.hT = 0; this.hReal = 0; this.setPhase('hit');
@@ -450,32 +459,91 @@ class Match {
     }
     return { pts, end, land, exit };
   }
-  plan(path) {
-    const pts = path.pts, d = this.fd, sp = lerp(6, 7.2, d / 2); let best = null;
-    const sf = path.storm;                                   // a storm four: nobody stops it on the ground; only a man right under it gets a hand to it
+  /* Who gets to the ball, and how. The field set decides it (2026-12-16, user: "the field setup is not so affecting"):
+     each man covers the ground round where he stands. A GOOD shot along the ground beats the ring unless it goes near a
+     ring man, who can dive at it; a PERFECT one races past the ring, and only a man in the deep almost on its line can
+     throw himself at it. In the air: standing catch, a jump for the high ones, a dive for the far ones. A dive or a jump
+     can miss: the ball goes on and the others field it. FIELD_K: sharpness (1.3: 30% sharper, user 2026-12-15).
+     ex: the man who has already dived and missed. */
+  plan(path, ex) {
+    const pts = path.pts, d = this.fd, K = FIELD_K, sp = lerp(6, 7.2, d / 2) * K, reach = .9 * K, sf = path.storm, safe = path.safe || sf; let best = null;
     for (const f of this.field) {
-      f.it = null; f.chase = 0; const re = f.role === 'wk' ? .5 : .35, fs = sf ? sp * .3 : sp;
-      const ring = path.deep && f.role !== 'deep';          // a good shot beats the ring: only the men in the deep cut it off
-      for (const p of pts) { if (p.y > 2.4 || ((sf || path.thru || ring) && p.b)) continue; const dist = Math.hypot(p.x - f.x, p.z - f.z); if (dist <= Math.max(0, p.t - re) * fs + .9) { f.it = p; break; } }
-      if (!f.it && path.end === 'stop') { const l = pts[pts.length - 1], dist = Math.hypot(l.x - f.x, l.z - f.z); f.it = { x: l.x, y: 0, z: l.z, b: true, t: Math.max(l.t, re + dist / sp) }; }
+      f.it = null; f.chase = 0; if (f === ex) continue; f.go = null;
+      const re = f.role === 'wk' ? .5 : .35, deep = f.role === 'deep', spec = f.role === 'wk' || f.role === 'bowl';
+      const fs = sf ? sp * .3 : sp, past = path.thru ? !deep : path.deep && !deep, gs = path.thru || past ? 0 : sp;   // past: the shot is through him before he can run to it
+      let st = null, dv = null;
+      for (const p of pts) {
+        const dx = p.x - f.x, dz = p.z - f.z, air = !p.b, v = air ? fs : gs, run = Math.max(0, p.t - re) * v, dist = Math.hypot(dx, dz);
+        if (!st && p.y <= 2.4 && dist <= run + reach && (air || !(sf || path.thru && !deep || past && spec))) { st = { p, how: 'stand' }; break; }
+        if (dv || safe || ex || spec || p.t < .75) continue;
+        if (air && p.t > 1.5 && deep && p.y > 2.4 && p.y <= 9 && path.end === 'six' && dist <= run * .55 + .8) { dv = { p, how: 'jump' }; continue; }
+        if (p.y > 1.5 || (!air && path.thru && !deep)) continue;
+        const off = Math.min(DIVE_R, (p.t - re) * 5), need = Math.hypot(Math.max(0, Math.abs(dx) - off), dz);           // full length, sideways on the screen
+        if (Math.abs(dx) > 2.2 && off > 3 && need <= run + .9) dv = { p, how: 'dive' };
+      }
+      if (dv && st && !(dv.p.b === false && st.p.b) && st.p.t - dv.p.t < .7) dv = null;                                   // on his feet if he can
+      const c = dv || st;
+      if (c) { f.it = c.p; f.how = c.how; }
+      else if (path.end === 'stop') { const l = pts[pts.length - 1], dist = Math.hypot(l.x - f.x, l.z - f.z); f.it = { x: l.x, y: 0, z: l.z, b: true, t: Math.max(l.t, re + dist / sp) }; f.how = 'stand'; }
       if (f.it && (!best || f.it.t < best.it.t)) best = f;
     }
     const last = pts[pts.length - 1], tgt = best ? best.it : last;
-    this.field.filter(f => f !== best && f.role !== 'wk' && f.role !== 'bowl')
+    this.field.filter(f => f !== best && f !== ex && f.role !== 'wk' && f.role !== 'bowl')
       .sort((p, q) => Math.hypot(p.x - tgt.x, p.z - tgt.z) - Math.hypot(q.x - tgt.x, q.z - tgt.z)).slice(0, 2).forEach(f => f.chase = 2);
     if (!best) return { t: last.t, type: path.end, p: last };
-    best.chase = 1; const it = best.it;
+    const it = best.it, how = best.how, f = best; f.chase = 1;
+    if (how !== 'stand') return this.planDive(path, f, it, how);
+    f.go = this.runTo(f, it.x, it.z, it.t, sp);
     if (!it.b) {
-      const dist = Math.hypot(it.x - best.x, it.z - best.z), margin = Math.max(0, it.t - .35) * sp + .9 - dist;
+      const dist = Math.hypot(it.x - f.x, it.z - f.z), margin = Math.max(0, it.t - .35) * sp + reach - dist;
       const pc = sf ? .35 : clamp(.62 + margin * .07, .62, .95) - (d < .5 ? .14 : 0);   // under a storm four he usually spills it
-      if (Math.random() < pc) return { t: it.t, type: 'catch', f: best, p: it };
-      return this.fieldEv(best, it, it.t + .9, 'drop');
+      const ok = Math.random() < pc, ev = ok ? { t: it.t, type: 'catch', f, p: it } : this.fieldEv(f, it, it.t + .9, 'drop');
+      ev.how = 'stand'; ev.act = { f, a: 'catch', hc: it.t, ct: .32 }; return ev;
     }
-    return this.fieldEv(best, it, it.t, 'field');
+    const ev = this.fieldEv(f, it, it.t + .15, 'field'); ev.how = 'stand'; ev.act = { f, a: 'pickup', hc: it.t, ct: .2 }; return ev;
+  }
+  /* where a fielder runs to and when: off at a sprint once he has seen it, there in good time if he can be */
+  runTo(f, x, z, by, sp) { const d = Math.hypot(x - f.x, z - f.z), t0 = f.role === 'wk' ? .5 : .35; return { x0: f.x, z0: f.z, x, z, t0, t1: Math.max(t0 + .05, Math.min(by, t0 + d / sp * 1.08)) }; }
+  /* a dive or a jump: timed so his hands meet the ball (hc: when they do, ct: how far into the clip that is). When you
+     are bowling it is yours to time: ev.tr, a tap as the ring closes (tryStep). Otherwise his own skill decides. */
+  planDive(path, f, it, how) {
+    const d = this.fd, s = it.x - f.x < 0 ? -1 : 1, sp = lerp(6, 7.2, d / 2) * FIELD_K, off = clamp(Math.abs(it.x - f.x), 3.4, DIVE_R), jump = how === 'jump';
+    const ct = jump ? .34 : clamp((off - 2.2) / 17, .07, .27), ht = it.t - ct * 1.35, go = jump ? this.runTo(f, it.x, it.z, ht, sp) : this.runTo(f, it.x - s * off, it.z, ht, sp);
+    const win = it.b ? this.fieldEv(f, it, it.t + .75, 'field') : { t: it.t, type: 'catch', f, p: it }; win.how = how;
+    const pc = (jump ? .5 : it.b ? .62 : .45) * (.8 + .12 * d), act = { f, a: jump ? 'catch' : 'dive', s, hc: it.t, ct, ht, jump };
+    const lose = this.plan(path, f); f.go = go; f.chase = 1; f.it = it;
+    if (this.canDive && ht > 1.15) { lose.tr = { win, act, f, ht: ht - .12, hc: it.t, pc, how, air: !it.b, res: null }; return lose; }
+    if (Math.random() < pc) { win.act = act; return win; }
+    act.ht += .2; act.hc = 0; lose.near = act; return lose;                                 // a moment late: it beats him
+  }
+  /* how far in front of where he took off the diver's hands are, e seconds into the dive */
+  diveHand(e) { const H = [1.4, 3.9, 5.6, 6.7, 7.4, 8.7], i = clamp(e * 10, 0, 4.99), k = Math.floor(i); return lerp(H[k], H[k + 1], i - k); }
+  inDive(ev, t) { const a = ev.act, e = this.actTime(Object.assign({}, a, { ht: a.ht })); return { x: ev.p.x + a.s * (this.diveHand(e) - this.diveHand(a.ct) + SLIDE * E.out(clamp((t - a.hc) / .5, 0, 1))), y: lerp(ev.p.y, 1.2, clamp((t - ev.t) / .2, 0, 1)), z: ev.p.z }; }
+  get canDive() { return false; }                          // do you time the dives? (when you bowl: BowlMatch)
+  /* your dive: the ring closes on him; a tap as it meets him is a clean take, a little out is a half chance */
+  tryStep(h, t) {
+    const tr = h.tr; if (!tr || tr.res) { this.diveTap = false; return; }
+    const e = t - tr.ht; let pc = -1, lab = '';
+    if (this.diveTap && e > -.75) { const a = Math.abs(e); pc = a <= .17 ? 1 : a <= .33 ? .55 : 0; lab = a <= .17 ? 'PERFECT TIMING!' : e < 0 ? 'EARLY' : 'LATE'; }
+    else if (e > .3) { pc = tr.pc * .45; lab = ''; }
+    this.diveTap = false; if (pc < 0) return;
+    const ok = Math.random() < pc, act = tr.act; tr.res = ok ? 'win' : 'lose'; tr.at = t; act.ht = t; if (!ok) act.hc = 0;
+    this.startAct(act, t);
+    if (ok) {
+      const ev = h.ev = tr.win, rs = h.rs; act.on = 1; ev.act = act; buzz(30); Sfx.star();
+      if (rs && ev.runs !== undefined) rs.q = Math.min(rs.q, Math.max(0, ev.runs - rs.done - (rs.cur !== null ? 1 : 0)));   // they see it stopped and stay
+    }
+    if (lab) this.pop(lab, 360, G.H * .3, 44, ok ? '#5dff9b' : '#ffb347', .9);
+  }
+  /* an action on the hit clock: started at ht, hands on the ball at hc (ct seconds into the clip) */
+  startAct(a, t) { const f = a.f; f.act = { a: a.a, ht: t, hc: a.hc, ct: a.ct, jump: a.jump }; f.mv = false; if (a.s) { f.dx = a.s; f.dz = 0; } }
+  actTime(a) {
+    const t = this.hT; if (a.ht === undefined) return G.t - a.at;
+    return a.hc > a.ht ? t < a.hc ? (t - a.ht) / (a.hc - a.ht) * a.ct : a.ct + (t - a.hc) / 1.35 : (t - a.ht) / 1.35;
   }
   fieldEv(f, it, tp, type) {
     const e1 = Math.hypot(it.x, it.z + 1), e2 = Math.hypot(it.x, it.z - 21), dist = Math.min(e1, e2);
-    const total = tp + .4 + dist / 30, runs = Math.min(3, Math.floor(total / RUN_T));   // runs that are safe: home before the throw arrives
+    const total = tp + .4 + dist / (30 * FIELD_K), runs = Math.min(3, Math.floor(total / RUN_T));   // runs that are safe: home before the throw arrives
     return { t: it.t, tp, type, f, p: it, runs, total, end: Math.max(tp + .55, Math.min(total, runs * 3 + .25)), to: e1 > e2 ? { x: 0, z: 21 } : { x: 0, z: -1 } };
   }
   ballAt(t) {
@@ -485,43 +553,59 @@ class Match {
       if (t > ev.t && ev.type === 'six' && e) { const q = Math.min(t - ev.t, h.path.land.tl); return { x: e.x + e.vx * q, y: Math.max(0, e.y + e.vy * q - 4.9 * q * q), z: e.z + e.vz * q }; }   // on into the stands
       if (t > ev.t) { const l = pts[n], k = pts[Math.max(0, n - 1)], ex = (t - ev.t) * 30; return { x: l.x + (l.x - k.x) * ex, y: Math.max(0, l.y + (l.y - k.y) * ex), z: l.z + (l.z - k.z) * ex }; }
       const i = Math.min(n, t * 30), i0 = Math.floor(i), a = pts[i0], b = pts[Math.min(n, i0 + 1)], u = i - i0;
-      return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u) };
+      let y = lerp(a.y, b.y, u); const hy = this.handY(ev); if (hy && t > ev.t - .4) y = lerp(y, Math.max(hy, y), this.view * (1 - (ev.t - t) / .4));   // into his hands, up where the figure's hands are
+      return { x: lerp(a.x, b.x, u), y, z: lerp(a.z, b.z, u) };
     }
-    if (ev.type === 'catch') return { x: ev.p.x, y: 1.4, z: ev.p.z };
+    if (ev.how === 'dive' && ev.act && (ev.type === 'catch' || t < ev.tp + .4)) return this.inDive(ev, t);      // in his hands as he lands
+    if (ev.type === 'catch') return { x: ev.p.x, y: this.handY(ev) || ev.p.y, z: ev.p.z };
     if (t < ev.tp + .4) return { x: ev.p.x, y: t < ev.tp ? Math.max(0, ev.p.y * (1 - (t - ev.t) / .3)) : 1, z: ev.p.z };
     const u = clamp((t - ev.tp - .4) / Math.max(.1, ev.total - ev.tp - .4), 0, 1);
     return { x: lerp(ev.p.x, ev.to.x, u), y: 1 + Math.sin(u * Math.PI) * 4, z: lerp(ev.p.z, ev.to.z, u) };
   }
+  handY(ev) { return ev.act && ev.act.a === 'catch' || ev.how === 'jump' ? ev.how === 'jump' ? 12 : 8.6 : 0; }   // in ball-height metres as the overhead view draws them
+  /* the ball is in a man's hands, and his clip shows it there */
+  ballHeld(h, t) { const ev = h.ev; return ev.how && ev.how !== 'dive' && t > ev.t + .05 && (ev.type === 'catch' || (ev.type === 'field' && t < ev.tp + .4)); }
   simHit(dt) {
-    const h = this.hit, ev = h.ev; this.hT += dt * 1.35; this.hReal += dt; const t = this.hT;
+    const h = this.hit; this.hT += dt * 1.35; this.hReal += dt; const t = this.hT; if (this.ph === 'hit') this.tryStep(h, t); const ev = h.ev;
     if (this.hReal > .2) this.viewT = 1;
     this.bp = this.ballAt(t);
     const sp = 6.5 * 1.35 * dt;
     for (const f of this.field) {
       const px = f.x, pz = f.z;
-      if (f.chase === 1) { const u = E.io(clamp((t - .3) / Math.max(.05, ev.t - .3), 0, 1)); f.x = lerp(f.hx, f.it.x, u); f.z = lerp(f.role === 'bowl' ? 18.8 : f.hz, f.it.z, u); f.mv = u < 1; }
+      if (f.go) {                                             // off the mark, flat out, and set before the ball arrives
+        const g = f.go, u = clamp((t - g.t0) / (g.t1 - g.t0), 0, 1), k = lerp(u, u * u * (3 - 2 * u), .35), sl = f.act && f.act.a === 'dive' && f.act.hc ? SLIDE * E.out(clamp((t - f.act.hc) / .5, 0, 1)) * Math.sign(f.dx) : 0;   // and the slide after a dive
+        f.x = lerp(g.x0, g.x, k) + sl; f.z = lerp(g.z0, g.z, k); f.mv = !f.act && u > 0 && u < 1; f.set = u >= 1;
+        if (f.act) continue;
+      }
       else if (f.chase === 2 && t > .4) { const dx = this.bp.x - f.x, dz = this.bp.z - f.z, dd = Math.hypot(dx, dz); f.mv = dd > 5 && !h.done; if (f.mv) { f.x += dx / dd * sp * .8; f.z += dz / dd * sp * .8; } }
       if (f.mv && Math.hypot(f.x - px, f.z - pz) > 1e-4) { f.dx = f.x - px; f.dz = f.z - pz; f.stp = (f.stp || 0) + Math.hypot(f.dx, f.dz) * TAU / RUN_STRIDE; }   // which way he is running; strides taken
     }
     if (this.view > .5) { this.trail.push([TD.x(this.bp.x), TD.y(this.bp.z) - this.bp.y * TD.k * .8]); if (this.trail.length > 16) this.trail.shift(); }
+    this.stepActs(h, t);
     if (this.ph !== 'hit') return;
-    if (!h.done && t >= ev.t) {
+    if (!h.done && t >= h.ev.t) {
       h.done = true;
       if (ev.type === 'six') this.outcome({ runs: 6, six: 1 });
       else if (ev.type === 'four') {
-        for (const f of this.field) if (f.chase === 2 && Math.hypot(f.x - this.bp.x, f.z - this.bp.z) < 14) f.act = { a: 'dive', at: G.t };   // despairing dive as it beats him
+        for (const f of this.field) if (f.chase === 2 && !f.act && Math.hypot(f.x - this.bp.x, f.z - this.bp.z) < 11) this.startAct({ f, a: 'dive', s: this.bp.x < f.x ? -1 : 1 }, t);   // despairing dive as it beats him
         this.outcome({ runs: 4, four: 1 });
       }
-      else if (ev.type === 'catch') { ev.f.act = { a: 'catch', at: G.t }; this.outcome({ wk: 'CAUGHT' }); }
+      else if (ev.type === 'catch') { this.outcome({ wk: 'CAUGHT' }); if (ev.how !== 'stand') { this.bn.title = ev.how === 'dive' ? 'DIVING CATCH!' : 'FLYING CATCH!'; this.shake = 10; } }
       else if (ev.type === 'drop') { ev.f.act = { a: 'sad', at: G.t }; this.pop('DROPPED!', 360, G.H * .36, 58, '#ffd23f'); Sfx.cheer(.3, 1.4); }
     }
     if (ev.runs !== undefined && !h.over) this.runStep(h, t);
+  }
+  /* start each man's dive, jump, catch or pick-up in time for the ball */
+  stepActs(h, t) {
+    for (const a of [h.ev.act, h.near]) if (a && !a.on && t >= (a.ht !== undefined ? a.ht : a.hc - a.ct * 1.35)) { a.on = 1; this.startAct(a, a.ht !== undefined ? a.ht : a.hc - a.ct * 1.35); }
+    for (const f of this.field) f.lift = f.act && f.act.jump ? 1.15 * Math.sin(Math.PI * clamp(this.actTime(f.act) / (f.act.ct * 2), 0, 1)) : 0;
+    if (h.ev.how === 'dive' && h.ev.type === 'field' && !h.cheered && t >= h.ev.t) { h.cheered = 1; this.pop('WHAT A STOP!', 360, G.H * .3, 54, '#5dd6ff'); Sfx.cheer(.3, 1.4); this.shake = 5; }
   }
   /* ---------- running between the wickets ----------
      A run takes RUN_T on the hit clock. Your batters run by themselves: every run that is safe (home before the throw
      reaches the stumps at ev.total). An AI batter plans its own runs, now and then risking one more and being run out. */
   startRuns(h) {
-    const ev = h.ev; if (ev.runs === undefined) return;
+    const w = h.tr && h.tr.win, ev = h.ev.runs === undefined && w && w.runs !== undefined ? w : h.ev; if (ev.runs === undefined) return;   // (racing to the rope past your diving man: they run till it is over)
     const rs = h.rs = { done: 0, cur: null, q: 0, stop: 0 };
     let want = this.humanBat ? Math.min(3, ev.runs) : this.aiRuns(ev);                    // the batters take every run that is safe
     if (want > 0) { rs.cur = 0; rs.q = want - 1; }
@@ -529,7 +613,7 @@ class Match {
   aiRuns(ev) { return Math.min(3, ev.runs); }             // the AI batter's plan (BowlMatch adds a little daring)
   runStep(h, t) {
     const ev = h.ev, rs = h.rs;
-    if (!h.thrown && t >= ev.tp + .4) { h.thrown = true; ev.f.act = { a: 'throw', at: G.t }; }
+    if (!h.thrown && t >= ev.tp + .02) { h.thrown = true; this.startAct({ f: ev.f, a: 'throw', s: ev.to.x < ev.f.x ? -1 : 1 }, t); }   // the ball leaves his hand at tp + .4
     if (rs.cur !== null && t - rs.cur >= RUN_T && t < ev.total + .001) {            // home: one more run
       rs.done++; rs.cur = null; rs.stop = t; this.pop('' + rs.done, 360, G.H * .34, 90, '#fff'); Sfx.tick();
       if (rs.q > 0 && rs.done < 3) { rs.q--; rs.cur = t; } else rs.q = 0;
@@ -962,6 +1046,7 @@ class Match {
   overlay() { }                                            // drawn over the field view (bowling: the aiming marker)
   /* slow motion: from just after a perfect or huge six is struck, for a second or so */
   timeScale() {
+    const tr = this.ph === 'hit' && this.hit && this.hit.tr; if (tr && this.hT > tr.ht - .7 && this.hT < tr.hc + .1) return .5;   // your dive: time to see the ring close
     const s = this.slowmo; if (!s) return 1; const e = G.t - s.at;
     if (e > 2) { this.slowmo = null; return 1; }
     return e < .12 ? 1 : e < 1.35 ? .3 : lerp(.3, 1, (e - 1.35) / .65);
@@ -993,9 +1078,27 @@ class Match {
     const f = 1 - Math.abs(vp - .52) / .14;                                                 // the flash that covers the change of camera
     if (f > 0) { ctx.save(); ctx.globalAlpha = f * f * .55; ctx.fillStyle = '#eaf4ff'; ctx.fillRect(0, 0, 720, H); ctx.restore(); }
   }
+  /* the dive, the jump or the catch in close-up: the view pushes in on him in time to see it */
+  diveCam(h) {
+    const a = h.tr ? h.tr.act : h.ev.how && h.ev.how !== 'stand' ? h.ev.act : h.near || (h.ev.act && h.ev.act.a === 'catch' ? h.ev.act : null); if (!a) return null;
+    const hc = h.tr ? h.tr.hc : a.hc || a.ht + .4, t = this.hT, k = E.io(clamp((t - hc + 1.25) / .5, 0, 1)) * (1 - E.io(clamp((t - hc - .9) / .5, 0, 1))); if (k <= .001) return null;
+    const H = G.H, g = a.f.go || a.f, z = 1 + 1.2 * k, bx = TD.x(g.x + (a.s || 0) * 3), by = TD.y(g.z) - 14, ay = H * .5;
+    return { z, fx: clamp(lerp(360, bx, k), 360 / z, 720 - 360 / z), fy: clamp(lerp(H * .5, by, k), ay / z, H - (H - ay) / z), ax: 360, ay };
+  }
+  /* the ring that closes on your man, and TAP! */
+  drawTry(h, t) {
+    const tr = h.tr; if (!tr || t > tr.hc + .2) return; const f = tr.f, e = tr.ht - t, x = TD.x(f.x), y = TD.y(f.z) - 14;
+    if (tr.res) { if (tr.res === 'win') { const u = clamp((t - tr.at) / .35, 0, 1); ctx.strokeStyle = `rgba(93,255,155,${1 - u})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 22 + u * 26, 0, TAU); ctx.stroke(); } return; }
+    if (e > .8) return; const hot = Math.abs(e) <= .17, c = hot ? '#5dff9b' : '#ffd23f';
+    ctx.globalAlpha = clamp((.8 - e) / .15, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,40,.55)'; ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = hot ? '#5dff9b' : '#fff'; ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(x, y, 22 + Math.max(0, e) * 62, 0, TAU); ctx.stroke();
+    T(hot ? 'TAP!' : tr.how === 'jump' ? 'JUMP' : 'DIVE', x, y - 38, hot ? 21 : 16, c, 'center', { st: '#0b0f2e', sw: 5 }); ctx.globalAlpha = 1;
+  }
   /* ball-cam: on a six the top-down view zooms in and follows the ball over the rope and into the stands */
   ballCam() {
-    const h = this.hit; if (!h || h.ev.type !== 'six' || !h.path.land || !this.bp) return null;
+    const h = this.hit; if (h) { const c = this.diveCam(h); if (c) return c; }
+    if (!h || h.ev.type !== 'six' || !h.path.land || !this.bp) return null;
     const tl = h.ev.t + h.path.land.tl, t = this.hT, k = E.io(clamp((t - .3) / .6, 0, 1)) * (1 - E.io(clamp((t - tl - .7) / .8, 0, 1)));
     if (k <= .001) return null;
     const H = G.H, bx = TD.x(this.bp.x), by = TD.y(this.bp.z) - this.bp.y * TD.k * .8;
@@ -1014,7 +1117,7 @@ class Match {
     const cast = [], lean = (f, a) => a === 'dive' || a === 'throw' ? (f.dx < 0 ? -1 : 1) : undefined;
     for (const f of this.field) {
       const an = this.rivalAnim(f, (f.stp || G.t * 16) + f.ph, true), mv = an[0] === 'run' || an[0] === 'dive';
-      cast.push([f.z, f.x, { who: f.role === 'bowl' ? 'bowler' : f.role === 'wk' ? 'keeper' : 'fielder', team: this.fc, face: mv ? faceFor(f.dx, f.dz) : f.role === 'wk' ? 'back' : 'front', dx: f.dx, anim: an[0], t: an[1], ph: f.ph, lean: lean(f, an[0]), look: f.look, emote: f.e }]);
+      cast.push([f.z, f.x, { who: f.role === 'bowl' ? 'bowler' : f.role === 'wk' ? 'keeper' : 'fielder', team: this.fc, face: mv ? faceFor(f.dx, f.dz) : f.role === 'wk' ? 'back' : 'front', dx: f.dx, anim: an[0], t: an[1], ph: f.ph, lean: lean(f, an[0]), look: f.look, emote: f.e, lift: f.lift }]);
     }
     cast.push([23.8, 0, { who: 'umpire', ph: 2 }]);
     const rs = h.rs, pr = rs ? rs.done + (rs.cur !== null ? clamp((t - rs.cur) / RUN_T, 0, 1) : 0) : 0, fr = pr % 2, u = fr <= 1 ? fr : 2 - fr, mvg = !!(rs && rs.cur !== null && !h.over), up = fr <= 1;
@@ -1033,7 +1136,8 @@ class Match {
     const tr = this.trail;
     for (let i = 1; i < tr.length; i++) { ctx.strokeStyle = this.batI.tr; ctx.globalAlpha = this.view * i / tr.length * .7; ctx.lineWidth = 2 + i / tr.length * 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tr[i - 1][0], tr[i - 1][1]); ctx.lineTo(tr[i][0], tr[i][1]); ctx.stroke(); }
     ctx.globalAlpha = this.view;
-    const bp = this.bp; if (!bp) return; const gx = TD.x(bp.x), gy = TD.y(bp.z);
+    this.drawTry(h, t);
+    const bp = this.bp; if (!bp || this.ballHeld(h, t)) return; const gx = TD.x(bp.x), gy = TD.y(bp.z);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(gx + 2, gy + 2, 5, 3.5, 0, 0, TAU); ctx.fill();
     drawBall(gx, gy - bp.y * TD.k * .8, 5 + bp.y * .4, this.cfg.tod === 'day');
   }
@@ -1121,7 +1225,7 @@ class Match {
         T('SCORE AS MANY AS YOU CAN', 360, y + 318, 28, '#fff'); T(c.wk + ' WICKETS  ·  BOWLERS GET TOUGHER', 360, y + 366, 22, '#ff8fb0');
         ctx.globalAlpha = clamp((t - 1.0) / .25, 0, 1); T('BEST ' + Save.d.best, 360, y + 416, 34, '#ffd23f');
       }
-      ctx.globalAlpha = clamp((t - 1.15) / .3, 0, 1) * (.6 + Math.sin(G.t * 5) * .4); T('TAP TO START', 360, y + 476, 30, '#fff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; startBtn(y + 510, t - .6);
     });
   }
   drawTut() {

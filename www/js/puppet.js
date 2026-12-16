@@ -337,6 +337,36 @@ const Puppet = {
           ctx.fillStyle = '#e8dcc0'; for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(x + k * .03 * hpx - .012 * hpx, y - .02 * hpx); ctx.lineTo(x + k * .03 * hpx, y - .075 * hpx); ctx.lineTo(x + k * .03 * hpx + .012 * hpx, y - .02 * hpx); ctx.fill(); } }); }
     }
   },
+  /* the cheer squads' heads with their ribbons and headbands in a team's colour */
+  cheerHeads(team) {
+    const T2 = this._cheer || (this._cheer = []); let e = T2.find(q => q.c === team);
+    if (!e) { const im = Art.img.cheer; e = { c: team, img: team ? Art._recolour(team, 0, 0, im.width, im.height, im, Art.img.cheer_kit) : im }; T2.unshift(e); T2.length = Math.min(3, T2.length); }
+    return e.img;
+  },
+  /* the cheer outfit over the team shirt: a white chevron with a gold star, and for the girls a pleated skirt that
+     flares as they jump (look.flare: 0..1) */
+  cheerKit(look, F, items, q) {
+    const { hpx, ca, sa, ce, se } = q, col = q.team || '#2f6bff', girl = look.cheer[0] === 'g';
+    const X = p => (-sa * p[0] + ca * p[1]) * hpx, Y = p => (se * ca * p[0] + se * sa * p[1] - ce * p[2]) * hpx, D = p => ce * ca * p[0] + ce * sa * p[1] + se * p[2];
+    const mid = k => [F[0] + (F[6] - F[0]) * k, F[1] + (F[7] - F[1]) * k, F[2] + (F[8] - F[2]) * k], zT = (D(mid(0)) + D(mid(1))) / 2;
+    const a = mid(.18), b = mid(.82), ax = X(a), ay = Y(a), bx = X(b), by = Y(b), L = Math.hypot(bx - ax, by - ay) || 1, rot = Math.atan2(bx - ax, ay - by), w = .088 * hpx;
+    const push = (z, fn) => items.push(Object.assign([z, null, 0, 0, 0, 0, 1, 1, 'kit'], { fn: () => { ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot); fn(); ctx.restore(); } }));
+    push(zT + .028, () => {
+      const y = -L * .74; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+      for (const [c, d, lw] of [['rgba(10,16,60,.28)', .012, .034], ['#ffffff', 0, .032], ['#ffd23f', .034, .014]]) { ctx.strokeStyle = c; ctx.lineWidth = lw * hpx; ctx.beginPath(); ctx.moveTo(-w, y + d * hpx); ctx.lineTo(0, y + .075 * hpx + d * hpx); ctx.lineTo(w, y + d * hpx); ctx.stroke(); }
+      star(0, y + .085 * hpx, .034 * hpx, '#ffd23f', '#a06a00');
+    });
+    if (!girl) return;
+    const n = 9, fl = look.flare || 0, top = .098 * hpx, bot = (.15 + .05 * fl) * hpx, h = (.15 - .035 * fl) * hpx, sw = Math.sin(G.t * 9 + (look.ph || 0)) * .012 * hpx;
+    push(zT + .05, () => {
+      const at = i => { const u = i / n * 2 - 1, s = Math.sin(u * 1.45) / Math.sin(1.45); return [s * top, s * bot + sw, h * (1 - .13 * s * s) + (.012 + .02 * fl) * hpx * Math.sin(i * 2.1 + G.t * 11)]; };
+      for (let i = 0; i < n; i++) {
+        const p = at(i), r = at(i + 1), g = ctx.createLinearGradient(p[1], 0, r[1], 0), c = i % 2 ? '#f4f6ff' : col; g.addColorStop(0, shade(c, -.24)); g.addColorStop(.45, c); g.addColorStop(1, i % 2 ? '#ffffff' : shade(c, .16));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(p[0], 0); ctx.lineTo(r[0] + .6, 0); ctx.lineTo(r[1] + .6, r[2]); ctx.quadraticCurveTo((p[1] + r[1]) / 2, Math.max(p[2], r[2]) + .012 * hpx, p[1], p[2]); ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff'; rr(-top - 1, -.016 * hpx, top * 2 + 2, .032 * hpx, .014 * hpx); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-top, -.004 * hpx, top * 2, .009 * hpx);
+    });
+  },
   /* How a creature moves (2026-12-10, the user: "some characters should hover, not run ... robots smooth ... Toyland
      jumping ... only humans do the hand movements, the others their own actions"). Running and walking become a float
      (ghosts, vampires, the jelly aliens), a glide on thrusters (robots) or a hop (teddies); cheering and moping become each
@@ -381,6 +411,7 @@ const Puppet = {
     o = o || {}; if (rigName === 'hero' && o.fem && RIG.heroine) rigName = 'heroine';
     const AL = o.look && o.look.sp && window.ALIENS && Art.img.aliens ? ALIENS.sp[o.look.sp + (o.look.v || '')] || ALIENS.sp[o.look.sp] : null;   // aliens keep their own look whoever you play as (one of four heads)
     if (!o.asIs && !AL && typeof heroFem === 'function' && heroFem() && RIG[this.WOMEN[rigName]]) rigName = this.WOMEN[rigName];
+    const CH = o.look && o.look.cheer && window.CHEER && Art.img.cheer ? CHEER.h[o.look.cheer] : null;      // a cheer girl or boy: her own head and outfit on the shared body
     const rig = RIG[rigName]; let c = rig.clips[clipName] || rig.clips.stand || rig.clips.nstand || rig.clips.wait;
     const mot = AL ? this.gait(o.look.sp, clipName, t, rig) : null;      // creatures move their own way (no human running or arm-waving)
     if (mot && mot.clip) { clipName = mot.clip; c = rig.clips[clipName] || c; t = mot.t; }
@@ -408,8 +439,9 @@ const Puppet = {
       const V = rig.views[v[0]] || rig.views.front, side = v[0] === 'side' && !!rig.views.side;   // the umpire has a front view only
       if (AL && (o.look.sp === 'bolt' || o.look.sp === 'ghost') && /^(uleg|lleg|foot)/.test(name)) return;   // the robot has no legs: he rolls on a hover ball
       if (AL && /^(uarm|larm)/.test(name)) return;                               // nor human arms: alienArms draws tentacles, robot arms or clawed limbs
-      const ah = AL && name === 'head', p = ah ? AL[v[0]] || AL.front : V.parts[(name === 'head' && ex >= 0 && v[0] === 'front' ? 'expr' + ex : name) + (s ? '_' + (side ? 'r' : s) : '')]; if (!p) return;
-      const k = hpx / V.H * (ah ? AL.u / ALIENS.ppu : 1); let ax = px(ia), ay = py(ia), dx, dy;      // an alien head: its atlas pixels scaled to the rig's
+      if (CH && name === 'head') v = ['front', 0];
+      const ah = (AL || CH) && name === 'head', p = ah ? CH || AL[v[0]] || AL.front : V.parts[(name === 'head' && ex >= 0 && v[0] === 'front' ? 'expr' + ex : name) + (s ? '_' + (side ? 'r' : s) : '')]; if (!p) return;
+      const k = hpx / V.H * (ah ? CH ? 1 / CHEER.s : AL.u / ALIENS.ppu : 1); let ax = px(ia), ay = py(ia), dx, dy;      // an alien head: its atlas pixels scaled to the rig's
       if (opt && opt.dir !== undefined) { dx = (-sa * F[opt.dir] + ca * F[opt.dir + 1]); dy = (se * ca * F[opt.dir] + se * sa * F[opt.dir + 1] - ce * F[opt.dir + 2]); } else { dx = px(ib) - ax; dy = py(ib) - ay; }
       const L = Math.hypot(dx, dy), art = Math.atan2(p[7] - p[5], p[6] - p[4]), al = Math.hypot(p[6] - p[4], p[7] - p[5]);
       let ang = art, sA = k;
@@ -417,13 +449,13 @@ const Puppet = {
         if (L > opt.min && (!opt.sideOnly || side)) { ang = Math.atan2(dy, dx); if (opt.damp) { let d = ang - art; d = Math.atan2(Math.sin(d), Math.cos(d)); ang = art + d * opt.damp; } }
       }
       else { if (L > 1e-3) ang = Math.atan2(dy, dx); sA = clamp(L / al, k * (opt ? opt.lo : .34), k * 1.25); }  // bones: foreshorten along the bone
-      items.push([(dz(ia) + (ib === undefined ? dz(ia) : dz(ib))) / 2 + this.BIAS[name] + (opt && opt.z || 0), p, ax, ay, ang, art, sA, k * (v[1] ? -1 : 1), name + s, v[0], ah ? Art.img.aliens : null]);
+      items.push([(dz(ia) + (ib === undefined ? dz(ia) : dz(ib))) / 2 + this.BIAS[name] + (opt && opt.z || 0), p, ax, ay, ang, art, sA, k * (v[1] ? -1 : 1), name + s, v[0], ah ? CH ? this.cheerHeads(o.team) : Art.img.aliens : null]);
     };
     const split = o.lock === 'back' && (rig.views[vT[0]] || {}).parts && rig.views[vT[0]].parts.chest;   // batting from behind: hips and chest are two bones, so he bends and turns over his legs
     if (split) { part(vP, 'hips', '', 0, 3, { lo: .7 }); part(vT, 'chest', '', 3, 6, { lo: .78 }); } else part(vT, 'torso', '', 0, 6, { lo: .78 });
     part(vH, 'head', '', 6, undefined, { dir: 54, min: .25, damp: .6 });      // big heads read better held a little more upright than the neck
     const hi = items[items.length - 1];                      // her ponytail: hung from the helmet (or cap) and swinging on a spring
-    if (hi && hi[8] === 'head') {
+    if (hi && hi[8] === 'head' && !CH) {
       const V = rig.views[hi[9]] || {}, tp = V.parts && V.parts.tail, ta = V.tailAt;
       if (tp && ta) {
         const c0 = Math.cos(-hi[5]), s0 = Math.sin(-hi[5]), x = (ta[0] * c0 - ta[1] * s0) * hi[6], y = (ta[0] * s0 + ta[1] * c0) * hi[7];
@@ -438,6 +470,7 @@ const Puppet = {
       part(vP, 'foot', s, hj + 6, undefined, { dir: s === 'r' ? 57 : 60, min: .32, sideOnly: 1 });   // shoes seen from the front or back keep their drawn angle
     }
     if (AL) { const q = { hpx, ca, sa, ce, se, team: o.team }; this.alienBody(o.look, clipName, F, items, q); this.alienArms(o.look, F, items, q); this.alienKit(o.look, F, items, q); }
+    if (CH) this.cheerKit(o.look, F, items, { hpx, ca, sa, ce, se, team: o.team });
     let backHands = null;
     if (o.lock === 'back') {                                 // seen from behind. In the stance his hands (and the bat) are behind his body; in a shot (o.batFront) the gloves and bat come in front of it
       const tz = (items.find(it => it[8] === 'torso' || it[8] === 'chest') || [0])[0], far = dz(9) < dz(18) ? 'r' : 'l';   // the arm on the far side of his body
@@ -458,6 +491,7 @@ const Puppet = {
     const rk = mem && mem.rk;                                // layering hysteresis: two parts at nearly the same depth keep last frame's order, so an arm
     items.sort((p, q) => { const d = p[0] - q[0]; if (rk && Math.abs(d) < .022) { const a = rk[p[8]], b = rk[q[8]]; if (a !== undefined && b !== undefined) return a - b; } return d; });   // can't flicker in front of and behind the body
     if (mem) { const r = mem.rk = {}; items.forEach((it, i) => { r[it[8]] = i; }); }
+    if (mot) for (const h of this.hands) { h[0] += mot.x * hpx; h[1] += mot.y * hpx; }
     ctx.save(); ctx.translate(X, Y);
     if (o.rot) ctx.rotate(o.rot);
     if (o.mirror || o.sx || o.sy) ctx.scale((o.mirror ? -1 : 1) * (o.sx || 1), o.sy || 1);

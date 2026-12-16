@@ -149,7 +149,7 @@ class DuelMatch extends BowlMatch {
       ctx.globalAlpha = clamp((t - .8) / .25, 0, 1);
       T('BOWLER USES THE BOTTOM OF THE SCREEN  ·  BATTER SWIPES ABOVE IT', 360, y + 528, 15, '#9fd0ff', 'center', { it: false, w: 800, max: 580 });
       if (G.kb) T('KEYS    BOWLER: ARROWS, 1-4, SPACE      BATTER: ARROWS / WASD', 360, y + 556, 14, '#9fd0ff', 'center', { it: false, w: 800, max: 590 });
-      ctx.globalAlpha = clamp((t - 1) / .3, 0, 1) * (.6 + Math.sin(G.t * 5) * .4); T('TAP TO START', 360, y + 610, 30, '#fff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; startBtn(y + 644, t - .6);
     });
   }
   drawPause() { const D = this.cfg.duel; mpPause(this, () => new DuelMatch(duelCfg(newDuel(D.overs, D.first), 1)), () => new Multi()); }
@@ -317,7 +317,7 @@ class ChallengeMatch extends Match {
       ctx.globalAlpha = clamp((t - 1) / .25, 0, 1);
       T(`${c.overs} OVERS  ·  ${c.wk} WICKETS  ·  ${CH_DIFF[c.dl]}`, 360, y + 404, 24, '#5dff9b', 'center', { max: 560 });
       T(b ? 'YOU FACE THE SAME BOWLING YOUR FRIEND DID' : 'YOUR FRIEND WILL FACE THE SAME BOWLING', 360, y + 440, 15, '#c3ccff', 'center', { it: false, w: 800 });
-      ctx.globalAlpha = clamp((t - 1.15) / .3, 0, 1) * (.6 + Math.sin(G.t * 5) * .4); T('TAP TO START', 360, y + 494, 30, '#fff'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1; startBtn(y + 530, t - .6);
     });
   }
   drawPause() { const ch = this.cfg.ch; mpPause(this, () => new ChallengeMatch(challengeCfg(ch)), () => new Multi()); }

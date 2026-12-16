@@ -11,6 +11,20 @@ function popAt(x, y, sc, alpha, fn) {
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); ctx.globalAlpha *= Math.min(1, alpha); fn(); ctx.restore();
 }
 
+/* the big START button on a match's intro card (a tap anywhere still starts): it drops in, then beats, with rings
+   rippling out, a shine sweeping across and its arrow nudging forward. t: seconds since it should appear */
+function startBtn(y, t, label) {
+  const u = clamp(t / .42, 0, 1); if (u <= 0) return;
+  const w = 400, h = 104, x = 360, live = t > .5, beat = live ? Math.pow(Math.max(0, Math.sin(t * 4.2)), 6) * .05 : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(E.back(u) + beat, E.back(u) + beat); ctx.translate(-x, -y); ctx.globalAlpha *= Math.min(1, u * 2);
+  if (live) for (let k = 0; k < 2; k++) { const r = (t * .75 + k * .5) % 1, g = r * 34; ctx.strokeStyle = `rgba(255,210,63,${.6 * (1 - r)})`; ctx.lineWidth = 6 * (1 - r) + 1; rr(x - w / 2 - g, y - h / 2 - g * .8, w + g * 2, h + g * 1.6, 34 + g); ctx.stroke(); }
+  Btn(x, y, w, h, label || 'START', { fs: 54, dx: 22, nokb: 1 });
+  const ax = x - 118 + (live ? Math.sin(t * 8.4) * 5 : 0); ctx.fillStyle = '#1b1440'; ctx.strokeStyle = '#1b1440'; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax - 13, y - 19); ctx.lineTo(ax + 19, y); ctx.lineTo(ax - 13, y + 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (live) { const s = (t % 2.2) / .7; if (s < 1) { rr(x - w / 2, y - h / 2, w, h, h * .3); ctx.clip(); const sx = x - w / 2 - 70 + (w + 140) * s; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(sx - 12, y - h / 2); ctx.lineTo(sx + 34, y - h / 2); ctx.lineTo(sx + 6, y + h / 2); ctx.lineTo(sx - 40, y + h / 2); ctx.fill(); } }
+  ctx.restore();
+}
+
 /* text whose letters land one after another with an elastic overshoot */
 function popText(s, x, y, size, col, t, o) {
   o = o || {}; const gap = o.gap === undefined ? .035 : o.gap, dur = o.dur || .34;
