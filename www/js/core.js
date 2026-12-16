@@ -49,6 +49,7 @@ const Save = {
   load() { try { const s = JSON.parse(localStorage.getItem(this.key)); if (s) Object.assign(this.d, s); } catch (e) { } },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { } }
 };
+if (/[?&]new\b/.test(location.search)) { Save.key += '.new'; try { localStorage.removeItem(Save.key); } catch (e) { } }   // ?new: try the game as a new player, on a save of its own (start.js)
 Save.load();
 const unlockAll = () => !!Save.d.unlockAll;          // every match and mode opened, without changing the stars won (2026-12-09)
 function buzz(ms) { try { if (Save.d.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
@@ -347,9 +348,9 @@ function loop(now) {
   ctx.setTransform(G.px, 0, 0, G.px, 0, 0);
   if (G.next) { Input.tap = null; Input.swipe = null; }
   G.bi = 0; if ((typeof Ads !== 'undefined') && Ads.on) Ads.frame(dt); else if (G.scene) G.scene.frame(dt);
-  if (typeof Fame !== 'undefined') Fame.draw();                      // the fame toast, over any screen (cup.js)
+  if (typeof Fame !== 'undefined' && First.open('cup')) Fame.draw(); if (typeof First !== 'undefined') First.draw();                      // the fame toast, over any screen (cup.js)
   G.bn = G.bi; if (G.nav && G.bn) G.focus = ((G.focus + G.nav) % G.bn + G.bn) % G.bn; if (G.focus >= G.bn) G.focus = Math.max(0, G.bn - 1); G.nav = 0;
-  if (G.next) { G.fade = Math.min(1, G.fade + dt * 5); if (G.fade >= 1) { G.scene = G.next(); G.next = null; G.focus = G.scene.defFocus || 0; } }
+  if (G.next) { G.fade = Math.min(1, G.fade + dt * 5); if (G.fade >= 1) { G.scene = G.next(); G.next = null; First.on(G.scene); G.focus = G.scene.defFocus || 0; } }
   else if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 3.5);
   if (G.fade > 0) { ctx.fillStyle = `rgba(5,8,20,${G.fade})`; ctx.fillRect(0, 0, G.W, G.H); }
   Input.tap = null; Input.swipe = null; Input.press = null; Input.space = 0; Input.enter = 0; Input.num = 0;

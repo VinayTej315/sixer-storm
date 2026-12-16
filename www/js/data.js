@@ -1,18 +1,19 @@
 'use strict';
 let FIELD_K = 1.3;                                          // fielding sharpness (match.js plan): 1 was the old field
 const ME = { n: 'STORM XI', s: 'SX', c1: '#2f6bff', c2: '#ffd23f' };
+/* toy: their home ground is Toy City (render.js, build/rigs): its skyline, and its little houses and cars in the top view */
 const TEAMS = [
-  { n: 'ROYAL TIGERS', s: 'RT', c1: '#f6a21a', c2: '#3a1d6e' },
+  { n: 'ROYAL TIGERS', s: 'RT', c1: '#f6a21a', c2: '#3a1d6e', toy: 1 },
   { n: 'EMERALD VIPERS', s: 'EV', c1: '#19c37d', c2: '#083b2a' },
   { n: 'CRIMSON KINGS', s: 'CK', c1: '#e23b4a', c2: '#3a0a14' },
   { n: 'DESERT FALCONS', s: 'DF', c1: '#e9b44c', c2: '#5a3210' },
-  { n: 'OCEAN SHARKS', s: 'OS', c1: '#19b5e6', c2: '#0a2b55' },
+  { n: 'OCEAN SHARKS', s: 'OS', c1: '#19b5e6', c2: '#0a2b55', toy: 1 },
   { n: 'IRON RHINOS', s: 'IR', c1: '#9aa7b8', c2: '#1d2633' },
   { n: 'BLAZE LIONS', s: 'BL', c1: '#ff6b2c', c2: '#40140a' },
-  { n: 'THUNDER BOLTS', s: 'TB', c1: '#a06bff', c2: '#1c1140' },
+  { n: 'THUNDER BOLTS', s: 'TB', c1: '#a06bff', c2: '#1c1140', toy: 1 },
   { n: 'NIGHT OWLS', s: 'NO', c1: '#c9a227', c2: '#23253f' },
   { n: 'JUNGLE PANTHERS', s: 'JP', c1: '#3ddc97', c2: '#102a26' },
-  { n: 'SCARLET HAWKS', s: 'SH', c1: '#ff4f79', c2: '#3d0f24' },
+  { n: 'SCARLET HAWKS', s: 'SH', c1: '#ff4f79', c2: '#3d0f24', toy: 1 },
   { n: 'GOLDEN EMPIRE', s: 'GE', c1: '#ffd23f', c2: '#4a2b00' }
 ];
 /* your batter: 'm' the male hero, 'f' Storm Striker #7 (the female hero batter). The whole of your XI bats as the one you pick. */

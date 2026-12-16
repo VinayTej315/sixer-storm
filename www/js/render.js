@@ -32,7 +32,7 @@ function buildPerspBG(todK, opp) {
   /* Art bible E1: the stadium render supplies sky, stands and outfield; the game draws the pitch on top
      so the ball's flight lines up exactly. The render is pinned so its boundary rope sits on the field's far edge.
      An alien side (Galactic Tour) plays at home: its planet's stadium (build/aliens/planets.py). */
-  const H = G.H, st = ART.stadium, im = (opp && opp.planet && Art.img['pl_' + opp.planet]) || Art.img[todK], rope = P.y(0, P.farRope()), k = 720 / st.size[0];
+  const H = G.H, st = ART.stadium, im = (opp && opp.planet && Art.img['pl_' + opp.planet]) || (opp && opp.toy && Art.img['toy_' + todK]) || Art.img[todK], rope = P.y(0, P.farRope()), k = 720 / st.size[0];
   return layer(() => {
     ctx.fillStyle = '#0b1030'; ctx.fillRect(0, 0, 720, H);
     ctx.drawImage(im, 0, 0, st.size[0], st.rope, 0, rope - st.rope * k, 720, st.rope * k);                   // sky + stands
@@ -61,8 +61,12 @@ function buildPerspBG(todK, opp) {
 
 /* What lies round the stadium in the top view (seen when the ball-cam follows a six out of the ground): a ring road with
    car parks, trees, city blocks and floodlight masts; lit windows and street lights after dark. Same layout every time. */
+function toyBit(kind, i, x, y, w, rot) {                      // a Toy City building (b) or car (c), w wide, centred
+  const [sx, sy, sw, sh] = TOYCITY[kind][i % TOYCITY[kind].length], h = w * sh / sw; ctx.save(); ctx.translate(x, y); if (rot !== undefined) ctx.rotate(rot); ctx.drawImage(Art.img.toycity, sx, sy, sw, sh, -w / 2, -h / 2, w, h); ctx.restore();
+}
 function drawSurrounds(todK, cx, cy, k, opp) {
   if (opp && opp.planet) return drawPlanetSurrounds(opp.planet, cx, cy, k);
+  const toy = opp && opp.toy && window.TOYCITY;
   const night = todK === 'night', dusk = todK === 'dusk', R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(91237), rnd = (a, b) => a + (b - a) * R();
   const ell = (m, c, st, lw, dash) => { ctx.beginPath(); ctx.ellipse(cx, cy, (FLD.a + m) * k, (FLD.b + m) * k, 0, 0, TAU); if (c) { ctx.fillStyle = c; ctx.fill(); } if (st) { ctx.strokeStyle = st; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); } };
   const C = night ? { land: '#141b2e', park: '#1c2436', road: '#262d3f', line: 'rgba(255,220,120,.35)', tree: '#0f2a22', tree2: '#18402f', plaza: '#2a3146', roofs: ['#2b3247', '#323a52', '#262c40', '#3a4058'], car: ['#5a6a8a', '#7a3a3a', '#3a5a7a', '#8a8a96'] }
@@ -74,6 +78,12 @@ function drawSurrounds(todK, cx, cy, k, opp) {
     const dx = (x + 42 - cx) / ((FLD.a + 30) * k), dy = (y + 40 - cy) / ((FLD.b + 30) * k); if (dx * dx + dy * dy < 1) continue;   // the stadium grounds
     ctx.fillStyle = C.park; ctx.fillRect(x, y, 92, 84);
     if (R() < .22) { for (let i = 0; i < 7; i++) tree(x + rnd(10, 82), y + rnd(10, 74), rnd(7, 12)); continue; }   // a little park
+    if (toy) {                                               // Toy City: two little houses on a lawn
+      ctx.fillStyle = night ? '#1d3a33' : dusk ? '#5c7d48' : '#86cf6b'; rr(x + 4, y + 4, 84, 76, 8); ctx.fill();
+      for (let i = 0; i < 2; i++) { const b = Math.floor(R() * 12), s = TOYCITY.b[b], w = s[2] * .56, h = s[3] * .56, bx = x + 25 + i * 42, by = y + 74 - h / 2; ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(bx - w / 2 + 5, by + h / 2 - 12, w, 16, 4); ctx.fill(); toyBit('b', b, bx, by, w); }
+      if (night || dusk) { ctx.fillStyle = night ? 'rgba(10,16,48,.55)' : 'rgba(110,40,50,.22)'; ctx.fillRect(x, y - 30, 100, 114); if (night) for (let w = 0; w < 9; w++) { ctx.fillStyle = 'rgba(255,214,120,.9)'; ctx.fillRect(x + rnd(12, 80), y + rnd(22, 70), 3, 3); } }
+      continue;
+    }
     for (let i = 0; i < 3; i++) {                            // two or three buildings to a block
       const bw = rnd(26, 44), bh = rnd(24, 38), bx = x + rnd(4, 92 - bw - 4), by = y + rnd(4, 84 - bh - 4), roof = C.roofs[Math.floor(R() * C.roofs.length)];
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(bx + 5, by + 6, bw, bh);   // shadow
@@ -225,7 +235,9 @@ function drawLiveSurrounds(opp, todK, cx, cy, k) {
   const t = G.t, pl = opp && opp.planet, night = todK === 'night' || todK === 'dusk';
   const inside = (x, y, m) => { const dx = (x - cx) / ((FLD.a + m) * k), dy = (y - cy) / ((FLD.b + m) * k); return dx * dx + dy * dy < 1; };
   const onRing = (u, m) => { const a = u * TAU; return [cx + Math.cos(a) * (FLD.a + m) * k, cy + Math.sin(a) * (FLD.b + m) * k, a]; };
+  let cn = 0; const toy = !pl && opp && opp.toy && window.TOYCITY;
   const car = (x, y, a, c, w = 12, h = 6) => {
+    if (toy) { toyBit('c', cn++, x, y, 11, a - Math.PI / 2); if (night) spot(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 10, 'rgba(255,240,180,.55)'); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w, h);
     ctx.fillStyle = c; rr(-w / 2, -h / 2, w, h, 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(w * .05, -h / 2 + 1, w * .25, h - 2);
     if (night) { ctx.fillStyle = 'rgba(255,240,180,.95)'; ctx.fillRect(w / 2 - 1, -h / 2, 2, 2); ctx.fillRect(w / 2 - 1, h / 2 - 2, 2, 2); }

@@ -21,7 +21,8 @@ function cheerCast(sp) {                                     // who comes out: f
   const row = [p(g[0]), p(b[0]), p(g[1]), p(b[1])], mk = sp ? [sp, sp] : sh(PLANETS.slice()).slice(0, 2);
   if (Math.random() < .5) row.reverse();
   if (sp) row[Math.random() < .5 ? 0 : 3] = al(sp, v + 2);
-  return { row, back: mk.map((t, i) => al(t, v + i)) };
+  const back = mk.map((t, i) => al(t, v + i)); if (!sp && window.FANS) back[randi(0, 1)] = { guest: pick(Guests.KS) };   // an Earth side: one creature mascot and one guest (fans.js)
+  return { row, back };
 }
 /* a fluffy pom-pom: layered ribbons, dark at the heart and bright at the tips (drawn once per colour) */
 const POMS = {};
@@ -72,7 +73,10 @@ Object.assign(Match.prototype, {
       Puppet.draw(m.rig, R, (sq.t * 1.15 + (i % 2) * .21) % dur, x, Y, hp, { az: x < 360 ? 80 : 100, el: 8, team: sq.col, look: m.look, asIs: 1, sx: 1 + land * .05, sy: 1 - land * .06 });
       if (poms) for (const [hx, hy] of (Puppet.hands || []).map(h => h.slice())) { const s = hp * .27 * (1 + .1 * Math.sin(sq.t * 21 + hx)); ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.sin(sq.t * 17 + i) * .5); ctx.drawImage(pom, -s / 2, -s / 2, s, s); ctx.restore(); }
     };
-    sq.back.forEach((m, i) => dance(m, i + 5, i ? 594 : 126, 96, 196, false));                // the mascots, up behind each pair
+    sq.back.forEach((m, i) => {
+      if (!m.guest) return dance(m, i + 5, i ? 594 : 126, 96, 196, false);
+      const j = Math.abs(Math.sin(sq.t * 7.4 + i * 1.6)); Guests.draw(m.guest, 'cheer', sq.t, i ? 594 : 126, base - 168 - j * 24 * up, 214, 1 - j * .3);
+    });                // the mascots, up behind each pair
     [[66, 0], [186, 22], [534, 22], [654, 0]].forEach(([x, lift], i) => dance(sq.row[i], i, x, lift, 250, true));
   }
 });

@@ -100,7 +100,7 @@ function lastCfg() {
   return { mode: 'last', opp: pick(TEAMS), overs: 1, wk: 2, target: Math.round(11 + k * 1.4 + rand(-1, 2)), d: Math.min(1.8, .5 + k * .16), tod: pick(['dusk', 'night']), sm0: .5,
     title: 'LAST OVER  ·  ' + (st ? 'STREAK ' + st : 'CHASE IT DOWN') };
 }
-function mkMatch(cfg) { return cfg.bowl ? new BowlMatch(cfg) : new Match(cfg); }
+function mkMatch(cfg) { return cfg.mode === 'first' ? new FirstMatch(cfg) : cfg.bowl ? new BowlMatch(cfg) : new Match(cfg); }
 
 /* the logo: SIXER in heavy metallic gold with a bolt of lightning through the X (it flashes with the storm), and STORM
    on an electric-blue ribbon underneath. t: seconds since the screen opened; s: the scene (for the storm's flashes). */
@@ -157,12 +157,26 @@ class Menu {
     const fl = u - T0 - rel;                                                                        // thrown: up and away into the storm
     if (fl > 0 && fl < .8 && this.mateBall) { const k = fl / .8, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (1 - k * k); drawBall(this.mateBall[0] - 330 * fl, this.mateBall[1] - 900 * fl + 420 * fl * fl, r * (1 - .45 * k), true); ctx.globalAlpha = a0; }
   }
-  constructor() { menuBG(this); stormInit(this); this.help = false; this.defFocus = 5; this.at = G.t; }   // focus: missions, spin, calendar, sound, music, then PLAY
+  constructor() { menuBG(this); stormInit(this); this.help = false; this.defFocus = 2 + ['ms', 'spin', 'gift'].filter(k => First.open(k)).length; this.at = G.t; }   // focus: missions, spin, calendar, sound, music, then PLAY
+  /* the modes that are open, in order, then (while the game is still opening up) the next one, locked */
+  modes() {
+    const cupNow = Save.d.cup, K = ['tour', 'cup', 'quick', 'chal', 'smash', 'multi'], nx = First.next;
+    const all = [
+      ['TOUR', 'TEAMS ON EARTH & IN SPACE', ico3('globe', icoGlobe, 78), '#5dd6ff', () => new TourHub(), !Save.d.galSeen],
+      ['TOURNAMENTS', cupNow ? 'CUP IN PROGRESS' : 'WIN CUPS & BIG PRIZES', ico3('trophy', icoTrophy, 78), '#ffd23f', () => new CupScene()],
+      ['QUICK MATCH', 'ONE FAST GAME', ico3('quick', icoBolt, 78), '#7dffd8', () => new Quick('full')],
+      ['CHALLENGES', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3 + '  HIT THE TARGETS', ico3('target', icoTarget, 74), '#ff8fb0', () => new Challenges(), !Save.d.chalSeen],
+      ['SUPER SMASH', 'NO LIMIT  ·  BEST ' + Save.d.best, ico3('flame', icoFlame, 80), '#ff6b5a', () => new Match(smashCfg())],
+      ['2 PLAYERS', 'PLAY WITH A FRIEND', ico3('players', icoPlayers, 80), '#b48cff', () => new Multi(), !Save.d.mpSeen]];
+    const L = all.filter((m, i) => First.open(K[i]));
+    if (nx) L.push([nx.n, First.fresh ? 'PLAY YOUR FIRST MATCH' : 'OPENS AFTER 1 MORE MATCH', (x, y) => lockIcon(x, y, '#9fb0ff', 1.5), '#9fb0ff', null]);
+    return L;
+  }
   back() { if (this.prize) { this.prize = null; return; } if (this.dp) { if (!this.sp) this.dp = 0; return; } if (!this.help) return false; this.help = false; }
   frame(dt) {
     const H = G.H, t = G.t - this.at - .12; drawMenuBG(this); if (this.world) drawWorldAir(this.world, H); else drawStorm(this, H, dt);
     /* layout from the bottom up: the bar of extras, two rows of modes, the career card, then the hero under the logo */
-    const navY = H - 50, g2 = navY - 104, g1 = g2 - 102, playY = g1 - 112, ly = Math.max(118, H * .1);   /* bottom up: extras bar, two rows of mode cards, PLAY, the hero, the logo */   /* bottom up: extras bar, the row of modes, PLAY, the hero, the logo */
+    const navY = H - 50, g2 = navY - 104, modes = this.modes(), g1 = modes.length > 3 ? g2 - 102 : g2, playY = g1 - 112, ly = Math.max(118, H * .1);   /* bottom up: extras bar, two rows of mode cards, PLAY, the hero, the logo */   /* bottom up: extras bar, the row of modes, PLAY, the hero, the logo */
     drawLogo(360, ly, t, this);
     /* The hero plays the game's signature moment on a loop: bat on his shoulder, tosses the ball, then thrusts the bat to the
        sky and the storm strikes it. */
@@ -208,8 +222,9 @@ class Menu {
     ctx.globalAlpha = clamp(t / .3, 0, 1); coinPill(24, 52); ctx.globalAlpha = 1;
     const done = STAGES.findIndex((q, i) => !Save.d.stars[i]), nxt = done < 0 ? 12 : done + 1;
     const ts = Object.values(Save.d.stars).reduce((a, b) => a + b, 0), bin = i => stag(t - .62, i, .06, .32);
-    if (!this.dpAuto && t > 1.4 && !this.help && !this.dp && !Daily.check().got) { this.dpAuto = 1; this.dp = 'gift'; this.dpAt = G.t; G.focus = 0; }   // today's reward pops up once
+    if (!this.dpAuto && t > 1.4 && !this.help && !this.dp && First.open('gift') && !First.due && !Daily.check().got) { this.dpAuto = 1; this.dp = 'gift'; this.dpAt = G.t; G.focus = 0; }   // today's reward pops up once
     if (this.dp) { drawDaily(this, H); return; }
+    if (First.due && t > .5) { First.panel(this, H); return; }      // something new has opened (start.js)
     if (this.help) {
       const th = G.t - this.helpAt; ctx.fillStyle = `rgba(6,8,30,${.82 * clamp(th / .25, 0, 1)})`; ctx.fillRect(0, 0, 720, H);
       const hy = Math.max(150, H * .16);                         // batting page, then the bowling page
@@ -217,35 +232,29 @@ class Menu {
       ctx.globalAlpha = clamp((th - .5) / .3, 0, 1); T((this.helpPg ? 2 : 1) + ' / 2', 360, hy - 28, 18, '#9fb0ff', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1;
       return;
     }
-    const cl = Daily.claimable();
-    if (Tile(584, 52, 64, 64, '', (x, y) => missionIcon(x, y), { in: stag(t, 0, 0, .3), r: 32 })) { this.dp = 'ms'; this.dpAt = G.t; G.focus = 0; }
+    const oMs = First.open('ms'), oSp = First.open('spin'), oGi = First.open('gift'), cl = oMs && Daily.claimable();
+    if (oMs && Tile(584, 52, 64, 64, '', (x, y) => missionIcon(x, y), { in: stag(t, 0, 0, .3), r: 32 })) { this.dp = 'ms'; this.dpAt = G.t; G.focus = 0; }
     // the login calendar and the lucky spin (daily.js), a red dot when something is waiting
-    const lr = Login.ready(), sf = Spin.free();
-    if (Tile(356, 52, 64, 64, '', (x, y) => { if (!ui3d('wheel', x, y + 2, 62)) stormIcon(x, y, .3, '#ffd23f'); }, { in: stag(t, 4, 0, .3), r: 32, iy: 0 })) { this.dp = 'spin'; this.dpAt = G.t; G.focus = 0; }
-    if (Tile(432, 52, 64, 64, '', (x, y) => { if (!ui3d('calendar', x, y + 2, 58)) missionIcon(x, y); }, { in: stag(t, 3, 0, .3), r: 32, iy: 0 })) { this.dp = 'gift'; this.dpAt = G.t; G.focus = 0; }
-    if (t > .4) { const sc = 1 + Math.sin(G.t * 6) * .08; if (sf) { circ(382, 28, 13 * sc, '#ff4d5e'); T('' + sf, 382, 29, 15, '#fff', 'center', { it: false }); } if (lr) { circ(458, 28, 13 * sc, '#ff4d5e'); T('!', 458, 29, 16, '#fff', 'center', { it: false }); } }
+    const lr = oGi && Login.ready(), sf = oSp && Spin.free();
+    if (oSp && Tile(356, 52, 64, 64, '', (x, y) => { if (!ui3d('wheel', x, y + 2, 62)) stormIcon(x, y, .3, '#ffd23f'); }, { in: stag(t, 4, 0, .3), r: 32, iy: 0 })) { this.dp = 'spin'; this.dpAt = G.t; G.focus = 0; }
+    const sh = oMs ? 0 : 76;                                // before the missions open, the icons close up the gap
+    if (oGi && Tile(432 + sh, 52, 64, 64, '', (x, y) => { if (!ui3d('calendar', x, y + 2, 58)) missionIcon(x, y); }, { in: stag(t, 3, 0, .3), r: 32, iy: 0 })) { this.dp = 'gift'; this.dpAt = G.t; G.focus = 0; }
+    if (t > .4) { const sc = 1 + Math.sin(G.t * 6) * .08; if (sf) { circ(382, 28, 13 * sc, '#ff4d5e'); T('' + sf, 382, 29, 15, '#fff', 'center', { it: false }); } if (lr) { circ(458 + sh, 28, 13 * sc, '#ff4d5e'); T('!', 458 + sh, 29, 16, '#fff', 'center', { it: false }); } }
     if (cl && t > .4) { const sc = 1 + Math.sin(G.t * 6) * .08; circ(610, 28, 13 * sc, '#ff4d5e'); T('' + cl, 610, 29, 15, '#fff', 'center', { it: false }); }
     if (Tile(660, 52, 64, 64, '', (x, y, c) => icoSound(x, y, '#ffffff', .9, !!Save.d.sound), { in: stag(t, 1, 0, .3), r: 32 })) { Save.d.sound ^= 1; Save.save(); Sfx.mute(!Save.d.sound); }
-    if (Tile(508, 52, 64, 64, '', (x, y, c) => icoMusic(x, y - 1, '#ffffff', .9, Save.d.music !== 0), { in: stag(t, 2, 0, .3), r: 32 })) { Save.d.music = Save.d.music === 0 ? 1 : 0; Save.save(); Sfx.music(); }
+    if (Tile(508 + sh, 52, 64, 64, '', (x, y, c) => icoMusic(x, y - 1, '#ffffff', .9, Save.d.music !== 0), { in: stag(t, 2, 0, .3), r: 32 })) { Save.d.music = Save.d.music === 0 ? 1 : 0; Save.save(); Sfx.music(); }
     // PLAY: the career, one big gold button
-    const C = careerData(), cu = bin(0);
-    const sub = C.done ? 'SEASON ' + C.s + ' COMPLETE  ·  START THE NEXT' : C.r >= 5 ? 'CAREER  ·  SEASON ' + C.s + '  ·  THE FINAL' : 'CAREER  ·  SEASON ' + C.s + '  ·  ROUND ' + (C.r + 1) + ' OF 5';
-    if (Btn(360, playY, 600, 112, 'PLAY', { sub, fs: 52, sfs: 16, in: cu, pulse: 1, r: 34 })) G.go(() => new Career());
-    if (!Save.d.careerSeen && cu > .7) newDot(632, playY - 54);
+    const cu = bin(0), car = First.open('career'), C = car ? careerData() : null;
+    const tn = STAGES.findIndex((q, i) => !Save.d.stars[i]), sub = !car ? (First.fresh ? 'YOUR FIRST CHASE  ·  6 BALLS' : 'WORLD TOUR  ·  MATCH ' + (tn < 0 ? 12 : tn + 1) + '  ·  ' + TEAMS[tn < 0 ? 11 : tn].n) : C.done ? 'SEASON ' + C.s + ' COMPLETE  ·  START THE NEXT' : C.r >= 5 ? 'CAREER  ·  SEASON ' + C.s + '  ·  THE FINAL' : 'CAREER  ·  SEASON ' + C.s + '  ·  ROUND ' + (C.r + 1) + ' OF 5';
+    if (Btn(360, playY, 600, 112, 'PLAY', { sub, fs: 52, sfs: 16, in: cu, pulse: 1, r: 34 })) G.go(() => car ? new Career() : First.fresh ? new FirstMatch(firstCfg()) : new Match(tourCfg(tn < 0 ? 11 : tn)));
+    if (car && !Save.d.careerSeen && cu > .7) newDot(632, playY - 54);
     // the modes: six clear cards, each says what it is
-    const galSt = ts + Object.values(Save.d.gal || {}).reduce((a, b) => a + b, 0), cupNow = Save.d.cup;
-    const modes = [
-      ['TOUR', 'TEAMS ON EARTH & IN SPACE', ico3('globe', icoGlobe, 78), '#5dd6ff', () => new TourHub(), !Save.d.galSeen],
-      ['TOURNAMENTS', cupNow ? 'CUP IN PROGRESS' : 'WIN CUPS & BIG PRIZES', ico3('trophy', icoTrophy, 78), '#ffd23f', () => new CupScene()],
-      ['QUICK MATCH', 'ONE FAST GAME', ico3('quick', icoBolt, 78), '#7dffd8', () => new Quick('full')],
-      ['CHALLENGES', '★ ' + Object.values(Save.d.chal || {}).reduce((a, b) => a + b, 0) + '/' + CHAL.length * 3 + '  HIT THE TARGETS', ico3('target', icoTarget, 74), '#ff8fb0', () => new Challenges(), !Save.d.chalSeen],
-      ['SUPER SMASH', 'NO LIMIT  ·  BEST ' + Save.d.best, ico3('flame', icoFlame, 80), '#ff6b5a', () => new Match(smashCfg())],
-      ['2 PLAYERS', 'PLAY WITH A FRIEND', ico3('players', icoPlayers, 80), '#b48cff', () => new Multi(), !Save.d.mpSeen]];
     modes.forEach((m, i) => {
-      const x = 124 + (i % 3) * 236, y = i < 3 ? g1 : g2, u = bin(1 + i);
-      if (Tile(x, y, 226, 92, '', null, { in: u, accent: m[3], r: 22 })) G.go(m[4]);
+      const N = modes.length, top = N > 3 ? Math.ceil(N / 2) : N, r2 = i >= top, nr = r2 ? N - top : top;       // one row of up to three, or two
+      const x = 360 + ((r2 ? i - top : i) - (nr - 1) / 2) * 236, y = r2 ? g2 : g1, u = bin(1 + i), lock = !m[4];
+      if (Tile(x, y, 226, 92, '', null, { in: u, accent: lock ? null : m[3], r: 22 })) { if (lock) { Sfx.miss(); this.nudge = G.t; } else G.go(m[4]); }
       if (u <= 0) return;
-      ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8);
+      ctx.save(); ctx.globalAlpha = Math.min(1, u * 1.8) * (lock ? .75 : 1); if (lock && G.t - (this.nudge || -9) < .4) ctx.translate(Math.sin((G.t - this.nudge) * 45) * 6 * (1 - (G.t - this.nudge) / .4), 0);   // still locked: a little shake
       m[2](x - 76, y, m[3], 1);
       T(m[0], x - 44, y - 14, 19, '#fff', 'left', { max: 150 });
       T(m[1], x - 44, y + 17, 11, m[3], 'left', { it: false, w: 900, max: 150 });
@@ -254,22 +263,26 @@ class Menu {
     });
     // the extras: a slim bar
     const nu = bin(7);
-    if (nu > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, nu * 1.8); ctx.fillStyle = 'rgba(6,9,30,.82)'; rr(18, navY - 38, 684, 76, 38); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
-    [['CARDS', ico3('cards', icoCards, 74), () => new CardsScene()], ['BATS', ico3('bat', icoBat, 78), () => new Shop()], ['SQUAD', ico3('squad', icoHelmet, 74), () => new Squad()], ['RECORDS', ico3('records', icoChart, 74), () => new RecordsScene()], ['HOW TO PLAY', ico3('help', icoHelp, 70), null]].forEach((m, i) => {
-      if (Tile(88 + i * 136, navY, 130, 70, m[0], m[1], { flat: 1, accent: '#cfd6ff', in: nu, iy: -10, ly: 20, fs: 13, is: .72 })) {
+    if (nu > 0 && First.open('help')) { ctx.save(); ctx.globalAlpha = Math.min(1, nu * 1.8); ctx.fillStyle = 'rgba(6,9,30,.82)'; rr(18, navY - 38, 684, 76, 38); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
+    [['CARDS', ico3('cards', icoCards, 74), () => new CardsScene()], ['BATS', ico3('bat', icoBat, 78), () => new Shop()], ['SQUAD', ico3('squad', icoHelmet, 74), () => new Squad()], ['RECORDS', ico3('records', icoChart, 74), () => new RecordsScene()], ['HOW TO PLAY', ico3('help', icoHelp, 70), null]].filter((m, i) => First.open(['cards', 'bats', 'squad', 'records', 'help'][i])).forEach((m, i, A) => {
+      if (Tile(360 + (i - (A.length - 1) / 2) * 136, navY, 130, 70, m[0], m[1], { flat: 1, accent: '#cfd6ff', in: nu, iy: -10, ly: 20, fs: 13, is: .72 })) {
         if (m[2]) G.go(m[2]); else { this.help = true; this.helpAt = G.t; this.helpPg = 0; G.focus = 1; }
       }
     });
     // CHOOSE YOUR PLAYER: boy, girl, aliens, ghosts, teddies, robots (avatar.js)
     const hy2 = playY - 76, hh2 = clamp(hy2 - (ly + 190), 170, 390), sy = hy2 - hh2 * .46;
-    if (Tile(84, sy, 92, 92, '', (x, y, c) => icoSwap(x, 0, c, 1), { in: stag(t - .9, 0, 0, .3), r: 46, accent: '#ffd23f' })) G.go(() => new AvatarPick());
+    if (Tile(84, sy, 92, 92, '', (x, y, c) => icoSwap(x, 0, c, 1), { in: stag(t - .9, 0, 0, .3) * First.open('av'), r: 46, accent: '#ffd23f' })) G.go(() => new AvatarPick());
+    if (First.open('av')) {
     if (!Save.d.av && t > 1.2) newDot(118, sy - 42);
     if (t > 1.1) { ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1); T('CHOOSE YOUR', 84, sy + 64, 13, '#fff', 'center', { it: false, w: 900 }); T('PLAYER', 84, sy + 83, 13, '#9fb0ff', 'center', { it: false, w: 800 }); ctx.globalAlpha = 1; }
+    }
+    if (First.open('daily')) {
     // the DAILY STORM: today's challenge, the same for everyone (storm.js), opposite the switch
     const ds = dsPeek(Daily.key(new Date())), du = stag(t - .95, 0, 0, .3);
     if (Tile(636, sy, 92, 92, '', (x, y) => { if (!ds.tries) { const q = (G.t * 1.2) % 1; ctx.strokeStyle = `rgba(127,208,255,${.7 * (1 - q)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, 0, 40 + q * 14, 0, TAU); ctx.stroke(); } stormIcon(x, 0, .4, '#ffd23f'); }, { in: du, r: 46, accent: '#7fd0ff' })) G.go(() => new DailyMatch(dailyCfg(dailyDef())));
     if (t > 1.1) { ctx.globalAlpha = clamp((t - 1.1) / .3, 0, 1); T('DAILY', 636, sy + 64, 15, '#fff', 'center', { it: false, w: 900 }); for (let i = 0; i < 3; i++) star(618 + i * 18, sy + 84, 7.5, i < ds.got ? '#ffd23f' : 'rgba(255,255,255,.25)'); ctx.globalAlpha = 1; }
     if (!ds.tries && t > 1.2) newDot(670, sy - 42);
+    }
     if (G.kb && t > 1) T('ARROW KEYS = MOVE     ENTER = SELECT     ESC = BACK', 360, H - 8, 13, '#9fd0ff', 'center', { it: false, w: 800 });
   }
 }
@@ -292,7 +305,7 @@ class TourHub {
     };
     card(y1, 0, 'WORLD TOUR', "12 MATCHES AGAINST EARTH'S TEAMS", ws + ' / 36', ico3('globe', icoGlobe, 44), '#5dd6ff', () => new Tour(), false);
     card(y2, 1, 'GALACTIC TOUR', GAL_STAGES.length + ' MATCHES ON ' + PLANETS.length + ' WORLDS', gs + ' / ' + GAL_STAGES.length * 3, ico3('planet', icoPlanet, 44), '#7dffd8', () => new GalacticTour(), !Save.d.galSeen);
-    card(y3, 2, 'TOURNAMENTS', (Object.keys(CUPS_DEF).length - 1) + ' CUPS IN 4 TIERS  ·  A NEW WEEKLY CUP', cu && !cu.done ? Cup.def(cu).n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', ico3('trophy', icoTrophy, 44), '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
+    if (First.open('cup')) card(y3, 2, 'TOURNAMENTS', (Object.keys(CUPS_DEF).length - 1) + ' CUPS IN 4 TIERS  ·  A NEW WEEKLY CUP', cu && !cu.done ? Cup.def(cu).n + ' UNDER WAY' : (Save.d.cupWins || 0) + ' CUPS WON', ico3('trophy', icoTrophy, 44), '#ffd23f', () => new CupScene(), !Save.d.cupSeen);
   }
 }
 class Tour {
@@ -527,10 +540,10 @@ class ResultScene {
       T('+' + cu, 390, y + 662, 48 * (t > 1.6 && t < 1.85 ? 1 + Math.sin((t - 1.6) / .25 * Math.PI) * .16 : 1), '#ffd23f', 'center', { sh: 1 });
     });
     if (t > 1.7) {                                             // what else came in: fame, and a pack (and a ticket) for a win
-      ctx.globalAlpha = up * clamp((t - 1.7) / .3, 0, 1); const parts = ['+' + this.fame + ' FAME'];
+      ctx.globalAlpha = up * clamp((t - 1.7) / .3, 0, 1); const parts = First.open('cup') ? ['+' + this.fame + ' FAME'] : [];
       if (this.rew && this.rew.bet) parts.push(this.rew.bet.won ? '+2 CARDS' : '-1 CARD');
-      else if (this.rew) parts.push('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''));
-      ctx.font = `900 18px ${FONT}`; const tx = parts.join('  ·  '), tw = Math.min(400, ctx.measureText(tx).width); ui3d('medal', 318 - tw / 2 - 20, y + 727, 32);
+      else if (this.rew && First.open('cards')) parts.push('+' + this.rew.pack + ' CARD PACK' + (this.rew.tix ? '  ·  +' + this.rew.tix + ' TICKET' : ''));
+      ctx.font = `900 18px ${FONT}`; const tx = parts.join('  ·  '), tw = Math.min(400, ctx.measureText(tx).width); if (First.open('cup')) ui3d('medal', 318 - tw / 2 - 20, y + 727, 32);
       T(tx, 324, y + 728, 18, '#7dffd8', 'center', { it: false, w: 900, max: 400 }); ctx.globalAlpha = 1;
     }
     ctx.restore();
@@ -551,7 +564,10 @@ class ResultScene {
     }
     const by = Math.min(H - 150, y + 850), bin = i => stag(t - 1.15, i, .09, .32);
     const gx = c.mode === 'galaxy', nx = gx ? galCfg : tourCfg;
-    if (c.mode === 'bet') {                                  // a card bet: another, or your collection
+    if (c.mode === 'first') {                                // the first chase: on to what it opened, or another go
+      if (Btn(360, by, 520, 110, 'CONTINUE', { in: bin(0), pulse: 1 })) this.back();
+      if (!this.won && Btn(360, by + 112, 300, 80, 'TRY AGAIN', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) { Save.d.ff.n = Math.min(Save.d.ff.n, 0); Save.save(); G.go(() => new FirstMatch(firstCfg())); }
+    } else if (c.mode === 'bet') {                                  // a card bet: another, or your collection
       if (Btn(360, by, 520, 110, 'BET AGAIN', { in: bin(0), pulse: 1 })) G.go(() => Cards.owned().length ? new CardBet() : new CardsScene());
       if (Btn(222, by + 112, 244, 80, 'MY CARDS', { c: '#3d8bff', tc: '#fff', fs: 28, in: bin(1) })) G.go(() => new CardsScene(0, 2));
       if (Btn(498, by + 112, 244, 80, 'HOME', { c: '#8a6bff', tc: '#fff', fs: 28, in: bin(2) })) this.back();
@@ -582,6 +598,6 @@ class ResultScene {
       T(Art.failed ? 'COULD NOT LOAD ' + Art.failed : 'LOADING', 360, H * .58 + 44, 22, Art.failed ? '#ff8f8f' : '#9fd0ff', 'center', { it: false, w: 800 });
     }
   };
-  Art.load(() => G.go(() => new Menu()));
+  Art.load(() => G.go(() => First.fresh ? new FirstMatch(firstCfg()) : new Menu()));
   requestAnimationFrame(loop);
 })();

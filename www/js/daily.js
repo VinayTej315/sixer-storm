@@ -38,7 +38,7 @@ const Daily = {
     }
     return out;
   },
-  on(m) { return !!(m && m.cfg && m.cfg.mode !== 'duel'); },   // does this match count toward missions?
+  on(m) { return !!(m && m.cfg && m.cfg.mode !== 'duel' && First.open('ms')); },   // does this match count toward missions?
   add(k, v = 1) { this.bump(k, v); },
   best(k, v) { this.bump(k, v, true); },
   bump(k, v, best) {
