@@ -14,7 +14,7 @@ const Art = {
     for (const n of ['bat3d', 'bat3df', 'bat3dv', 'bat3dvf']) { const D = window[n.toUpperCase()]; if (D) for (let p = 0; p < D.pages; p++) { list[n + '_' + p] = n + '_' + p + '.webp'; list[n + '_' + p + '_m'] = n + '_' + p + '_m.webp'; } }   // the 3D batter's frames (bat3d.js)
     for (const r in window.RIG) for (const k of ['img', 'kit', 'skin', 'hair']) list['rig_' + r + (k === 'img' ? '' : '_' + k)] = RIG[r][k];   // cut-out rig parts and their recolour masks (puppet.js)     // cut-out rig parts (see puppet.js)
     if (window.ALIENS) list.aliens = ALIENS.img;
-    if (window.FANS) { list.fans = FANS.img; list.toycity = TOYCITY.img; for (const k of ['day', 'dusk', 'night']) list['toy_' + k] = 'toy_' + k + '.jpg'; }   // the guests (fans.js) and Toy City (render.js)
+    if (window.TOYCITY) { list.toycity = TOYCITY.img; for (const k of ['day', 'dusk', 'night']) list['toy_' + k] = 'toy_' + k + '.jpg'; }   // Toy City (render.js)
     if (window.CHEER) { list.cheer = CHEER.img; list.cheer_kit = CHEER.kit; }        // the cheer girls' and boys' heads (cheer.js)
     if (window.UI3D) list.ui3d = UI3D.img;                                         // the 3D logo, icons and badges (modes.js ui3d)                                   // the Galactic Tour's alien heads (puppet.js)
     for (const p of PLANETS) list['pl_' + p.planet] = 'planet_' + p.planet + '.jpg';   // and their home stadiums (render.js)

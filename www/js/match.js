@@ -970,7 +970,6 @@ class Match {
     const c = this.cfg, ph = this.ph, dl = this.dl, cam = P.cam; blit(this.bgP); this._emA = {};
     const rope = P.y(0, P.farRope());
     if (this.cheerT > 0) for (let i = 0; i < 7; i++) circ(rand(720), rand(rope - 270, rope - 50), rand(2, 5), 'rgba(255,255,255,.9)');
-    Guests.far(this, rope);
     this.underlay();
     const pr = this.pring;                                   // ring where the ball pitched
     if (pr && pr.t < .8) {
@@ -1126,7 +1125,6 @@ class Match {
     const b0 = this.bt[h.s0], b1 = this.bt[h.s0 ^ 1];                                  // who was on strike when the ball was hit
     cast.push([lerp(1.2, 18.9, u), -1.2 * (b0.lh ? -1 : 1), { who: 'hero', team: this.bc, look: b0.look, fem: b0.fem, emote: b0.e, mirror: b0.lh, face: mvg && !up ? 'front' : 'back', anim: ba, t: bt, ph: 0, lean: 0 }]);            // striker
     cast.push([lerp(18.9, 1.2, u), 1.2, { who: 'hero', team: this.bc, look: b1.look, fem: b1.fem, emote: b1.e, mirror: b1.lh, face: mvg && !up ? 'back' : 'front', anim: ba, t: bt + 2, ph: 3, lean: 0 }]);          // non-striker
-    Guests.ring(this);
     cast.sort((p, q) => q[0] - p[0]).forEach(a => tdMan(TD.x(a[1]), TD.y(a[0]), a[2]));
     const ld = h.path.land;                                  // where a six came down, and how far
     if (ev.type === 'six' && ld && t > ev.t + ld.tl * .8) {
